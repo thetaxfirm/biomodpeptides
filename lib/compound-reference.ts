@@ -94,6 +94,13 @@ export const publishedReferenceFor = (productSlug: string) => {
   const c = published(productSlug) ? compoundForProduct(productSlug) : undefined;
   return c && publishedCompound(c) ? c : undefined;
 };
+// A product page states its compound's reference values (formula, molecular weight, sequence) only
+// when the catalog lists that one CAS number for the product. Blends and multi-compound sprays or
+// softgels list several CAS numbers and show none, so a value is never attached to the wrong contents.
+export const referenceDataFor = (product: { slug: string; casNumber?: string }) => {
+  const c = publishedReferenceFor(product.slug);
+  return c && (product.casNumber || '').trim() === c.cas ? c : undefined;
+};
 export const pubchemUrl = (c: Compound) => 'https://pubchem.ncbi.nlm.nih.gov/compound/' + c.cid;
 export const comparisonsFor = (slug: string) => comparisons.filter(c => (c.a === slug || c.b === slug) && publishedComparison(c));
 

@@ -10,7 +10,7 @@ import { productQuestions } from './product-questions';
 import { productDescription } from './product-description';
 import { researchFaqSchemaItems } from './research-faq';
 import { pressReleaseAt } from './press-releases';
-import { compoundAt, comparisonAt, compoundQuestions } from './compound-reference';
+import { compoundAt, comparisonAt, compoundQuestions, referenceDataFor } from './compound-reference';
 import { collectionAt } from './collections';
 import { storeLocationNodes } from './store-locations';
 import { products as catalogProducts } from './catalog';
@@ -97,6 +97,9 @@ export async function routeStructuredData(path: string, config: SEOConfig = curr
       additionalProperty: [...(p.identity ? [{ '@type': 'PropertyValue', name: 'Compound', value: p.identity }] : []),
         ...(p.sizes[0] ? [{ '@type': 'PropertyValue', name: 'Container contents', value: p.sizes[0] }] : []),
         ...(p.casNumber ? [{ '@type': 'PropertyValue', name: 'CAS', value: p.casNumber }] : []),
+        // Same rule as the visible reference section: single-CAS products of a published compound only.
+        ...(eligibleDiscovery(p) && referenceDataFor(p) ? [{ '@type': 'PropertyValue', name: 'Molecular formula', value: referenceDataFor(p)!.formula },
+          { '@type': 'PropertyValue', name: 'Molecular weight', value: referenceDataFor(p)!.weight, unitText: 'g/mol' }] : []),
         ...(snapshot.verified && live ? certificateProperties(p.id, live) : [])],
       ...(snapshot.verified && live && live.price > 0 ? { offers: { '@type': 'Offer', url: config.origin + clean,
         priceCurrency: 'USD', price: (live.price / 100).toFixed(2),

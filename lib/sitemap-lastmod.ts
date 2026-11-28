@@ -28,23 +28,6 @@ export const siteLastmod = '2026-11-26';
 // paragraphs from lib/product-description.ts (also in the Product structured data).
 export const productLastmod = '2026-10-19';
 export const pageLastmod: Record<string, string> = {
-  '/product/bpc-157-10mg': '2026-10-28',
-  // October 29: product-name variant answers (lib/product-names.ts) and descriptions.
-  '/product/mots-c-10mg': '2026-10-29',
-  '/product/mots-c-40mg': '2026-10-29',
-  '/product/ss-31-10mg': '2026-10-29',
-  '/product/ss-31-50mg': '2026-10-29',
-  '/product/epitalon-50mg': '2026-10-29',
-  '/product/aod-9604-10mg': '2026-10-29',
-  '/product/dsip-10mg': '2026-10-29',
-  '/product/kisspeptin-10mg': '2026-10-29',
-  '/product/pt-141-10mg': '2026-10-29',
-  '/product/thymosin-alpha-1-10mg': '2026-10-29',
-  // daaec24 (November 4): meta description, og:description, WebPage markup and llms.txt line
-  // no longer repeat the product name as its own alias.
-  '/product/semax': '2026-11-04',
-  '/product/selank': '2026-11-04',
-  '/product/tesamorelin-10mg': '2026-11-04',
   // November 24: link to the canonical spray collection from the home and softgel pages.
   '/': '2026-11-24',
   '/softgels': '2026-11-24',
@@ -87,6 +70,37 @@ export const pageLastmod: Record<string, string> = {
   '/collections/growth-hormone-axis': '2026-11-27',
   '/collections/mitochondrial-research': '2026-11-27',
   '/collections/neuroscience-research': '2026-11-27',
+  // November 28: each product that lists one CAS number of a published compound shows that
+  // compound's reference data (formula, molecular weight, sequence, other names, PubChem record)
+  // on its own page, with the same formula and weight in its Product markup. Blends and
+  // multi-compound sprays and softgels did not change. Earlier dates for these pages: October 28
+  // (BPC-157), October 29 (name-variant answers on ten vial pages) and November 4 (Semax, Selank,
+  // Tesamorelin descriptions).
+  '/product/aod-9604-10mg': '2026-11-28',
+  '/product/softgel-chisel-aod-9604': '2026-11-28',
+  '/product/bpc-157-10mg': '2026-11-28',
+  '/product/forge-bpc-157-spray': '2026-11-28',
+  '/product/cjc-1295-no-dac-10mg': '2026-11-28',
+  '/product/dsip-10mg': '2026-11-28',
+  '/product/epitalon-50mg': '2026-11-28',
+  '/product/ghk-cu-50mg': '2026-11-28',
+  '/product/glow-spray': '2026-11-28',
+  '/product/glutathione-reduced-l-glutathione': '2026-11-28',
+  '/product/kisspeptin-10mg': '2026-11-28',
+  '/product/kpv-10mg': '2026-11-28',
+  '/product/mots-c-10mg': '2026-11-28',
+  '/product/mots-c-40mg': '2026-11-28',
+  '/product/nad-500mg': '2026-11-28',
+  '/product/flux-nad-spray': '2026-11-28',
+  '/product/pt-141-10mg': '2026-11-28',
+  '/product/selank': '2026-11-28',
+  '/product/equil-selank-spray': '2026-11-28',
+  '/product/semax': '2026-11-28',
+  '/product/apex-semax-spray': '2026-11-28',
+  '/product/ss-31-10mg': '2026-11-28',
+  '/product/ss-31-50mg': '2026-11-28',
+  '/product/tesamorelin-10mg': '2026-11-28',
+  '/product/thymosin-alpha-1-10mg': '2026-11-28',
 };
 
 const later = (a: string, b: string) => (a > b ? a : b);

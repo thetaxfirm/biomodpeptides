@@ -5,7 +5,8 @@ import { packContents, packUnitLimit } from '@/lib/packs';
 import { batchFor, batchPath } from '@/lib/testing';
 import { CoaPopup } from './batch-record';
 import { productQuestions } from '@/lib/product-questions';
-import { compoundAt, compoundForProduct, comparisonsFor, publishedCompound } from '@/lib/compound-reference';
+import { compoundAt, compoundForProduct, comparisonsFor, publishedCompound, pubchemUrl, referenceDataFor } from '@/lib/compound-reference';
+import { productLabel } from '@/lib/product-questions';
 import { collectionsFor } from '@/lib/collections';
 import styles from './product-research-details.module.css';
 
@@ -216,6 +217,7 @@ export function ProductResearchDetails({ product }: { product: Product }) {
   const record = batchFor(product.id,product);
   const study = researchBySlug[product.slug];
   const compound = compoundForProduct(product.slug);
+  const reference = referenceDataFor(product);
   return <><section className={styles.questions} aria-labelledby="product-questions-heading">
     <h2 id="product-questions-heading">Product questions</h2>
     <div className={styles.answers}>
@@ -229,6 +231,19 @@ export function ProductResearchDetails({ product }: { product: Product }) {
       </article>)}
     </div>
   </section>
+    {reference && <section className={styles.reference} aria-labelledby="product-reference-heading">
+      <h2 id="product-reference-heading">{reference.name} reference data</h2>
+      <p>{productLabel(product)} lists one compound, {reference.name}, under CAS {reference.cas}. These are the published reference values for that compound.</p>
+      <dl className={styles.referenceFacts}>
+        <div><dt>Molecular formula</dt><dd>{reference.formula}</dd></div>
+        <div><dt>Molecular weight</dt><dd>{reference.weight} g/mol</dd></div>
+        {reference.sequence && <div className={styles.wide}><dt>Sequence{reference.residues ? ` (${reference.residues} residues)` : ''}</dt><dd>{reference.sequence}</dd></div>}
+        {reference.aliases.length > 0 && <div className={styles.wide}><dt>Also listed as</dt><dd>{reference.aliases.join(', ')}</dd></div>}
+        <div><dt>CAS number</dt><dd>{reference.cas}</dd></div>
+        <div><dt>PubChem record</dt><dd><a href={pubchemUrl(reference)} rel="noopener" target="_blank">CID {reference.cid}</a></dd></div>
+      </dl>
+      <p className={styles.referenceNote}>Formula{reference.sequence ? ', molecular weight and sequence' : ' and molecular weight'} come from PubChem CID {reference.cid}. Molecular weight is the computed average mass of the neutral structure; a salt form such as an acetate weighs more. These values describe the compound, not a lot: the purity and measured content reported for this product are in <a href={record ? batchPath(record) : '/testing?product=' + product.id}>its batch record</a>. <Link href={'/compounds/' + reference.slug}>Open the full {reference.name} reference page</Link>.</p>
+    </section>}
     {study && <section className={styles.research} aria-labelledby="product-research-heading">
       <h2 id="product-research-heading">{study.heading}</h2>
       <p>{study.identity}</p>

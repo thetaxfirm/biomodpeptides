@@ -40,6 +40,8 @@ Module._load = function(request, parent, isMain) {
   return originalLoad.call(this, request, parent, isMain);
 };
 const { routeStructuredData, jsonLd } = require('../lib/seo.ts');
+const { referenceDataFor } = require('../lib/compound-reference.ts');
+const { eligibleDiscovery } = require('../lib/product-discovery.ts');
 const productNode = data => data['@graph'].find(node => node['@type'] === 'Product');
 const clone = value => JSON.parse(JSON.stringify(value));
 function withoutSku(data) {
@@ -78,8 +80,12 @@ function noInventedIdentifiers(node) {
         ...(product.identity ? [{ '@type': 'PropertyValue', name: 'Compound', value: product.identity }] : []),
         ...(product.sizes[0] ? [{ '@type': 'PropertyValue', name: 'Container contents', value: product.sizes[0] }] : []),
         ...(product.casNumber ? [{ '@type': 'PropertyValue', name: 'CAS', value: product.casNumber }] : []),
+        // November 28: a single-CAS product of a published compound also carries that compound's PubChem
+        // formula and molecular weight (tests/product-reference-data-v1.cjs checks them against the page).
+        ...(eligibleDiscovery(product) && referenceDataFor(product) ? [{ '@type': 'PropertyValue', name: 'Molecular formula', value: referenceDataFor(product).formula },
+          { '@type': 'PropertyValue', name: 'Molecular weight', value: referenceDataFor(product).weight, unitText: 'g/mol' }] : []),
         ...certificateProperties(product.id),
-      ], product.slug + ': compound, contents and matching-lot certificate evidence stay unchanged');
+      ], product.slug + ': compound, contents, reference values and matching-lot certificate evidence stay unchanged');
       assert.deepEqual(node.offers, {
         '@type': 'Offer', url: origin + path, priceCurrency: 'USD', price: (live.price / 100).toFixed(2),
         availability: live.inStock && live.purchasable ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',

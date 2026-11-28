@@ -29,7 +29,19 @@
 .studyFacts dd{font-size:15px;line-height:1.7;margin:0}
 .citation span{display:block;overflow-wrap:anywhere}
 .research .studyLimits{max-width:760px}
-@media(max-width:700px){.questions,.research{margin:34px 0}.questions h2,.research h2{font-size:24px}.answers,.studyFacts{grid-template-columns:1fr;gap:22px}}
+.reference{margin:42px 0;max-width:850px}
+.reference h2{font-size:27px;line-height:1.3;margin:0 0 20px}
+.reference p{font-size:15px;line-height:1.7;margin:0 0 18px}
+.reference a{text-decoration:underline;text-underline-offset:3px;overflow-wrap:anywhere}
+.reference a:hover{text-decoration-thickness:2px}
+.reference a:focus-visible{outline:3px solid var(--ring);outline-offset:4px}
+.referenceFacts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 28px;margin:22px 0}
+.referenceFacts>div{min-width:0}
+.referenceFacts .wide{grid-column:1/-1}
+.referenceFacts dt{font-size:15px;font-weight:650;line-height:1.4;margin-bottom:6px}
+.referenceFacts dd{font-size:15px;line-height:1.7;margin:0;overflow-wrap:anywhere}
+.reference .referenceNote{max-width:760px}
+@media(max-width:700px){.questions,.research,.reference{margin:34px 0}.questions h2,.research h2,.reference h2{font-size:24px}.answers,.studyFacts{grid-template-columns:1fr;gap:22px}.referenceFacts{grid-template-columns:1fr;gap:16px}}
 .inlineCoa { display: inline-flex; align-items: center; gap: 4px; font: inherit; color: inherit; background: none; border: 0; padding: 0; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 
 /* ---------------------------------------------------------------------------------------------
