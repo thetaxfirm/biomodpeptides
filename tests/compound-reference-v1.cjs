@@ -133,6 +133,8 @@ const validCas = cas => { const m = /^(\d{2,7})-(\d\d)-(\d)$/.exec(cas); return 
   // ATX-304 is the catalog's own second name for O-304; PubChem does not list it as a synonym.
   assert(products.find(p => p.slug === 'softgel-sculptor-atx-304').identity.includes('ATX-304') && compounds.find(c => c.slug === 'o-304').aliases.includes('ATX-304'), 'ATX-304 alias comes from the catalog identity');
   assert(lastmodFor('/compounds') >= '2026-11-29', 'reference index dated for its three new entries');
+  // The batch library links each record's compound reference, so it changed the same day (17 to 20 linked references live).
+  assert(lastmodFor('/testing') >= '2026-11-29', 'batch library dated for its three new reference links');
 
   for (const x of comparisons) {
     const info = pageInfo('/compare/' + x.slug);

@@ -33,8 +33,8 @@ export const pageLastmod: Record<string, string> = {
   '/softgels': '2026-11-24',
   '/locations': '2026-11-24',
   // fb54b09: batch status wording on shop cards, the FAQ, batch library and COA guide.
+  // (/testing shared this October 13 date until its November 29 entry below.)
   '/shop': '2026-10-13',
-  '/testing': '2026-10-13',
   // 9595696 (October 14): separate-checkout preorder wording; 1ef1cb4 added the vial lot field.
   '/shipping-policy': '2026-10-14',
   '/contact': '2026-10-14',
@@ -105,6 +105,7 @@ export const pageLastmod: Record<string, string> = {
   // PubChem by CAS number). The reference index lists them, the SOLARA spray and the ERASER and
   // SCULPTOR softgels show their compound's reference data, and their batch records on /testing
   // link the new reference pages.
+  '/testing': '2026-11-29',
   '/compounds': '2026-11-29',
   '/compounds/melanotan-ii': '2026-11-29',
   '/compounds/o-304': '2026-11-29',
