@@ -101,6 +101,17 @@ export const pageLastmod: Record<string, string> = {
   '/product/ss-31-50mg': '2026-11-28',
   '/product/tesamorelin-10mg': '2026-11-28',
   '/product/thymosin-alpha-1-10mg': '2026-11-28',
+  // November 29: Melanotan II, O-304 and Tesofensine gained compound reference pages (values from
+  // PubChem by CAS number). The reference index lists them, the SOLARA spray and the ERASER and
+  // SCULPTOR softgels show their compound's reference data, and their batch records on /testing
+  // link the new reference pages.
+  '/compounds': '2026-11-29',
+  '/compounds/melanotan-ii': '2026-11-29',
+  '/compounds/o-304': '2026-11-29',
+  '/compounds/tesofensine': '2026-11-29',
+  '/product/solara-melanotan-ii-spray': '2026-11-29',
+  '/product/softgel-sculptor-atx-304': '2026-11-29',
+  '/product/softgel-eraser-tesofensine': '2026-11-29',
 };
 
 const later = (a: string, b: string) => (a > b ? a : b);

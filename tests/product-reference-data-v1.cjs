@@ -94,7 +94,11 @@ const changedOn = '2026-11-28';
   // The pages are pinned so a catalog edit that adds or removes one is reviewed, not silent.
   assert.deepEqual(shown.slice().sort(), ['aod-9604-10mg', 'apex-semax-spray', 'bpc-157-10mg', 'cjc-1295-no-dac-10mg', 'dsip-10mg', 'epitalon-50mg', 'equil-selank-spray', 'flux-nad-spray',
     'forge-bpc-157-spray', 'ghk-cu-50mg', 'glow-spray', 'glutathione-reduced-l-glutathione', 'kisspeptin-10mg', 'kpv-10mg', 'mots-c-10mg', 'mots-c-40mg', 'nad-500mg', 'pt-141-10mg', 'selank',
-    'semax', 'softgel-chisel-aod-9604', 'ss-31-10mg', 'ss-31-50mg', 'tesamorelin-10mg', 'thymosin-alpha-1-10mg']);
+    'semax', 'softgel-chisel-aod-9604', 'softgel-eraser-tesofensine', 'softgel-sculptor-atx-304', 'solara-melanotan-ii-spray', 'ss-31-10mg', 'ss-31-50mg', 'tesamorelin-10mg', 'thymosin-alpha-1-10mg']);
+  // November 29, 2026: the SOLARA spray and the ERASER and SCULPTOR softgels each list one CAS number, and
+  // their compounds gained reference records that day, so the three pages joined the list and carry that date.
+  for (const slug of ['softgel-eraser-tesofensine', 'softgel-sculptor-atx-304', 'solara-melanotan-ii-spray'])
+    assert(lastmodFor('/product/' + slug) >= '2026-11-29', slug + ' gained reference data on 2026-11-29 but is dated ' + lastmodFor('/product/' + slug));
   for (const slug of ['klow-spray', 'run-gun-10mg', 'softgel-bionic-bpc-157-arginate-kpv-vitamin-e', 'softgel-delta-pinealon-epithalon', 'ignite-pt-141-oxy-spray'])
     assert(!shown.includes(slug), slug + ' lists more than one compound and shows no single reference');
   console.log(`product reference data: ${shown.length} product pages state their compound's reference values`);

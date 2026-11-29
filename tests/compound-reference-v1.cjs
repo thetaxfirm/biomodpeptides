@@ -114,6 +114,26 @@ const validCas = cas => { const m = /^(\d{2,7})-(\d\d)-(\d)$/.exec(cas); return 
   assert(bpcFaq.mainEntity.some(q => q.acceptedAnswer.text.startsWith('BPC-157 10 mg, FORGE Spray 50 mg, KLOW Spray 140 mg.')), 'bpc-157 products answer uses sized headings');
   assert(!compounds.find(c => c.slug === 'bpc-157').products.includes('softgel-bionic-bpc-157-arginate-kpv-vitamin-e'), 'BPC-157 arginate is not listed as BPC-157');
 
+  // November 29, 2026: reference records for the three single-compound sprays and softgels that had none.
+  // Each value is pinned to the PubChem record found by the catalog's own CAS number that day, so a later
+  // edit to either side is reviewed. O-304 and Tesofensine are not amino-acid sequences and state none.
+  const { lastmodFor } = require('../lib/sitemap-lastmod.ts');
+  const added = { 'melanotan-ii': ['121062-08-6', 92432, 'C50H69N15O9', '1024.2', 'solara-melanotan-ii-spray'], 'o-304': ['1261289-04-6', 50923806, 'C16H11Cl2N3O2S', '380.2', 'softgel-sculptor-atx-304'],
+    tesofensine: ['195875-84-4', 11370864, 'C17H23Cl2NO', '328.3', 'softgel-eraser-tesofensine'] };
+  for (const [slug, [casNumber, cid, formula, weight, productSlug]] of Object.entries(added)) {
+    const c = compounds.find(x => x.slug === slug);
+    assert(c, slug + ' reference record exists');
+    assert.deepEqual([c.cas, c.cid, c.formula, c.weight, c.products], [casNumber, cid, formula, weight, [productSlug]], slug + ' matches its PubChem record');
+    const p = products.find(x => x.slug === productSlug);
+    assert(p.identity.toLowerCase().includes(c.name.toLowerCase()), productSlug + ': catalog identity names ' + c.name + ' (' + p.identity + ')');
+    assert(lastmodFor('/compounds/' + slug) >= '2026-11-29', slug + ' page dated');
+    assert(render(React.createElement(ProductResearchDetails, { product: p })).includes('href="/compounds/' + slug + '"'), productSlug + ' links its reference page');
+  }
+  assert(!compounds.find(c => c.slug === 'o-304').sequence && !compounds.find(c => c.slug === 'tesofensine').sequence, 'small molecules state no sequence');
+  // ATX-304 is the catalog's own second name for O-304; PubChem does not list it as a synonym.
+  assert(products.find(p => p.slug === 'softgel-sculptor-atx-304').identity.includes('ATX-304') && compounds.find(c => c.slug === 'o-304').aliases.includes('ATX-304'), 'ATX-304 alias comes from the catalog identity');
+  assert(lastmodFor('/compounds') >= '2026-11-29', 'reference index dated for its three new entries');
+
   for (const x of comparisons) {
     const info = pageInfo('/compare/' + x.slug);
     assert((info.title + ' | Biomod Research Supply Company').length <= 70, x.slug + ' title fits');

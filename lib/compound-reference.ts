@@ -3,7 +3,8 @@ import specificationReviews from './product-specification-review-v1.json';
 
 // Reference pages for each compound Biomod supplies: identifiers, formula, molecular weight and
 // sequence, then the Biomod lots and lab reports for that compound. Every molecular value comes
-// from the PubChem record named by `cid` (retrieved November 2, 2026, by CAS number); a sequence
+// from the PubChem record named by `cid` (retrieved November 2, 2026, by CAS number; Melanotan II,
+// O-304 and Tesofensine on November 29, 2026); a sequence
 // is shown only where PubChem states it as a synonym or IUPAC name. No dosing, handling,
 // human-use or outcome statements belong here.
 export type Compound = {
@@ -46,11 +47,16 @@ export const compounds: Compound[] = [
   { slug: 'kpv', name: 'KPV', aliases: ['Lys-Pro-Val', 'α-MSH (11-13)'], cas: '67727-97-3', cid: 125672, formula: 'C16H30N4O4', weight: '342.43',
     sequence: 'Lys-Pro-Val', residues: 3,
     summary: 'KPV is Lys-Pro-Val, the C-terminal three-amino-acid sequence (residues 11 to 13) of alpha-melanocyte-stimulating hormone.', products: ['kpv-10mg', 'klow-spray', 'softgel-bionic-bpc-157-arginate-kpv-vitamin-e'] },
+  { slug: 'melanotan-ii', name: 'Melanotan II', aliases: ['Melanotan-II', 'MT-II', 'MTII'], cas: '121062-08-6', cid: 92432, formula: 'C50H69N15O9', weight: '1024.2',
+    sequence: 'Ac-Nle-cyclo[Asp-His-D-Phe-Arg-Trp-Lys]-NH2', residues: 7,
+    summary: 'Melanotan II is a synthetic cyclic seven-residue analog of alpha-melanocyte-stimulating hormone, with an N-terminal acetylated norleucine and a ring closed between its aspartic acid and lysine side chains.', products: ['solara-melanotan-ii-spray'] },
   { slug: 'mots-c', name: 'MOTS-c', aliases: ['MOTSc', 'Mitochondrial ORF of the 12S rRNA type-c'], cas: '1627580-64-6', cid: 146675088, formula: 'C101H152N28O22S2', weight: '2174.6',
     sequence: 'Met-Arg-Trp-Gln-Glu-Met-Gly-Tyr-Ile-Phe-Tyr-Pro-Arg-Lys-Leu-Arg', residues: 16,
     summary: 'MOTS-c is a 16-amino-acid sequence encoded within the mitochondrial 12S rRNA gene.', products: ['mots-c-10mg', 'mots-c-40mg'] },
   { slug: 'nad', name: 'NAD+', aliases: ['Nicotinamide Adenine Dinucleotide', 'Nadide', 'β-NAD'], cas: '53-84-9', cid: 5892, formula: 'C21H27N7O14P2', weight: '663.4',
     summary: 'NAD+ (nicotinamide adenine dinucleotide, nadide) is a dinucleotide coenzyme made of nicotinamide and adenine nucleotides joined through their phosphate groups.', products: ['nad-500mg', 'flux-nad-spray'] },
+  { slug: 'o-304', name: 'O-304', aliases: ['ATX-304', 'O304'], cas: '1261289-04-6', cid: 50923806, formula: 'C16H11Cl2N3O2S', weight: '380.2',
+    summary: 'O-304, also listed as ATX-304, is a synthetic small molecule: a 1,2,4-thiadiazol-3-one ring carrying a 4-chlorobenzyl group and a 4-chlorobenzamide group.', products: ['softgel-sculptor-atx-304'] },
   { slug: 'pt-141', name: 'PT-141', aliases: ['Bremelanotide', 'PT141'], cas: '189691-06-3', cid: 9941379, formula: 'C50H68N14O10', weight: '1025.2',
     summary: 'PT-141 (bremelanotide) is a synthetic cyclic seven-amino-acid analog of alpha-melanocyte-stimulating hormone.', products: ['pt-141-10mg', 'ignite-pt-141-oxy-spray'] },
   { slug: 'selank', name: 'Selank', aliases: ['TP-7'], cas: '129954-34-3', cid: 11765600, formula: 'C33H57N11O9', weight: '751.9',
@@ -64,6 +70,8 @@ export const compounds: Compound[] = [
     summary: 'SS-31 (elamipretide) is a synthetic four-residue Szeto-Schiller compound, D-Arg-Dmt-Lys-Phe-NH2, where Dmt is 2′,6′-dimethyltyrosine.', products: ['ss-31-10mg', 'ss-31-50mg'] },
   { slug: 'tesamorelin', name: 'Tesamorelin', aliases: ['TH9507'], cas: '218949-48-5', cid: 16137828, formula: 'C221H366N72O67S', weight: '5136',
     summary: 'Tesamorelin is a synthetic analog of growth hormone-releasing hormone (GHRH 1-44) carrying a trans-3-hexenoyl group at the N-terminus.', products: ['tesamorelin-10mg'] },
+  { slug: 'tesofensine', name: 'Tesofensine', aliases: ['NS2330', 'NS-2330'], cas: '195875-84-4', cid: 11370864, formula: 'C17H23Cl2NO', weight: '328.3',
+    summary: 'Tesofensine (NS2330) is a synthetic phenyltropane compound: an 8-methyl-8-azabicyclo[3.2.1]octane ring carrying a 3,4-dichlorophenyl group and an ethoxymethyl group.', products: ['softgel-eraser-tesofensine'] },
   { slug: 'thymosin-alpha-1', name: 'Thymosin Alpha-1', aliases: ['Thymalfasin', 'Tα1'], cas: '62304-98-7', cid: 16130571, formula: 'C129H215N33O55', weight: '3108.3',
     summary: 'Thymosin alpha-1 (thymalfasin) is an N-acetylated 28-amino-acid sequence originally isolated from thymosin fraction 5 of calf thymus.', products: ['thymosin-alpha-1-10mg'] },
 ];
