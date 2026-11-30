@@ -1,6 +1,6 @@
 import publication from './seo-publication-v1.json';
 import specificationReviews from './product-specification-review-v1.json';
-import { compoundForProduct, comparisons, publishedCompound, publishedComparison, type Compound } from './compound-reference';
+import { compounds, comparisons, publishedCompound, publishedComparison, type Compound } from './compound-reference';
 
 // Shop collections: published products grouped by what the compounds are (their structural
 // origin or the research field they are catalogued under) or by supplied format, never by an outcome. Intros state
@@ -52,7 +52,9 @@ export const publishedCollection = (c?: Collection) => Boolean(c && publishedPro
 // Collections a published product belongs to, for links from its own page.
 export const collectionsFor = (productSlug: string) => published(productSlug) ? collections.filter(c => c.products.includes(productSlug) && publishedCollection(c)) : [];
 // Compound reference pages for the collection's published products, in product order, once each.
-export const collectionCompounds = (c: Collection) => publishedProducts(c).map(compoundForProduct).filter((x, i, all): x is NonNullable<typeof x> => Boolean(x) && all.indexOf(x) === i);
+// Every compound reference that lists a member product, once each: a two-compound product such as
+// Run & Gun brings both of its references, so related links between reference pages stay mutual.
+export const collectionCompounds = (c: Collection) => publishedProducts(c).flatMap(slug => compounds.filter(k => k.products.includes(slug))).filter((x, i, all) => all.indexOf(x) === i);
 // Published collections that hold a published product of this compound: research areas first, then format groupings.
 export const collectionsForCompound = (c: Compound) => collections.filter(x => publishedCollection(x) && publishedProducts(x).some(slug => c.products.includes(slug)))
   .sort((a, b) => Number(Boolean(a.byFormat)) - Number(Boolean(b.byFormat)));

@@ -5,7 +5,7 @@ import { packContents, packUnitLimit } from '@/lib/packs';
 import { batchFor, batchPath } from '@/lib/testing';
 import { CoaPopup } from './batch-record';
 import { productQuestions } from '@/lib/product-questions';
-import { compoundAt, compoundForProduct, comparisonsFor, publishedCompound, pubchemUrl, referenceDataFor } from '@/lib/compound-reference';
+import { compoundAt, compoundForProduct, comparisonsFor, publishedCompound, pubchemUrl, referenceDataFor, referenceListFor } from '@/lib/compound-reference';
 import { productLabel } from '@/lib/product-questions';
 import { collectionsFor } from '@/lib/collections';
 import styles from './product-research-details.module.css';
@@ -218,6 +218,7 @@ export function ProductResearchDetails({ product }: { product: Product }) {
   const study = researchBySlug[product.slug];
   const compound = compoundForProduct(product.slug);
   const reference = referenceDataFor(product);
+  const listedCompounds = referenceListFor(product);
   return <><section className={styles.questions} aria-labelledby="product-questions-heading">
     <h2 id="product-questions-heading">Product questions</h2>
     <div className={styles.answers}>
@@ -243,6 +244,18 @@ export function ProductResearchDetails({ product }: { product: Product }) {
         <div><dt>PubChem record</dt><dd><a href={pubchemUrl(reference)} rel="noopener" target="_blank">CID {reference.cid}</a></dd></div>
       </dl>
       <p className={styles.referenceNote}>Formula{reference.sequence ? ', molecular weight and sequence' : ' and molecular weight'} come from PubChem CID {reference.cid}. Molecular weight is the computed average mass of the neutral structure; a salt form such as an acetate weighs more. These values describe the compound, not a lot: the purity and measured content reported for this product are in <a href={record ? batchPath(record) : '/testing?product=' + product.id}>its batch record</a>. <Link href={'/compounds/' + reference.slug}>Open the full {reference.name} reference page</Link>.</p>
+    </section>}
+    {listedCompounds.length > 0 && <section className={styles.reference} aria-labelledby="product-compounds-heading">
+      <h2 id="product-compounds-heading">Reference data for each compound in {productLabel(product)}</h2>
+      <p>{productLabel(product)} lists {listedCompounds.length === 2 ? 'two' : listedCompounds.length === 3 ? 'three' : listedCompounds.length} compounds: {listedCompounds.map(c => c.name).join(', ')}. These are the published reference values for each one.</p>
+      <div className={styles.compoundTableWrap}><table className={styles.compoundTable}>
+        <thead><tr><th scope="col">Compound</th><th scope="col">CAS number</th><th scope="col">Molecular formula</th><th scope="col">Molecular weight</th><th scope="col">PubChem record</th></tr></thead>
+        <tbody>{listedCompounds.map(c => <tr key={c.slug}>
+          <th scope="row"><Link href={'/compounds/' + c.slug}>{c.name}</Link></th><td>{c.cas}</td><td>{c.formula}</td><td>{c.weight} g/mol</td>
+          <td><a href={pubchemUrl(c)} rel="noopener" target="_blank">CID {c.cid}</a></td>
+        </tr>)}</tbody>
+      </table></div>
+      <p className={styles.referenceNote}>Formula and molecular weight come from each PubChem record. Molecular weight is the computed average mass of the neutral structure; a salt form such as an acetate weighs more. These values describe each compound, not a lot and not the amount of each compound in this product: the purity and measured content reported for this product are in <a href={record ? batchPath(record) : '/testing?product=' + product.id}>its batch record</a>.</p>
     </section>}
     {study && <section className={styles.research} aria-labelledby="product-research-heading">
       <h2 id="product-research-heading">{study.heading}</h2>

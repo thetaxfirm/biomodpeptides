@@ -41,6 +41,12 @@
 .referenceFacts dt{font-size:15px;font-weight:650;line-height:1.4;margin-bottom:6px}
 .referenceFacts dd{font-size:15px;line-height:1.7;margin:0;overflow-wrap:anywhere}
 .reference .referenceNote{max-width:760px}
+.compoundTableWrap{overflow-x:auto;margin:22px 0}
+.compoundTable{border-collapse:collapse;width:100%;font-size:15px;line-height:1.5}
+.compoundTable th,.compoundTable td{text-align:left;vertical-align:top;padding:12px 18px 12px 0;border-bottom:1px solid color-mix(in srgb,currentColor 18%,transparent)}
+.compoundTable thead th{font-weight:650}
+.compoundTable tbody th{font-weight:650}
+@media(max-width:700px){.compoundTableWrap{overflow-x:visible}.compoundTable thead{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}.compoundTable,.compoundTable tbody,.compoundTable tr,.compoundTable th,.compoundTable td{display:block;width:auto}.compoundTable tr{padding:14px 0;border-bottom:1px solid color-mix(in srgb,currentColor 18%,transparent)}.compoundTable th,.compoundTable td{border:0;padding:2px 0;overflow-wrap:anywhere}.compoundTable td:nth-child(2)::before{content:"CAS "}.compoundTable td:nth-child(3)::before{content:"Formula "}.compoundTable td:nth-child(4)::before{content:"Molecular weight "}.compoundTable td:nth-child(5)::before{content:"PubChem "}}
 @media(max-width:700px){.questions,.research,.reference{margin:34px 0}.questions h2,.research h2,.reference h2{font-size:24px}.answers,.studyFacts{grid-template-columns:1fr;gap:22px}.referenceFacts{grid-template-columns:1fr;gap:16px}}
 .inlineCoa { display: inline-flex; align-items: center; gap: 4px; font: inherit; color: inherit; background: none; border: 0; padding: 0; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 

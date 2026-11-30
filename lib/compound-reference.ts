@@ -4,7 +4,8 @@ import specificationReviews from './product-specification-review-v1.json';
 // Reference pages for each compound Biomod supplies: identifiers, formula, molecular weight and
 // sequence, then the Biomod lots and lab reports for that compound. Every molecular value comes
 // from the PubChem record named by `cid` (retrieved November 2, 2026, by CAS number; Melanotan II,
-// O-304 and Tesofensine on November 29, 2026); a sequence
+// O-304 and Tesofensine on November 29, 2026; Dihexa, Ipamorelin, J-147 and Pinealon on
+// November 30, 2026); a sequence
 // is shown only where PubChem states it as a synonym or IUPAC name. No dosing, handling,
 // human-use or outcome statements belong here.
 export type Compound = {
@@ -30,6 +31,9 @@ export const compounds: Compound[] = [
   { slug: 'cjc-1295-no-dac', name: 'CJC-1295 No DAC', aliases: ['Mod GRF 1-29', 'Modified GRF (1-29)', 'CJC-1295 without DAC'], cas: '863288-34-0', cid: 56841945, formula: 'C152H252N44O42', weight: '3367.9',
     sequence: 'Tyr-D-Ala-Asp-Ala-Ile-Phe-Thr-Gln-Ser-Tyr-Arg-Lys-Val-Leu-Ala-Gln-Leu-Ser-Ala-Arg-Lys-Leu-Leu-Gln-Asp-Ile-Leu-Ser-Arg-NH2', residues: 29,
     summary: 'CJC-1295 No DAC, also called Mod GRF 1-29, is a modified 29-amino-acid analog of growth hormone-releasing hormone (GHRH 1-29) without the drug affinity complex (DAC).', products: ['cjc-1295-no-dac-10mg', 'run-gun-10mg'] },
+  { slug: 'dihexa', name: 'Dihexa', aliases: ['PNB-0408', 'N-hexanoic-Tyr-Ile-(6) aminohexanoic amide'], cas: '1401708-83-5', cid: 129010512, formula: 'C27H44N4O5', weight: '504.7',
+    sequence: 'Hexanoyl-Tyr-Ile-Ahx-NH2',
+    summary: 'Dihexa is a synthetic compound built on the two amino acids tyrosine and isoleucine: an N-hexanoyl Tyr-Ile unit joined to a 6-aminohexanoic amide.', products: ['softgel-nexus-dihexa-j-147'] },
   { slug: 'dsip', name: 'DSIP', aliases: ['Emideltide'], cas: '62568-57-4', cid: 68816, formula: 'C35H48N10O15', weight: '848.8',
     sequence: 'Trp-Ala-Gly-Gly-Asp-Ala-Ser-Gly-Glu', residues: 9,
     summary: 'DSIP (emideltide) is a nine-amino-acid sequence first isolated in 1977 from rabbit cerebral venous blood.', products: ['dsip-10mg'] },
@@ -42,6 +46,11 @@ export const compounds: Compound[] = [
   { slug: 'glutathione', name: 'Glutathione', aliases: ['Reduced L-Glutathione', 'GSH'], cas: '70-18-8', cid: 124886, formula: 'C10H17N3O6S', weight: '307.33',
     sequence: 'γ-Glu-Cys-Gly', residues: 3,
     summary: 'Reduced L-glutathione (GSH) is γ-L-glutamyl-L-cysteinylglycine, a three-residue thiol compound.', products: ['glutathione-reduced-l-glutathione'] },
+  { slug: 'ipamorelin', name: 'Ipamorelin', aliases: ['NNC 26-0161'], cas: '170851-70-4', cid: 9831659, formula: 'C38H49N9O5', weight: '711.9',
+    sequence: 'Aib-His-D-2-Nal-D-Phe-Lys-NH2', residues: 5,
+    summary: 'Ipamorelin is a synthetic five-residue sequence that begins with 2-aminoisobutyric acid (Aib), includes D-2-naphthylalanine and D-phenylalanine, and ends in a lysine amide.', products: ['run-gun-10mg'] },
+  { slug: 'j-147', name: 'J-147', aliases: ['J147'], cas: '1146963-51-0', cid: 25229652, formula: 'C18H17F3N2O2', weight: '350.3',
+    summary: 'J-147 is a synthetic small molecule: a trifluoroacetyl hydrazide carrying a 2,4-dimethylphenyl group and a 3-methoxybenzylidene group.', products: ['softgel-nexus-dihexa-j-147'] },
   { slug: 'kisspeptin-10', name: 'Kisspeptin-10', aliases: ['Kisspeptin', 'Metastin (45-54)'], cas: '374675-21-5', cid: 25240297, formula: 'C63H83N17O14', weight: '1302.4',
     summary: 'Kisspeptin-10 is the C-terminal ten-amino-acid fragment of kisspeptin, the product of the KISS1 gene.', products: ['kisspeptin-10mg'] },
   { slug: 'kpv', name: 'KPV', aliases: ['Lys-Pro-Val', 'α-MSH (11-13)'], cas: '67727-97-3', cid: 125672, formula: 'C16H30N4O4', weight: '342.43',
@@ -57,6 +66,9 @@ export const compounds: Compound[] = [
     summary: 'NAD+ (nicotinamide adenine dinucleotide, nadide) is a dinucleotide coenzyme made of nicotinamide and adenine nucleotides joined through their phosphate groups.', products: ['nad-500mg', 'flux-nad-spray'] },
   { slug: 'o-304', name: 'O-304', aliases: ['ATX-304', 'O304'], cas: '1261289-04-6', cid: 50923806, formula: 'C16H11Cl2N3O2S', weight: '380.2',
     summary: 'O-304, also listed as ATX-304, is a synthetic small molecule: a 1,2,4-thiadiazol-3-one ring carrying a 4-chlorobenzyl group and a 4-chlorobenzamide group.', products: ['softgel-sculptor-atx-304'] },
+  { slug: 'pinealon', name: 'Pinealon', aliases: ['Glu-Asp-Arg', 'E-D-R'], cas: '175175-23-2', cid: 10273502, formula: 'C15H26N6O8', weight: '418.40',
+    sequence: 'Glu-Asp-Arg', residues: 3,
+    summary: 'Pinealon is the synthetic three-amino-acid sequence Glu-Asp-Arg.', products: ['softgel-delta-pinealon-epithalon'] },
   { slug: 'pt-141', name: 'PT-141', aliases: ['Bremelanotide', 'PT141'], cas: '189691-06-3', cid: 9941379, formula: 'C50H68N14O10', weight: '1025.2',
     summary: 'PT-141 (bremelanotide) is a synthetic cyclic seven-amino-acid analog of alpha-melanocyte-stimulating hormone.', products: ['pt-141-10mg', 'ignite-pt-141-oxy-spray'] },
   { slug: 'selank', name: 'Selank', aliases: ['TP-7'], cas: '129954-34-3', cid: 11765600, formula: 'C33H57N11O9', weight: '751.9',
@@ -108,6 +120,16 @@ export const publishedReferenceFor = (productSlug: string) => {
 export const referenceDataFor = (product: { slug: string; casNumber?: string }) => {
   const c = publishedReferenceFor(product.slug);
   return c && (product.casNumber || '').trim() === c.cas ? c : undefined;
+};
+// A product that lists several CAS numbers shows one row per compound, and only when every CAS number
+// the catalog lists for it is the CAS of a published reference that lists this product. One unmatched
+// number (a salt form, a compound with no reference record) and the page shows no table at all, so a
+// partial or borrowed row is never shown.
+export const referenceListFor = (product: { slug: string; casNumber?: string }): Compound[] => {
+  const listed = (product.casNumber || '').split('/').map(x => x.trim()).filter(Boolean);
+  if (listed.length < 2 || !published(product.slug)) return [];
+  const rows = listed.map(cas => compounds.find(c => c.cas === cas && c.products.includes(product.slug) && publishedCompound(c)));
+  return rows.every(Boolean) ? rows as Compound[] : [];
 };
 export const pubchemUrl = (c: Compound) => 'https://pubchem.ncbi.nlm.nih.gov/compound/' + c.cid;
 export const comparisonsFor = (slug: string) => comparisons.filter(c => (c.a === slug || c.b === slug) && publishedComparison(c));

@@ -53,9 +53,7 @@ export const pageLastmod: Record<string, string> = {
   // the other compound references of the same research area; three research-area collections
   // link the side-by-side page for two of their compounds. Epitalon, Kisspeptin-10 and Thymosin
   // Alpha-1 are in no published collection, so their pages did not change.
-  '/compounds/aod-9604': '2026-11-27',
   '/compounds/bpc-157': '2026-11-27',
-  '/compounds/cjc-1295-no-dac': '2026-11-27',
   '/compounds/dsip': '2026-11-27',
   '/compounds/ghk-cu': '2026-11-27',
   '/compounds/glutathione': '2026-11-27',
@@ -66,8 +64,6 @@ export const pageLastmod: Record<string, string> = {
   '/compounds/selank': '2026-11-27',
   '/compounds/semax': '2026-11-27',
   '/compounds/ss-31': '2026-11-27',
-  '/compounds/tesamorelin': '2026-11-27',
-  '/collections/growth-hormone-axis': '2026-11-27',
   '/collections/mitochondrial-research': '2026-11-27',
   '/collections/neuroscience-research': '2026-11-27',
   // November 28: each product that lists one CAS number of a published compound shows that
@@ -105,14 +101,32 @@ export const pageLastmod: Record<string, string> = {
   // PubChem by CAS number). The reference index lists them, the SOLARA spray and the ERASER and
   // SCULPTOR softgels show their compound's reference data, and their batch records on /testing
   // link the new reference pages.
-  '/testing': '2026-11-29',
-  '/compounds': '2026-11-29',
   '/compounds/melanotan-ii': '2026-11-29',
   '/compounds/o-304': '2026-11-29',
   '/compounds/tesofensine': '2026-11-29',
   '/product/solara-melanotan-ii-spray': '2026-11-29',
   '/product/softgel-sculptor-atx-304': '2026-11-29',
   '/product/softgel-eraser-tesofensine': '2026-11-29',
+  // November 30: Dihexa, Ipamorelin, J-147 and Pinealon gained compound reference pages (values from
+  // PubChem by CAS number). Run & Gun, the KLOW spray and the NEXUS and DELTA softgels show a
+  // reference table with one row per listed compound, the reference index lists the four new
+  // pages, and the NEXUS batch record on /testing links the Dihexa reference.
+  '/testing': '2026-11-30',
+  // The same day the growth hormone axis collection and the AOD 9604, CJC-1295 No DAC and Tesamorelin
+  // reference pages gained a link to the Ipamorelin reference (Run & Gun is in that collection).
+  '/compounds/aod-9604': '2026-11-30',
+  '/compounds/cjc-1295-no-dac': '2026-11-30',
+  '/compounds/tesamorelin': '2026-11-30',
+  '/collections/growth-hormone-axis': '2026-11-30',
+  '/compounds': '2026-11-30',
+  '/compounds/dihexa': '2026-11-30',
+  '/compounds/ipamorelin': '2026-11-30',
+  '/compounds/j-147': '2026-11-30',
+  '/compounds/pinealon': '2026-11-30',
+  '/product/run-gun-10mg': '2026-11-30',
+  '/product/klow-spray': '2026-11-30',
+  '/product/softgel-nexus-dihexa-j-147': '2026-11-30',
+  '/product/softgel-delta-pinealon-epithalon': '2026-11-30',
 };
 
 const later = (a: string, b: string) => (a > b ? a : b);

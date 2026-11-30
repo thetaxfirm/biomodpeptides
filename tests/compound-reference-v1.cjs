@@ -36,7 +36,7 @@ Module._load = function (request, parent, isMain) {
   return originalLoad.call(this, request, parent, isMain);
 };
 const { seoConfig, sitemapPaths, mayIndex, pageInfo, productReviewBlocks } = require('../lib/seo-policy.ts');
-const { compounds, comparisons, compoundQuestions, publishedCompound } = require('../lib/compound-reference.ts');
+const { compounds, comparisons, compoundQuestions, publishedCompound, compoundForProduct } = require('../lib/compound-reference.ts');
 const { eligibleDiscovery, productHeading } = require('../lib/product-discovery.ts');
 const { routeStructuredData } = require('../lib/seo.ts');
 const { StoreProvider } = require('../components/store/provider.tsx');
@@ -51,11 +51,15 @@ const validCas = cas => { const m = /^(\d{2,7})-(\d\d)-(\d)$/.exec(cas); return 
 
 (async () => {
   const sitemap = sitemapPaths(config);
+  const blendOnly = ['dihexa', 'ipamorelin', 'j-147', 'pinealon'];
   for (const c of compounds) {
     assert(validCas(c.cas), c.slug + ' CAS check digit');
     for (const slug of c.products) assert(products.some(p => p.slug === slug), c.slug + ': ' + slug + ' exists');
     const single = products.find(p => p.slug === c.products[0]);
-    assert.equal(single.casNumber, c.cas, c.slug + ': CAS agrees with the catalog listing');
+    // A compound sold only inside a multi-compound product (November 30, 2026) must be one of the CAS
+    // numbers that product lists; every other compound still equals its single-compound product's CAS.
+    if (blendOnly.includes(c.slug)) assert(single.casNumber.split('/').map(x => x.trim()).includes(c.cas) && /\//.test(single.casNumber), c.slug + ': CAS is one the catalog lists for ' + single.slug);
+    else assert.equal(single.casNumber, c.cas, c.slug + ': CAS agrees with the catalog listing');
     assert(/^C\d+H\d+/.test(c.formula) && /^\d+(\.\d+)?$/.test(c.weight) && c.cid > 0, c.slug + ' molecular data');
     if (c.sequence && c.residues && !c.sequence.includes('·')) assert.equal((c.sequence.match(/[A-Z][a-z]{2}/g) || []).length, c.residues, c.slug + ' residue count');
     const info = pageInfo('/compounds/' + c.slug);
@@ -135,6 +139,29 @@ const validCas = cas => { const m = /^(\d{2,7})-(\d\d)-(\d)$/.exec(cas); return 
   assert(lastmodFor('/compounds') >= '2026-11-29', 'reference index dated for its three new entries');
   // The batch library links each record's compound reference, so it changed the same day (17 to 20 linked references live).
   assert(lastmodFor('/testing') >= '2026-11-29', 'batch library dated for its three new reference links');
+
+  // November 30, 2026: reference records for four compounds sold only inside multi-compound products.
+  // Each value is pinned to the PubChem record found by the catalog's own CAS number that day. J-147 is
+  // not an amino-acid sequence and states none; Dihexa's sequence is the PubChem synonym, with no count.
+  const blendAdded = { dihexa: ['1401708-83-5', 129010512, 'C27H44N4O5', '504.7', 'softgel-nexus-dihexa-j-147'], ipamorelin: ['170851-70-4', 9831659, 'C38H49N9O5', '711.9', 'run-gun-10mg'],
+    'j-147': ['1146963-51-0', 25229652, 'C18H17F3N2O2', '350.3', 'softgel-nexus-dihexa-j-147'], pinealon: ['175175-23-2', 10273502, 'C15H26N6O8', '418.40', 'softgel-delta-pinealon-epithalon'] };
+  assert.deepEqual(Object.keys(blendAdded).sort(), blendOnly);
+  for (const [slug, [casNumber, cid, formula, weight, productSlug]] of Object.entries(blendAdded)) {
+    const c = compounds.find(x => x.slug === slug);
+    assert(c, slug + ' reference record exists');
+    assert.deepEqual([c.cas, c.cid, c.formula, c.weight, c.products], [casNumber, cid, formula, weight, [productSlug]], slug + ' matches its PubChem record');
+    const p = products.find(x => x.slug === productSlug);
+    assert(p.identity.toLowerCase().includes(c.name.toLowerCase()), productSlug + ': catalog identity names ' + c.name + ' (' + p.identity + ')');
+    assert(lastmodFor('/compounds/' + slug) >= '2026-11-30', slug + ' page dated');
+    assert(render(React.createElement(ProductResearchDetails, { product: p })).includes('href="/compounds/' + slug + '"'), productSlug + ' links its reference page');
+  }
+  assert(!compounds.find(c => c.slug === 'j-147').sequence && !compounds.find(c => c.slug === 'dihexa').residues, 'J-147 states no sequence; Dihexa states no residue count');
+  assert.deepEqual([compounds.find(c => c.slug === 'ipamorelin').sequence, compounds.find(c => c.slug === 'pinealon').sequence], ['Aib-His-D-2-Nal-D-Phe-Lys-NH2', 'Glu-Asp-Arg']);
+  // The leading reference of each product that already had one is unchanged by the new records.
+  assert.equal(compoundForProduct('run-gun-10mg').slug, 'cjc-1295-no-dac');
+  assert.equal(compoundForProduct('softgel-delta-pinealon-epithalon').slug, 'epitalon');
+  assert.equal(compoundForProduct('ignite-pt-141-oxy-spray').slug, 'pt-141');
+  assert(lastmodFor('/compounds') >= '2026-11-30' && lastmodFor('/testing') >= '2026-11-30', 'reference index and batch library dated for the four new references');
 
   for (const x of comparisons) {
     const info = pageInfo('/compare/' + x.slug);
