@@ -72,6 +72,8 @@ try {
         await ready.getByText('The “What you can say” page is not approved').waitFor();
         for (const n of [1, 2]) { await row(person(n).email).getByText('No name, discount or commission yet.').waitFor(); await row(person(n).email).getByRole('button', { name: 'Set terms' }).waitFor(); }
         await page.getByText('Nobody is earning yet.').waitFor();
+        const chart = page.locator('table').first(); assert.equal(await chart.locator('tbody tr').count(), 2, 'both people are on the chart');
+        await chart.getByText('You: set terms').first().waitFor();
         assert.equal(await overflow(), 0, 'no sideways scroll at desktop width');
         await shot('1-today');
     });
@@ -134,7 +136,8 @@ try {
         await dana.getByText('Record a payout').click();
         await dana.getByLabel('Amount paid (USD)').fill('2500'); await dana.getByLabel('Check number or transfer reference').fill('Check 1001');
         await dana.getByRole('button', { name: 'Record payout' }).click();
-        const pay = page.locator('table').first().locator('tbody tr', { hasText: 'Dana Sample' });
+        await page.locator('table').first().locator('tbody tr', { hasText: 'Dana Sample' }).getByText('Nobody. Earning.').waitFor();
+        const pay = page.locator('table').nth(1).locator('tbody tr', { hasText: 'Dana Sample' });
         await pay.getByText('Checked · SSN ending 6783').waitFor(); await pay.getByText('$2,500.00').waitFor(); await pay.getByText('Yes, file one').waitFor();
         await page.getByRole('link', { name: /Download the \d{4} 1099 file for your accountant/ }).waitFor();
         await shot('4-earning-and-taxes');

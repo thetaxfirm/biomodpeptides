@@ -326,7 +326,6 @@ export function PartnersAdmin() {
 
     return <section className={'affiliate-program ' + styles.page}>
         <h2>Partners</h2>
-        <p>One page, top to bottom: check the program is ready, add a person, follow each person until they are earning, then pay and file taxes.</p>
 
         <div className={styles.ready} role="group" aria-labelledby="partners-ready">
             <h3 id="partners-ready">Is the program ready for someone to sign?</h3>
@@ -389,8 +388,19 @@ export function PartnersAdmin() {
             {said('form')}
         </>}
 
-        <h3>Your partners</h3>
-        {!everyone.length ? <p>Nobody has been added yet.</p> : <p>Each person shows where they are and the one thing to do next.</p>}
+        <h3>Who is in the program</h3>
+        {!everyone.length ? <p>Nobody has been added yet.</p> : <div className={styles.scroll}><table className={styles.chart}>
+            <thead><tr><th>Partner</th><th>Code</th><th>Customers get</th><th>Partner earns</th>{STEPS.map(step => <th key={step} className={styles.tick}>{step}</th>)}<th>Waiting on</th></tr></thead>
+            <tbody>{active.map(person => { const stage = stageOf(person, ready); return <tr key={person.key}>
+                <td>{person.name ? <>{person.name}<br/><span className={styles.meta}>{person.email}</span></> : person.email}</td>
+                <td className={styles.code}>{person.terms?.code || '—'}</td>
+                <td>{person.terms ? person.terms.discountPercent + '% off' : '—'}</td>
+                <td>{person.terms ? percentText(person.terms.commissionBps) + '%' : '—'}</td>
+                {STEPS.map((step, index) => <td key={step} className={styles.tick} data-done={stage.done[index]}>{stage.done[index] ? '✓' : '·'}<span className={styles.hidden}>{stage.done[index] ? ' done' : ' not yet'}</span></td>)}
+                <td>{person.member?.status === 'approved' ? 'Nobody. Earning.' : stage.mine ? <strong>You: {stage.button.toLowerCase()}</strong> : 'Them'}</td>
+            </tr>; })}</tbody></table></div>}
+
+        <h3>What to do next</h3>
         <div className={styles.people}>{active.map(row)}</div>
         {closed.length > 0 && <details><summary>Removed and turned down ({closed.length})</summary><div className={styles.people}>{closed.map(row)}</div></details>}
 

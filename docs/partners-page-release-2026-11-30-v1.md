@@ -33,16 +33,19 @@ Admin > Affiliates is one page, `components/store/partners-admin.tsx`, read top 
    pressable; an empty field is pointed at by the browser, and the two things it cannot judge (code
    format, where the code works) are said in words. Saving opens the invitation email to read, and
    it sends only when the owner presses "Send this email".
-3. **Your partners.** One row per person, whether they are an invitation, a signed-up partner or
+3. **Who is in the program.** A chart, one line per person: name, code, customer discount, partner
+   commission, a tick for each of the five steps, and who it is waiting on (added the same evening
+   after the owner asked for "who is in the affiliate program in a chart").
+4. **What to do next.** One row per person, whether they are an invitation, a signed-up partner or
    both. Each row shows their terms, a five-step line (terms set, invitation sent, signed up, tax
    form + ID + signature, approved), and either "Your move" with one button or "Their move" with
    what is still missing. The buttons are Set terms, Email the invitation, Check tax form and
    Approve. Everything else for that person is under More: change terms, signed packet, in-person
    sale, payout, suspend. Removed and turned-down people fold away below.
-4. **Pay and taxes.** One line per earning partner: W-9 status, ready to pay, paid in the year, and
+5. **Pay and taxes.** One line per earning partner: W-9 status, ready to pay, paid in the year, and
    whether a 1099-NEC is due. The rules are stated in three lines. Tax year and the accountant file
    sit together. Every attributed order, with the refund and dispute review, is one fold below.
-5. **Program documents and sign-ups** and **History**, folded.
+6. **Program documents and sign-ups** and **History**, folded.
 
 The partner's own page (`/account/affiliate`) is unchanged.
 
@@ -109,3 +112,16 @@ and no invitation was sent by this release.
   release gate.
 - `affiliate-program.tsx` carries two lint findings that predate this change (a state reset inside
   an effect, a plain link to /contact). Left as found.
+
+## Live record
+
+- Source commit 7c62894 on main (author Ash Taha via Claude), pushed 2026-12-01 03:10 UTC (Nov 30,
+  10:10 p.m. Eastern). GitHub "Website consistency" check: success. Worker `biomod-peptides` version
+  c536a1ce-4b89-4a71-8b17-14752eaade93 at 03:14:29 UTC, 100% of traffic.
+- Read-only live check, signed out: `/account/affiliate` returns 200; the live script it loads
+  carries "Is the program ready for someone to sign" and no longer carries "Affiliate program
+  management".
+- The chart followed as the next commit on main the same evening; its Worker version is in the
+  change history.
+- Production data unchanged by either release: 2 invitations without terms, no partner records, no
+  invitation emails.

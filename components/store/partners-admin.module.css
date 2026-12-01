@@ -54,6 +54,13 @@
 .facts dd { margin: 0; overflow-wrap: anywhere; }
 .facts :global(.text-button) { display: inline; padding: 0; margin: 0 0 0 8px; font-size: 14px; }
 
+/* Who is in the program: every person on one line, the five steps as ticks. */
+.chart th, .chart td { vertical-align: top; }
+.page .chart .tick { text-align: center; white-space: normal; padding-right: 10px; width: 92px; font-size: 14px; }
+.chart td.tick { position: relative; font-size: 18px; color: #6b6b66; }
+.chart td.tick[data-done='true'] { color: #1f6a43; font-weight: 700; }
+.hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
 /* Pay and taxes. */
 .scroll { overflow-x: auto; }
 .rules { margin: 4px 0 0; padding-left: 22px; max-width: 78ch; list-style: disc; }
@@ -79,6 +86,7 @@
 :global(html[data-theme='dark']) .ready li[data-ok='true']::before,
 :global(html[data-theme='dark']) .steps li[data-state='done'] { color: #6fcf97; border-color: #6fcf97; }
 :global(html[data-theme='dark']) .ready li[data-ok='false']::before { color: #ff9a85; }
+:global(html[data-theme='dark']) .chart td.tick[data-done='true'] { color: #6fcf97; }
 :global(html[data-theme='dark']) .steps li { border-color: #2e2e34; color: #b4b4b9; }
 :global(html[data-theme='dark']) .steps li[data-state='now'] { border-color: #ffffff; color: #ffffff; }
 :global(html[data-theme='dark']) .person { border-color: #2e2e34; }
