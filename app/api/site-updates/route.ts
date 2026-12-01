@@ -4,7 +4,7 @@ import { requireSiteRequester } from '@/lib/site-updates-auth';
 import { database } from '@/lib/runtime';
 import { products } from '@/lib/catalog';
 import { normalizeLot } from '@/lib/coa-delivery';
-import { addNote, cancelUpdate, createDraft, decideUpdate, listUpdates, submitDraft, SiteUpdateError } from '@/lib/site-updates';
+import { addNote, cancelUpdate, createDraft, decideUpdate, listUpdates, managerDecides, submitDraft, SiteUpdateError, updateKinds } from '@/lib/site-updates';
 export const dynamic = 'force-dynamic';
 const j = (value: unknown, status = 200) => NextResponse.json(value, { status, headers: { 'Cache-Control': 'no-store' } });
 const denied = () => j({ error: 'Administrator sign-in required.' }, 403);
@@ -16,7 +16,7 @@ export async function GET() {
     let actor;
     try { actor = await requireSiteRequester(); } catch { return denied(); }
     try {
-        return j({ updates: await listUpdates(database(), actor), owner: actor.role === 'owner', products: products.map(p => ({ id: p.id, name: productLabel(p) })).sort((a, b) => a.name.localeCompare(b.name)) });
+        return j({ updates: await listUpdates(database(), actor), owner: actor.role === 'owner', decides: actor.role === 'owner' ? [...updateKinds] : actor.role === 'manager' ? [...managerDecides] : [], products: products.map(p => ({ id: p.id, name: productLabel(p) })).sort((a, b) => a.name.localeCompare(b.name)) });
     } catch { return j({ error: 'Website updates could not load. Refresh and try again.' }, 500); }
 }
 export async function POST(req: NextRequest) {

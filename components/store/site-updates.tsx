@@ -4,7 +4,7 @@ import { toast } from 'sonner';
 import { acceptAttribute, kindLabels, statusLabels, updateKinds, MAX_FILES, MAX_FILE_BYTES, type SiteUpdate, type UpdateKind } from '@/lib/site-updates';
 import styles from './site-updates.module.css';
 
-type Loaded = { updates: SiteUpdate[]; owner: boolean; products: { id: number; name: string }[] };
+type Loaded = { updates: SiteUpdate[]; owner: boolean; decides?: string[]; products: { id: number; name: string }[] };
 const when = (ms: number) => new Date(ms).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 const sizeLabel = (bytes: number) => bytes >= 1048576 ? (bytes / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(bytes / 1024)) + ' KB';
 async function call(body: unknown) {
@@ -130,7 +130,7 @@ export function SiteUpdates({ reloadToken = 0 }: { reloadToken?: number }) {
                     </label>
                     <div className={styles.actions}>
                         <button type="button" className="button button-dark" disabled={Boolean(busy) || !reply.trim()} onClick={() => void act({ op: 'note', body: reply }, u.id)}>{u.status === 'question' ? 'Send answer' : 'Send message'}</button>
-                        {data.owner && u.status === 'needs_owner' && <>
+                        {(data.owner || Boolean(data.decides?.includes(u.kind))) && u.status === 'needs_owner' && <>
                             <button type="button" className="button button-dark" disabled={Boolean(busy)} onClick={() => void act({ op: 'approve', body: reply }, u.id)}>Approve and do it</button>
                             <button type="button" className="text-button" disabled={Boolean(busy)} onClick={() => void act({ op: 'decline', body: reply }, u.id)}>Decline</button>
                         </>}

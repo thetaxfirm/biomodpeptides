@@ -43,6 +43,10 @@ const fail = (message: string, status = 400): never => { throw new SiteUpdateErr
 
 const email = (value: string) => value.trim().toLowerCase();
 const isOwner = (actor: Actor) => actor.role === 'owner';
+// Owner request, Dec 1 2026: the store manager runs lab reports, so a manager's own approval
+// counts for uploads (lab reports and product pictures). Everything else stays with an owner.
+export const managerDecides: readonly UpdateKind[] = ['coa', 'picture'];
+export const canDecide = (actor: Actor, kind: UpdateKind) => isOwner(actor) || (actor.role === 'manager' && managerDecides.includes(kind));
 const uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
 export const validId = (value: unknown): value is string => typeof value === 'string' && uuid.test(value);
 const text = (value: unknown, max: number) => typeof value === 'string' ? value.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, '').trim().slice(0, max) : '';
@@ -179,17 +183,19 @@ export async function cancelUpdate(db: D1Database, actor: Actor, updateId: unkno
   return { message: 'Request #' + update.seq + ' cancelled. Nothing was changed on the site.' };
 }
 /**
- * Owner decision on a request that reached past the requester's lane (prices, stock, claims,
- * policies). Approving sends it back to be done with the owner's say-so recorded; declining closes it.
+ * Decision on a request that reached past the requester's lane (prices, stock, claims,
+ * policies). An owner decides any request; a manager decides lab report and picture uploads. Approving sends it back to be done with the owner's say-so recorded; declining closes it.
  */
 export async function decideUpdate(db: D1Database, actor: Actor, updateId: unknown, approve: boolean, body: unknown, now = Date.now()) {
-  if (!isOwner(actor)) fail('Only an owner can decide this.', 403);
+  if (!isOwner(actor) && actor.role !== 'manager') fail('Only an owner can decide this.', 403);
   const update = await row(db, updateId);
+  if (!canDecide(actor, update.kind)) fail('Only an owner can decide this.', 403);
   if (update.status !== 'needs_owner') fail('This request is not waiting for an owner.', 409);
-  const note = text(body, MAX_MESSAGE) || (approve ? 'Approved by the owner.' : 'Declined by the owner.');
+  const who = isOwner(actor) ? 'the owner' : 'the store manager';
+  const note = text(body, MAX_MESSAGE) || (approve ? 'Approved by ' + who + '.' : 'Declined by ' + who + '.');
   const saved = await db.prepare("UPDATE site_updates SET status=?,owner_ok=?,owner_ok_by=?,updated=? WHERE id=? AND status='needs_owner'").bind(approve ? 'new' : 'cancelled', approve ? 1 : 0, approve ? email(actor.email) : '', now, update.id).run();
   if (!saved.meta.changes) fail('This request just changed. Refresh and look again.', 409);
-  await db.prepare('INSERT INTO site_update_notes(id,update_id,author,author_type,body,created) VALUES(?,?,?,?,?,?)').bind(crypto.randomUUID(), update.id, email(actor.email), 'owner', note, now).run();
+  await db.prepare('INSERT INTO site_update_notes(id,update_id,author,author_type,body,created) VALUES(?,?,?,?,?,?)').bind(crypto.randomUUID(), update.id, email(actor.email), isOwner(actor) ? 'owner' : 'staff', note, now).run();
   return { message: approve ? 'Approved. Request #' + update.seq + ' is back in line.' : 'Declined. Request #' + update.seq + ' is closed and nothing was changed.' };
 }
 
