@@ -1,6 +1,6 @@
 // Server only: resolve approved report associations without moving private originals into public data.
 import { products as sourceProducts, productFormat, type Product } from './catalog';
-import { batchFor, certificateFor, laboratoryDocuments, normalizedStrength, statusLabels } from './testing';
+import { batchFor, certificateFor, laboratoryDocuments, normalizedStrength, reportCoversLot, statusLabels } from './testing';
 import { loadCoaReports, type OriginalCoaMetadata, type CoaBatchAssociation } from './coa-delivery';
 
 export type ProductBatch = { lot: string | null; reportRef: string | null; coaAvailable: boolean };
@@ -49,7 +49,7 @@ function publicIdentityEligible(product: Product, document: any) {
     if (!identityMatches || strengthMatches === false || !formMatches) return false;
     // Keep the exact reviewed, matching source tuple functional when its visibility
     // is switched off and back on. No assay result or filename supplies strength.
-    const reviewedCurrent = record?.document_id === document.document_id && record?.lot_match === 'matches' && record?.product_lot === document.batch_number;
+    const reviewedCurrent = record?.document_id === document.document_id && record?.lot_match === 'matches' && reportCoversLot(record, document, record?.product_lot);
     return Boolean(reviewedCurrent || strengthMatches === true);
 }
 function defaults(product: Product, originals: OriginalCoaMetadata[]): ProductBatch {
@@ -57,7 +57,7 @@ function defaults(product: Product, originals: OriginalCoaMetadata[]): ProductBa
     const reports = originals.filter(r => privateMatches(product, r) && r.lot === lot);
     if (reports.length === 1) return { lot, reportRef: 'private:' + reports[0].sha256, coaAvailable: true };
     const sourceDocument = document && publicDocuments(product).find(d => d.document_id === document.document_id);
-    const eligible = Boolean(sourceDocument && lot && sourceDocument.batch_number === lot && record.lot_match === 'matches' && publicIdentityEligible(product, sourceDocument));
+    const eligible = Boolean(sourceDocument && lot && reportCoversLot(record, sourceDocument, lot) && record.lot_match === 'matches' && publicIdentityEligible(product, sourceDocument));
     return { lot, reportRef: eligible ? 'public:' + sourceDocument.document_id : null, coaAvailable: eligible };
 }
 async function overrides(db: D1Database) {
@@ -71,8 +71,9 @@ function effective(product: Product, originals: OriginalCoaMetadata[], values: M
     return values.has(product.id) ? values.get(product.id) || { lot: defaults(product, originals).lot, reportRef: null, coaAvailable: false } : defaults(product, originals);
 }
 function choicesFor(product: Product, lot: string | null, originals: OriginalCoaMetadata[]): BatchReportChoice[] {
+    const record = batchFor(product.id);
     const choices: BatchReportChoice[] = publicDocuments(product).map(d => {
-        const identityEligible = publicIdentityEligible(product, d), eligible = identityEligible && Boolean(lot && lot === d.batch_number);
+        const identityEligible = publicIdentityEligible(product, d), eligible = identityEligible && reportCoversLot({ ...record, certificate_lot: d.batch_number }, d, lot);
         return { ref: 'public:' + d.document_id, lot: d.batch_number, reportId: d.report_id, filename: d.filename, url: d.url, strength: product.sizes.join(', '), productName: product.name, identityEligible, eligible,
             ...(eligible ? {} : { reason: identityEligible ? 'The certificate lot does not match the current selling lot.' : 'The certificate needs exact product, nominal strength and format review before a new association.' }) };
     });
@@ -111,12 +112,13 @@ function resolved(product: Product, batch: ProductBatch, originals: OriginalCoaM
     // Inventory's current lot and selected report must agree before any report
     // metadata or link can leave the server. Legacy mismatches remain staff-only.
     const document = choice?.eligible && batch.coaAvailable && choice.ref.startsWith('public:') ? publicDocuments(product).find(d => 'public:' + d.document_id === choice.ref) : null;
-    const matched = Boolean(document && document.batch_number === batch.lot && batch.coaAvailable);
+    const matched = Boolean(document && reportCoversLot({ ...source, certificate_lot: document.batch_number }, document, batch.lot) && batch.coaAvailable);
+    const confirmed = matched && document.batch_number !== batch.lot;
     return {
         record_id: source?.record_id || 'biomod-product-' + product.id, product_id: product.id, product_name: product.name, product_slug: product.slug,
         product_url: 'https://trybiomod.com/product/' + product.slug, public_identity: product.identity, sku: product.sku,
         product_lot: batch.lot, certificate_lot: document?.batch_number || null, document_id: document?.document_id || null,
-        has_certificate_pdf: Boolean(document), lot_match: matched ? 'matches' : 'not_verifiable',
+        has_certificate_pdf: Boolean(document), lot_match: matched ? 'matches' : 'not_verifiable', ...(confirmed ? { confirmed_label_lot: batch.lot } : {}),
         coa_status: isPrivate ? statusLabels.request : matched ? statusLabels.matched : statusLabels.pending,
         coa_available: Boolean(isPrivate || matched), coa_on_request: isPrivate, ...(document ? { certificate: publicCertificate(document), coa_pdf_url: document.url, hub_coa_link_url: document.url } : {}),
         ...(isPrivate ? { report_id: choice!.reportId } : {}),

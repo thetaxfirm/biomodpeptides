@@ -28,9 +28,15 @@ export const batchRecords = hostedAddresses([...source.records, ...additions] as
   const product = products.find(item => item.id === review.product_id);
   const document = reconciliations.documents.find(item => item.document_id === review.document_id);
   if (!product || record.public_identity !== review.expected_identity || product.slug !== review.product_slug || product.identity !== review.expected_identity || product.sizes.length !== 1 || product.sizes[0] !== review.expected_size ||
-      !document?.is_certificate || document.report_to.toUpperCase() !== 'BIOMOD PEPTIDES' || document.compound !== review.reported_compound || normalizedStrength(document.nominal_amount) !== normalizedStrength(review.expected_size) || document.batch_number !== review.product_lot) return record;
+      !document?.is_certificate || !['BIOMOD PEPTIDES', 'BIOMOD'].includes(document.report_to.toUpperCase()) || document.compound !== review.reported_compound) return record;
+  // The report normally prints the vial lot. Where a laboratory printed its own batch
+  // number, the store manager's recorded confirmation names that exact batch; nothing
+  // else is accepted, and a report that prints no strength relies on the same confirmation.
+  const confirmedLot = typeof (review as any).confirmed_report_lot === 'string' && (review as any).confirmed_by ? (review as any).confirmed_report_lot as string : null;
+  if (document.batch_number !== (confirmedLot || review.product_lot)) return record;
+  if (document.nominal_amount || !confirmedLot) { if (normalizedStrength(document.nominal_amount) !== normalizedStrength(review.expected_size)) return record; }
   return { ...record, document_id: document.document_id, coa_pdf_url: document.url, hub_coa_link_url: document.url,
-    has_certificate_pdf: true, certificate_lot: document.batch_number, lot_match: 'matches', coa_status: statusLabels.matched,
+    has_certificate_pdf: true, certificate_lot: document.batch_number, lot_match: 'matches', coa_status: statusLabels.matched, ...(confirmedLot ? { confirmed_label_lot: review.product_lot } : {}),
     source_url: review.source_url, verification_urls: document.verification_urls, review_issues: document.report_scope_notes,
     certificate_dates: { test_date: document.test_date, issue_date: document.issue_date, report_date: document.report_date, release_date: document.release_date, sample_received_date: document.sample_received_date },
     recorded_on: review.recorded_on, certificate_source_note: review.source_note, previous_document_id: review.previous_document_id };
@@ -48,8 +54,14 @@ export const matchingCertificateFor = (r:any) => {
   const lot = r?.product_lot;
   if (coaOnRequest(r) || r?.coa_available === false || r?.lot_match !== 'matches' || typeof lot !== 'string' || !lot.trim() || /^(?:pending|not listed)$/i.test(lot.trim())) return undefined;
   const document = certificateFor(r);
-  return document && r.certificate_lot === lot && document.batch_number === lot ? document : undefined;
+  return document && reportCoversLot(r, document, lot) ? document : undefined;
 };
+// A report covers a lot when it prints that lot, or when the reviewed record carries the
+// store manager's confirmation that the batch printed on this exact report is that lot.
+export function reportCoversLot(r:any, document:any, lot:unknown) {
+  if (typeof lot !== 'string' || !lot || !document || r?.certificate_lot !== document.batch_number) return false;
+  return document.batch_number === lot || (r.confirmed_label_lot === lot && r.document_id === document.document_id);
+}
 export const batchStatus = (r:any) => coaOnRequest(r)?'on-request':matchingCertificateFor(r)?'matched':'pending';
 export const batchStatusLabel = (r:any) => coaOnRequest(r)?(printedCoaProductIds.has(Number(r?.product_id))?statusLabels.printed:statusLabels.request):batchStatus(r)==='matched'?statusLabels.matched:statusLabels.pending;
 // Products with a lab report list first; alphabetical order is kept within each group.

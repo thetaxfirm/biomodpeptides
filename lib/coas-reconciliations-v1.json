@@ -65,6 +65,66 @@
       "recorded_on": "October 12, 2026 (Pacific)",
       "source_url": "https://trybiomod.com/certificates/epitalon-50mg-lot-407-50-0001-freedom-biom2604200371.pdf",
       "source_note": "Independent laboratory report (Freedom Diagnostics) for the lot printed on the vial label, 407-50-0001."
+    },
+    {
+      "product_id": 783,
+      "product_slug": "5-amino-1mq-50mg",
+      "product_lot": "704-50-0001",
+      "expected_identity": "5-Amino-1-Methylquinolinium",
+      "reported_compound": "5-AMINO-1MQ",
+      "expected_size": "50mg / vial",
+      "previous_document_id": "coa-ed62a2dfeec7",
+      "document_id": "coa-0fd81c8ccea0",
+      "confirmed_report_lot": "AMINO-50-159-26",
+      "confirmed_by": "store manager",
+      "recorded_on": "December 1, 2026 (Pacific)",
+      "source_url": "https://trybiomod.com/certificates/5-amino-1mq-50mg-lot-704-50-0001-axispharm-19nov2026-03.pdf",
+      "source_note": "Independent laboratory report (AxisPharm). The report names lab batch AMINO-50-159-26; the store manager confirmed on December 1, 2026 that this batch is vial lot 704-50-0001."
+    },
+    {
+      "product_id": 785,
+      "product_slug": "selank",
+      "product_lot": "LYO-028-2608-02",
+      "expected_identity": "Selank",
+      "reported_compound": "Selank",
+      "expected_size": "10mg / vial",
+      "previous_document_id": "coa-1a331b1d68ca",
+      "document_id": "coa-cbf33205fd72",
+      "confirmed_report_lot": "001-b",
+      "confirmed_by": "store manager",
+      "recorded_on": "December 1, 2026 (Pacific)",
+      "source_url": "https://trybiomod.com/certificates/selank-10mg-lot-lyo-028-2608-02-ils-coa-2026-956699.pdf",
+      "source_note": "Independent laboratory report (ILS Laboratories). The report names lab batch 001-b; the store manager confirmed on December 1, 2026 that this batch is vial lot LYO-028-2608-02."
+    },
+    {
+      "product_id": 788,
+      "product_slug": "semax",
+      "product_lot": "LYO-029-2608-01",
+      "expected_identity": "Semax (ACTH 4–10 analog)",
+      "reported_compound": "Semax",
+      "expected_size": "10mg / vial",
+      "previous_document_id": "coa-699f07b76946",
+      "document_id": "coa-84bbca0038bd",
+      "confirmed_report_lot": "001-R",
+      "confirmed_by": "store manager",
+      "recorded_on": "December 1, 2026 (Pacific)",
+      "source_url": "https://trybiomod.com/certificates/semax-10mg-lot-lyo-029-2608-01-ils-coa-2026-956700.pdf",
+      "source_note": "Independent laboratory report (ILS Laboratories). The report names lab batch 001-R; the store manager confirmed on December 1, 2026 that this batch is vial lot LYO-029-2608-01."
+    },
+    {
+      "product_id": 5026,
+      "product_slug": "slu-pp-332",
+      "product_lot": "705-05-0001",
+      "expected_identity": "SLU-PP-332 (ERR agonist)",
+      "reported_compound": "SLU-PP-332",
+      "expected_size": "5mg / vial",
+      "previous_document_id": null,
+      "document_id": "coa-884167733d46",
+      "confirmed_report_lot": "SLU-5-205-26",
+      "confirmed_by": "store manager",
+      "recorded_on": "December 1, 2026 (Pacific)",
+      "source_url": "https://trybiomod.com/certificates/slu-pp-332-5mg-lot-705-05-0001-axispharm-19nov2026-13.pdf",
+      "source_note": "Independent laboratory report (AxisPharm). The report names lab batch SLU-5-205-26; the store manager confirmed on December 1, 2026 that this batch is vial lot 705-05-0001."
     }
   ],
   "documents": [
@@ -574,6 +634,457 @@
         "These results apply to the tested portion of the submitted sample. The laboratory did not select the sample and does not establish its authenticity or representativeness of the associated lot/batch.",
         "This one-page report covers purity and quantity only; it does not report sterility, endotoxins or heavy metals.",
         "The report directs readers to A2LA certificate #6377.01.01 for the scope of accredited tests; no independent accreditation or report-authenticity verification is asserted here."
+      ]
+    },
+    {
+      "document_id": "coa-0fd81c8ccea0",
+      "url": "https://trybiomod.com/certificates/5-amino-1mq-50mg-lot-704-50-0001-axispharm-19nov2026-03.pdf",
+      "filename": "5-amino-1mq-50mg-lot-704-50-0001-axispharm-19nov2026-03.pdf",
+      "sha256": "0fd81c8ccea0420d6fa1750a281795c49116fa3f5932b142df83d518a4d2ce24",
+      "content_type": "application/pdf",
+      "kind": "certificate_of_analysis",
+      "is_certificate": true,
+      "verification_checked": false,
+      "source_hosting": "trybiomod",
+      "source_library_url": null,
+      "extraction_method": "Original PDF text layer reviewed December 1, 2026 PT; unchanged source bytes retained.",
+      "visual_check_pages": [
+        1,
+        2
+      ],
+      "laboratory_name": "AxisPharm, LLC",
+      "report_to": "Biomod",
+      "sample_name": "5-AMINO-1MQ, 50MG",
+      "compound": "5-AMINO-1MQ",
+      "nominal_amount": "50MG",
+      "batch_number": "AMINO-50-159-26",
+      "report_id": "19Nov2026-03",
+      "report_date": "June 19, 2026",
+      "test_date": null,
+      "issue_date": null,
+      "release_date": null,
+      "sample_received_date": "06/17/2026",
+      "verification_urls": [],
+      "pages": 2,
+      "results": [
+        {
+          "kind": "purity",
+          "analyte": "UV Purity",
+          "result": "99.1%",
+          "method": "LCMS",
+          "unit": "%",
+          "page": 2,
+          "source_url": "https://trybiomod.com/certificates/5-amino-1mq-50mg-lot-704-50-0001-axispharm-19nov2026-03.pdf"
+        },
+        {
+          "kind": "assay",
+          "analyte": "Amount Measured",
+          "result": "48.7",
+          "method": "LCMS",
+          "unit": "mg",
+          "page": 2,
+          "source_url": "https://trybiomod.com/certificates/5-amino-1mq-50mg-lot-704-50-0001-axispharm-19nov2026-03.pdf"
+        },
+        {
+          "kind": "identity",
+          "analyte": "Mass detected",
+          "result": "159.1 [M+H]",
+          "method": "LCMS",
+          "unit": null,
+          "page": 2,
+          "specification": "MW 159.21 g/mol",
+          "source_url": "https://trybiomod.com/certificates/5-amino-1mq-50mg-lot-704-50-0001-axispharm-19nov2026-03.pdf"
+        }
+      ],
+      "report_scope_notes": [
+        "The report states that results apply only to the tested Research Use Only sample as received and to the batch tested, and do not indicate suitability for diagnostic or therapeutic use.",
+        "The results table prints UV purity 99.1%; the report's written conclusion states 99.3%. The table value is shown here and both are retained as printed."
+      ]
+    },
+    {
+      "document_id": "coa-cbf33205fd72",
+      "url": "https://trybiomod.com/certificates/selank-10mg-lot-lyo-028-2608-02-ils-coa-2026-956699.pdf",
+      "filename": "selank-10mg-lot-lyo-028-2608-02-ils-coa-2026-956699.pdf",
+      "sha256": "cbf33205fd72c9b3cb9f24d75eac2bd91ae587312e56592cc68503508e576fa5",
+      "content_type": "application/pdf",
+      "kind": "certificate_of_analysis",
+      "is_certificate": true,
+      "verification_checked": false,
+      "source_hosting": "trybiomod",
+      "source_library_url": null,
+      "extraction_method": "Original PDF text layer reviewed December 1, 2026 PT; unchanged source bytes retained.",
+      "visual_check_pages": [
+        1,
+        2
+      ],
+      "laboratory_name": "ILS Laboratories",
+      "report_to": "biomod peptides",
+      "sample_name": "Selank - 10mg",
+      "compound": "Selank",
+      "nominal_amount": "10mg",
+      "batch_number": "001-b",
+      "report_id": "COA-2026-956699",
+      "report_date": null,
+      "test_date": "08/12/2026",
+      "issue_date": "8/12/2026",
+      "release_date": null,
+      "sample_received_date": "07/30/2026",
+      "verification_urls": [
+        "https://portal.ils-lab.com/verify/BzLgnAZaAQMoUraY"
+      ],
+      "pages": 2,
+      "results": [
+        {
+          "kind": "purity",
+          "analyte": "Peptide Purity (HPLC)",
+          "result": "99.38%",
+          "method": "HPLC",
+          "unit": "%",
+          "page": 1,
+          "status": "PASS",
+          "specification": ">= 95.0%",
+          "source_url": "https://trybiomod.com/certificates/selank-10mg-lot-lyo-028-2608-02-ils-coa-2026-956699.pdf"
+        },
+        {
+          "kind": "assay",
+          "analyte": "Net Peptide Content",
+          "result": "10.3",
+          "method": null,
+          "unit": "mg",
+          "page": 1,
+          "status": "N/A",
+          "specification": "Report Only",
+          "source_url": "https://trybiomod.com/certificates/selank-10mg-lot-lyo-028-2608-02-ils-coa-2026-956699.pdf"
+        },
+        {
+          "kind": "identity",
+          "analyte": "Identity (HPLC-RTM)",
+          "result": "Confirmed",
+          "method": "HPLC-RTM",
+          "unit": null,
+          "page": 1,
+          "status": "PASS",
+          "specification": "Selank",
+          "source_url": "https://trybiomod.com/certificates/selank-10mg-lot-lyo-028-2608-02-ils-coa-2026-956699.pdf"
+        },
+        {
+          "kind": "other",
+          "analyte": "Fentanyl Screen",
+          "result": "Not Detected",
+          "method": "Immunoassay, 50 ng/mL cutoff",
+          "unit": null,
+          "page": 1,
+          "status": "PASS",
+          "source_url": "https://trybiomod.com/certificates/selank-10mg-lot-lyo-028-2608-02-ils-coa-2026-956699.pdf"
+        },
+        {
+          "kind": "heavy_metals",
+          "analyte": "Arsenic (As)",
+          "result": "Not Detected",
+          "method": "ICP-MS",
+          "unit": "ppm",
+          "page": 1,
+          "status": "PASS",
+          "specification": "NMT 1.5 ppm",
+          "source_url": "https://trybiomod.com/certificates/selank-10mg-lot-lyo-028-2608-02-ils-coa-2026-956699.pdf"
+        },
+        {
+          "kind": "heavy_metals",
+          "analyte": "Cadmium (Cd)",
+          "result": "Not Detected",
+          "method": "ICP-MS",
+          "unit": "ppm",
+          "page": 1,
+          "status": "PASS",
+          "specification": "NMT 0.5 ppm",
+          "source_url": "https://trybiomod.com/certificates/selank-10mg-lot-lyo-028-2608-02-ils-coa-2026-956699.pdf"
+        },
+        {
+          "kind": "heavy_metals",
+          "analyte": "Chromium (Cr)",
+          "result": "Not Detected",
+          "method": "ICP-MS",
+          "unit": "ppm",
+          "page": 1,
+          "status": "PASS",
+          "specification": "NMT 10 ppm",
+          "source_url": "https://trybiomod.com/certificates/selank-10mg-lot-lyo-028-2608-02-ils-coa-2026-956699.pdf"
+        },
+        {
+          "kind": "heavy_metals",
+          "analyte": "Mercury (Hg)",
+          "result": "Not Detected",
+          "method": "ICP-MS",
+          "unit": "ppm",
+          "page": 1,
+          "status": "PASS",
+          "specification": "NMT 1.5 ppm",
+          "source_url": "https://trybiomod.com/certificates/selank-10mg-lot-lyo-028-2608-02-ils-coa-2026-956699.pdf"
+        },
+        {
+          "kind": "heavy_metals",
+          "analyte": "Lead (Pb)",
+          "result": "Not Detected",
+          "method": "ICP-MS",
+          "unit": "ppm",
+          "page": 1,
+          "status": "PASS",
+          "specification": "NMT 1 ppm",
+          "source_url": "https://trybiomod.com/certificates/selank-10mg-lot-lyo-028-2608-02-ils-coa-2026-956699.pdf"
+        },
+        {
+          "kind": "sterility",
+          "analyte": "Sterility (PCR)",
+          "result": "No Growth",
+          "method": "PCR",
+          "unit": null,
+          "page": 2,
+          "status": "PASS",
+          "specification": "No Growth",
+          "source_url": "https://trybiomod.com/certificates/selank-10mg-lot-lyo-028-2608-02-ils-coa-2026-956699.pdf"
+        },
+        {
+          "kind": "endotoxins",
+          "analyte": "Endotoxin (USP <85>)",
+          "result": "NMT 0.05 EU/mL",
+          "method": "USP <85>",
+          "unit": "EU/mL",
+          "page": 2,
+          "status": "Reported",
+          "specification": "< 0.25 EU/mL",
+          "source_url": "https://trybiomod.com/certificates/selank-10mg-lot-lyo-028-2608-02-ils-coa-2026-956699.pdf"
+        }
+      ],
+      "report_scope_notes": [
+        "This certificate relates only to the sample tested. The report states that sample identification, lot number and labeled content were provided by the submitting party and were not independently verified by the laboratory.",
+        "The report states that peptide testing is performed for Research Use Only. Its PASS labels apply only to the listed sample tests and do not establish product approval, clinical safety or suitability for human or animal use.",
+        "Endotoxin is reported by the laboratory as a quantitative value without a universal pass or fail threshold."
+      ]
+    },
+    {
+      "document_id": "coa-84bbca0038bd",
+      "url": "https://trybiomod.com/certificates/semax-10mg-lot-lyo-029-2608-01-ils-coa-2026-956700.pdf",
+      "filename": "semax-10mg-lot-lyo-029-2608-01-ils-coa-2026-956700.pdf",
+      "sha256": "84bbca0038bdbc1c0d11727c6db3944a3c60ebcbf73b3a3bb653055ad24db313",
+      "content_type": "application/pdf",
+      "kind": "certificate_of_analysis",
+      "is_certificate": true,
+      "verification_checked": false,
+      "source_hosting": "trybiomod",
+      "source_library_url": null,
+      "extraction_method": "Original PDF text layer reviewed December 1, 2026 PT; unchanged source bytes retained.",
+      "visual_check_pages": [
+        1,
+        2
+      ],
+      "laboratory_name": "ILS Laboratories",
+      "report_to": "biomod peptides",
+      "sample_name": "Semax - 10mg",
+      "compound": "Semax",
+      "nominal_amount": "10mg",
+      "batch_number": "001-R",
+      "report_id": "COA-2026-956700",
+      "report_date": null,
+      "test_date": "08/11/2026",
+      "issue_date": "8/11/2026",
+      "release_date": null,
+      "sample_received_date": "07/30/2026",
+      "verification_urls": [
+        "https://portal.ils-lab.com/verify/ghOzmXlZvV1Zrlr5"
+      ],
+      "pages": 2,
+      "results": [
+        {
+          "kind": "purity",
+          "analyte": "Peptide Purity (HPLC)",
+          "result": "99.18%",
+          "method": "HPLC",
+          "unit": "%",
+          "page": 1,
+          "status": "PASS",
+          "specification": ">= 95.0%",
+          "source_url": "https://trybiomod.com/certificates/semax-10mg-lot-lyo-029-2608-01-ils-coa-2026-956700.pdf"
+        },
+        {
+          "kind": "assay",
+          "analyte": "Net Peptide Content",
+          "result": "10.57",
+          "method": null,
+          "unit": "mg",
+          "page": 1,
+          "status": "N/A",
+          "specification": "Report Only",
+          "source_url": "https://trybiomod.com/certificates/semax-10mg-lot-lyo-029-2608-01-ils-coa-2026-956700.pdf"
+        },
+        {
+          "kind": "identity",
+          "analyte": "Identity (HPLC-RTM)",
+          "result": "Confirmed",
+          "method": "HPLC-RTM",
+          "unit": null,
+          "page": 1,
+          "status": "PASS",
+          "specification": "Semax",
+          "source_url": "https://trybiomod.com/certificates/semax-10mg-lot-lyo-029-2608-01-ils-coa-2026-956700.pdf"
+        },
+        {
+          "kind": "other",
+          "analyte": "Fentanyl Screen",
+          "result": "Not Detected",
+          "method": "Immunoassay, 50 ng/mL cutoff",
+          "unit": null,
+          "page": 1,
+          "status": "PASS",
+          "source_url": "https://trybiomod.com/certificates/semax-10mg-lot-lyo-029-2608-01-ils-coa-2026-956700.pdf"
+        },
+        {
+          "kind": "heavy_metals",
+          "analyte": "Arsenic (As)",
+          "result": "Not Detected",
+          "method": "ICP-MS",
+          "unit": "ppm",
+          "page": 1,
+          "status": "PASS",
+          "specification": "NMT 1.5 ppm",
+          "source_url": "https://trybiomod.com/certificates/semax-10mg-lot-lyo-029-2608-01-ils-coa-2026-956700.pdf"
+        },
+        {
+          "kind": "heavy_metals",
+          "analyte": "Cadmium (Cd)",
+          "result": "Not Detected",
+          "method": "ICP-MS",
+          "unit": "ppm",
+          "page": 1,
+          "status": "PASS",
+          "specification": "NMT 0.5 ppm",
+          "source_url": "https://trybiomod.com/certificates/semax-10mg-lot-lyo-029-2608-01-ils-coa-2026-956700.pdf"
+        },
+        {
+          "kind": "heavy_metals",
+          "analyte": "Chromium (Cr)",
+          "result": "Not Detected",
+          "method": "ICP-MS",
+          "unit": "ppm",
+          "page": 1,
+          "status": "PASS",
+          "specification": "NMT 10 ppm",
+          "source_url": "https://trybiomod.com/certificates/semax-10mg-lot-lyo-029-2608-01-ils-coa-2026-956700.pdf"
+        },
+        {
+          "kind": "heavy_metals",
+          "analyte": "Mercury (Hg)",
+          "result": "Not Detected",
+          "method": "ICP-MS",
+          "unit": "ppm",
+          "page": 1,
+          "status": "PASS",
+          "specification": "NMT 1.5 ppm",
+          "source_url": "https://trybiomod.com/certificates/semax-10mg-lot-lyo-029-2608-01-ils-coa-2026-956700.pdf"
+        },
+        {
+          "kind": "heavy_metals",
+          "analyte": "Lead (Pb)",
+          "result": "Not Detected",
+          "method": "ICP-MS",
+          "unit": "ppm",
+          "page": 1,
+          "status": "PASS",
+          "specification": "NMT 1 ppm",
+          "source_url": "https://trybiomod.com/certificates/semax-10mg-lot-lyo-029-2608-01-ils-coa-2026-956700.pdf"
+        },
+        {
+          "kind": "sterility",
+          "analyte": "Sterility (PCR)",
+          "result": "No Growth",
+          "method": "PCR",
+          "unit": null,
+          "page": 2,
+          "status": "PASS",
+          "specification": "No Growth",
+          "source_url": "https://trybiomod.com/certificates/semax-10mg-lot-lyo-029-2608-01-ils-coa-2026-956700.pdf"
+        },
+        {
+          "kind": "endotoxins",
+          "analyte": "Endotoxin (USP <85>)",
+          "result": "NMT 0.05 EU/mL",
+          "method": "USP <85>",
+          "unit": "EU/mL",
+          "page": 2,
+          "status": "Reported",
+          "specification": "< 0.25 EU/mL",
+          "source_url": "https://trybiomod.com/certificates/semax-10mg-lot-lyo-029-2608-01-ils-coa-2026-956700.pdf"
+        }
+      ],
+      "report_scope_notes": [
+        "This certificate relates only to the sample tested. The report states that sample identification, lot number and labeled content were provided by the submitting party and were not independently verified by the laboratory.",
+        "The report states that peptide testing is performed for Research Use Only. Its PASS labels apply only to the listed sample tests and do not establish product approval, clinical safety or suitability for human or animal use.",
+        "Endotoxin is reported by the laboratory as a quantitative value without a universal pass or fail threshold."
+      ]
+    },
+    {
+      "document_id": "coa-884167733d46",
+      "url": "https://trybiomod.com/certificates/slu-pp-332-5mg-lot-705-05-0001-axispharm-19nov2026-13.pdf",
+      "filename": "slu-pp-332-5mg-lot-705-05-0001-axispharm-19nov2026-13.pdf",
+      "sha256": "884167733d4624264d0d462a8e1d24018c0e6192c5b15c4dfb6235b141ab9acf",
+      "content_type": "application/pdf",
+      "kind": "certificate_of_analysis",
+      "is_certificate": true,
+      "verification_checked": false,
+      "source_hosting": "trybiomod",
+      "source_library_url": null,
+      "extraction_method": "Original PDF text layer reviewed December 1, 2026 PT; unchanged source bytes retained.",
+      "visual_check_pages": [
+        1,
+        2
+      ],
+      "laboratory_name": "AxisPharm, LLC",
+      "report_to": "Biomod",
+      "sample_name": "SLU-PP-332",
+      "compound": "SLU-PP-332",
+      "nominal_amount": null,
+      "batch_number": "SLU-5-205-26",
+      "report_id": "19Nov2026-13",
+      "report_date": "August 24, 2026",
+      "test_date": null,
+      "issue_date": null,
+      "release_date": null,
+      "sample_received_date": "08/26/2026",
+      "verification_urls": [],
+      "pages": 2,
+      "results": [
+        {
+          "kind": "purity",
+          "analyte": "UV Purity",
+          "result": "99.3%",
+          "method": "LCMS",
+          "unit": "%",
+          "page": 1,
+          "source_url": "https://trybiomod.com/certificates/slu-pp-332-5mg-lot-705-05-0001-axispharm-19nov2026-13.pdf"
+        },
+        {
+          "kind": "assay",
+          "analyte": "Amount Measured",
+          "result": "4.7",
+          "method": "LCMS",
+          "unit": "mg",
+          "page": 1,
+          "source_url": "https://trybiomod.com/certificates/slu-pp-332-5mg-lot-705-05-0001-axispharm-19nov2026-13.pdf"
+        },
+        {
+          "kind": "identity",
+          "analyte": "Mass detected",
+          "result": "291.6[M+H]",
+          "method": "LCMS",
+          "unit": null,
+          "page": 1,
+          "specification": "MW 290.32 g/mol",
+          "source_url": "https://trybiomod.com/certificates/slu-pp-332-5mg-lot-705-05-0001-axispharm-19nov2026-13.pdf"
+        }
+      ],
+      "report_scope_notes": [
+        "The report states that results apply only to the tested Research Use Only sample as received and to the batch tested, and do not indicate suitability for diagnostic or therapeutic use.",
+        "The report does not print a labeled strength; it reports a measured net weight of 4.7 mg.",
+        "The report prints its date as August 24, 2026 and the sample received date as 08/26/2026; both are retained as printed."
       ]
     }
   ]

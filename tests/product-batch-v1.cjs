@@ -24,16 +24,20 @@ const row=async product=>(await batch.adminBatchRecords(db,[product]))[0];
  let withheld=0, available=0;
  for(const item of initialProducts){
   const r=item.resolvedBatch, source=testing.batchFor(item.id), sourceDoc=testing.certificateFor(source);
-  if(r.certificate){available++;assert.equal(r.coa_available,true);assert.equal(r.lot_match,'matches');assert.equal(r.certificate.batch_number,r.product_lot);assert.equal(r.certificate_lot,r.product_lot);}
-  if(sourceDoc && sourceDoc.batch_number!==source.product_lot){
+  if(r.certificate){available++;assert.equal(r.coa_available,true);assert.equal(r.lot_match,'matches');assert.equal(r.certificate_lot,r.certificate.batch_number);
+   // The printed lot is the vial lot, or the record carries the manager's confirmation for exactly this lot.
+   if(r.certificate.batch_number!==r.product_lot){assert.equal(r.confirmed_label_lot,r.product_lot);assert.equal(source.confirmed_label_lot,r.product_lot);assert(/store manager confirmed/.test(r.certificate_source_note));}else assert.equal(r.confirmed_label_lot,undefined);}
+  if(sourceDoc && sourceDoc.batch_number!==source.product_lot && !source.confirmed_label_lot){
    withheld++;assert.equal(r.certificate,undefined);assert.equal(r.document_id,null);assert.equal(r.certificate_lot,null);assert.equal(r.coa_pdf_url,undefined);assert.equal(r.hub_coa_link_url,undefined);assert.equal(r.has_certificate_pdf,false);assert.equal(r.coa_available,false);assert.equal(r.certificate_source_note,undefined);
    const a=initialAdmin.find(a=>a.productId===item.id);assert.equal(a.reportRef,null);assert.equal(a.attached,null);assert(a.choices.every(c=>!c.eligible));
   }
  }
- // KLOW, NAD+ and Run & Gun now carry label-lot reconciliations; Selank and Semax remain legacy mismatches.
- assert(withheld>=2&&available>0,'Both matched and legacy mismatched source records are exercised');
- const old=products.find(item=>item.slug==='selank'), oldRecord=testing.batchFor(old.id), oldDoc=testing.certificateFor(oldRecord);
- // Even a forged or stale persisted available flag cannot publish the wrong lot.
+ // Selank and Semax were legacy mismatches until the store manager confirmed their lab batches (December 1, 2026).
+ assert(available>0,'Matched source records are exercised');
+ const old=products.find(item=>item.slug==='selank');let oldRecord=testing.batchFor(old.id);const oldDoc=testing.certificateFor(oldRecord);
+ assert.equal(oldRecord.confirmed_label_lot,oldRecord.product_lot);assert.notEqual(oldDoc.batch_number,oldRecord.product_lot);
+ // The confirmation is for one vial lot. A forged or stale available flag cannot carry the report to the next lot.
+ oldRecord={...oldRecord,product_lot:'FIXTURE-NEXT-LOT'};
  save(old,{lot:oldRecord.product_lot,reportRef:'public:'+oldDoc.document_id,coaAvailable:true});
  const stale=(await one(old)).resolvedBatch;assert.equal(stale.document_id,null);assert.equal(stale.certificate,undefined);assert.equal(stale.coa_available,false);
  await assert.rejects(()=>batch.validateBatchEdit(db,old,{lot:oldRecord.product_lot,reportRef:'public:'+oldDoc.document_id,coaAvailable:true}),/exact product/);

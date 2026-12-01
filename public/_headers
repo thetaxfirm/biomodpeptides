@@ -4,6 +4,10 @@
 # out of search. tests/certificate-hold-noindex-v1.cjs keeps this list in step with the holds.
 /certificates/klow-80mg-lot-503-80-0001-vanguard-v260304-6-022.pdf
   X-Robots-Tag: noindex, nofollow
+/certificates/5-amino-1mq-50mg-lot-704-50-0001-axispharm-19nov2026-03.pdf
+  X-Robots-Tag: noindex, nofollow
+/certificates/slu-pp-332-5mg-lot-705-05-0001-axispharm-19nov2026-13.pdf
+  X-Robots-Tag: noindex, nofollow
 # Reports moved from the retired biomodpeptides.com host (lib/coa-hosted-files-v1.json).
 /certificates/GLOW_70-mg.pdf
   X-Robots-Tag: noindex, nofollow

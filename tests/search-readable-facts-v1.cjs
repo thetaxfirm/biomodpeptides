@@ -70,7 +70,17 @@ for (const record of batchRecords) {
   assert(direct.includes('Open original PDF') && direct.includes('Read original certificate'), record.product_slug + ': direct link and preview coexist');
   for (const [field, kind] of [['Purity', 'purity'], ['Measured content', 'assay']]) assert(html.includes('<dt>' + field + '</dt><dd>' + escaped(reportedResult(certificate, kind)) + '</dd>'), record.product_slug + ': matched results and qualifiers preserved');
 }
-for (const [status, count] of Object.entries(counts)) assert(count > 0, 'Real records cover ' + status);
+// Selank and Semax were the real mismatches until their lab batches were confirmed on December 1, 2026.
+// A record whose lot has moved on from its report still shows no report metadata.
+{
+  const source = batchRecords.find(record => batchStatus(record) === 'matched'), historical = certificateFor(source);
+  const record = { ...source, product_lot: 'FIXTURE-OTHER-LOT', lot_match: 'mismatch' };
+  assert.equal(matchingCertificateFor(record), undefined); counts.mismatch++;
+  const html = renderToStaticMarkup(React.createElement(BatchDetails, { record })), direct = renderToStaticMarkup(React.createElement(CertificateButton, { record }));
+  assert(!html.includes(historical.url) && !html.includes(historical.report_id) && !direct.includes('Open original PDF'), 'A moved-on lot shows no wrong-lot report metadata');
+  assert(html.includes('The lab report for this lot is being updated.'));
+}
+for (const [status, count] of Object.entries(counts)) assert(count > 0, 'Records cover ' + status);
 // An old document reference must not override the existing on-request restriction.
 const available = batchRecords.find(record => batchStatus(record) === 'matched');
 for (const record of batchRecords.filter(coaOnRequest)) {

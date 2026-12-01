@@ -96,7 +96,9 @@ const claims = /\b(dos(e|es|ing|age)|treat(s|ment)?|cure|heal(s|ing)?|benefit(s)
   assert.equal(bpc[0], 'BPC-157 10mg from Biomod Research Supply Company is supplied as a single research vial with listed contents of 10mg per vial (SKU BM-LYO-010, CAS 137525-51-0). The listed identity is Body Protection Compound.');
   assert.match(bpc[1], /^The batch record published with this product covers lot 201-10-0001\. The laboratory report dated 4\/8\/2026 lists purity of >99\.80% \+ 0\.18% and measured content of 10\.51 mg\. Match the lot/);
   const semax = productDescription(products.find(p => p.slug === 'semax'));
-  assert.equal(semax[1], 'The lab report for lot LYO-029-2608-01 is being updated. Contact BIOMOD anytime for the latest documentation.');
+  assert.equal(semax[1], 'The batch record published with this product covers lot LYO-029-2608-01. The laboratory report dated 8/11/2026 lists purity of 99.18% and measured content of 10.57 mg. Match the lot on your vial label to the record before relying on it.');
+  const kpv = productDescription(products.find(p => p.slug === 'kpv-10mg'));
+  assert.equal(kpv[1], 'The lab report for lot 402-10-0001 is being updated. Contact BIOMOD anytime for the latest documentation.');
   const ss31 = productDescription(products.find(p => p.slug === 'ss-31-50mg'));
   assert(!/SKU|lot [A-Z0-9]/.test(ss31[0] + ss31[1]), 'SS-31 50mg has no SKU or lot on record, so none is shown');
 
