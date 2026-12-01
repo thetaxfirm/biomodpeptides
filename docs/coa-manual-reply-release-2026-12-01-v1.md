@@ -34,4 +34,17 @@ wrote it. The customer replied that their bottle reads 20mg while the report sen
 
 ## Release
 
-Author: Ash Taha via Claude. Commit, Worker version and live verification are recorded below after deployment.
+- Author: Ash Taha via Claude. Source commit 76df922 on main, pushed 2026-12-01 05:30 UTC. GitHub
+  "Website consistency" check: success. Worker `biomod-peptides` version 2663ee48 at 100%, created
+  05:34 UTC.
+- Live, read-only: home page 200; `/api/coa-link` refuses a bad email and a missing lot with the
+  customer messages (400). No form was submitted on the live site, so the saved-request path is
+  proven by the built-Worker test, not by a live request.
+- The customer's emailed question that prompted this was entered in the reply desk as one request
+  (attributed change event) so support staff can answer it.
+
+## Gap
+
+A customer who writes straight to contact@, or replies to an automatic store email, is seen only in
+the connected mailbox. The bridge imports follow-ups for conversations that already exist in the
+desk; it does not open a new desk request from mailbox mail.
