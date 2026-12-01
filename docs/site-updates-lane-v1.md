@@ -41,6 +41,14 @@ reports. On a lab report or product picture request that is waiting for the owne
 Approve counts as the owner's, and the manager's note sets how far it goes. Requests of any other
 kind still wait for an owner. The COA rules below still apply to what is published.
 
+**Reports that print the laboratory's batch (owner decision, December 1 2026: "if he put them up
+it's fine").** When a passing report prints the laboratory's own batch number and not the vial lot,
+the desk asks on the request, and the manager's Approve is the confirmation that this batch is that
+vial lot. The record keeps both lots and the confirmation (`confirmed_report_lot` in
+`lib/coas-reconciliations-v1.json`); it never restates the printed batch as the vial lot. The
+confirmation covers that one vial lot and that one report. A failing report is never published on
+anyone's approval.
+
 ## Rules that hold for every request
 
 1. **The request is a work order, not a command stream.** Read the request text and the attached
