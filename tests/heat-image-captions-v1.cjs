@@ -15,9 +15,10 @@ const captions = {
 };
 
 (async () => {
-  assert.deepEqual(Object.entries(branding).filter(([, filename]) => filename.endsWith('-silver-v39.webp')).map(([source]) => source).sort(), Object.keys(captions).map(slug => slug + '-v1.webp').sort(), 'Only the five HEAT products receive captions');
+  assert.deepEqual(Object.entries(branding).filter(([, filename]) => filename.endsWith('-silver-v40.webp')).map(([source]) => source).sort(), Object.keys(captions).map(slug => slug + '-v1.webp').sort(), 'Only the five HEAT products receive captions');
   for (const [slug, caption] of Object.entries(captions)) {
     const source = slug + '-v1.webp';
+    assert.equal(branding[source], slug + '-silver-v40.webp', slug + ' uses its own approved caption artwork');
     const output = path.join(root, branding[source]);
     const [original, revised] = await Promise.all([
       sharp(path.join(root, slug + '-brand-v38.webp')).removeAlpha().raw().toBuffer({ resolveWithObject: true }),
@@ -27,19 +28,35 @@ const captions = {
     const rowBytes = original.info.width * original.info.channels;
     assert(original.data.subarray(0, 920 * rowBytes).equals(revised.data.subarray(0, 920 * rowBytes)), slug + ' preserves every bottle pixel');
     assert(original.data.subarray(1001 * rowBytes).equals(revised.data.subarray(1001 * rowBytes)), slug + ' preserves the lower margin');
-    assert(!original.data.equals(revised.data), slug + ' contains a visible caption');
+    const captionBounds = { left: Infinity, top: Infinity, right: -Infinity, bottom: -Infinity };
+    for (let py = 920; py <= 1000; py++) {
+      for (let px = 0; px < original.info.width; px++) {
+        const offset = py * rowBytes + px * original.info.channels;
+        let changed = false;
+        for (let channel = 0; channel < original.info.channels; channel++) {
+          if (original.data[offset + channel] !== revised.data[offset + channel]) changed = true;
+        }
+        if (!changed) continue;
+        captionBounds.left = Math.min(captionBounds.left, px);
+        captionBounds.top = Math.min(captionBounds.top, py);
+        captionBounds.right = Math.max(captionBounds.right, px + 1);
+        captionBounds.bottom = Math.max(captionBounds.bottom, py + 1);
+      }
+    }
+    assert(Number.isFinite(captionBounds.left), slug + ' contains a visible caption');
     const svg = fs.readFileSync(output.replace(/\.webp$/, '.svg'), 'utf8');
     assert(svg.includes('<title>' + caption + '</title>'), slug + ' has the approved caption');
-    assert(svg.includes('scale(-1 1)'), slug + ' has mirrored lettering');
+    assert(/<path\b[^>]*\btransform="[^"]*\bscale\(\s*-\d/.test(svg), slug + ' has horizontally mirrored caption glyphs');
     assert(svg.includes('fill="#85898f"'), slug + ' has silver lettering');
-    const [x, y, width, height] = frames[source].zoom;
     const [bx, by, bw, bh] = frames[source].bounds;
     const scale = 760 / bh;
     const left = 500 - (bx + bw / 2) * scale;
     const top = 870 - (by + bh) * scale;
-    // Full caption envelope in source pixels, including the widest phrase and descenders.
-    assert(left + 245 * scale >= x && left + 835 * scale <= x + width, slug + ' keeps caption width in the enlarged view');
-    assert(top + 925 * scale >= y && top + 980 * scale <= y + height, slug + ' keeps caption height in the enlarged view');
+    // Check every changed pixel's outer edge in both real shared display frames.
+    for (const [view, [x, y, width, height]] of [['normal', [0, 0, 1000, 1000]], ['enlarged', frames[source].zoom]]) {
+      assert(left + captionBounds.left * scale >= x && left + captionBounds.right * scale <= x + width, slug + ' keeps caption width in the ' + view + ' view');
+      assert(top + captionBounds.top * scale >= y && top + captionBounds.bottom * scale <= y + height, slug + ' keeps caption height in the ' + view + ' view');
+    }
   }
-  console.log('PASS: only five HEAT images changed, original bottle pixels preserved, silver mirrored captions fit enlarged views');
+  console.log('PASS: only five HEAT images changed, original bottle pixels preserved, silver mirrored captions fit normal and enlarged views');
 })().catch(error => { console.error(error); process.exit(1); });
