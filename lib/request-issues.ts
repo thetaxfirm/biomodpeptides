@@ -24,6 +24,12 @@ const SELLER_OFFER = /\b(?:we|our (?:company|factory|team))\s+(?:can\s+)?(?:supp
 const OWN_CATALOG = /\b(?:our|my)\s+(?:(?:latest|new|updated|wholesale|product|full)\s+){0,3}(?:catalog(?:ue)?|price[ -]?list)\b/i;
 const CATALOG_INVITATION = /\b(?:would you|are you|let me|may i|can i)\b[^.!?\n]{0,100}\b(?:interested|review|receive|send|share|see)\b/i;
 const BUYING_INTENT = /\b(?:(?:i|we)\s+(?:(?:am|are)\s+)?(?:want to|need to|would like to|looking to|interested in)\s+(?:buy(?:ing)?|purchas(?:e|ing)|order(?:ing)?)|(?:i|we)(?:'d| would)\s+like to\s+(?:buy|purchase|order))\b/i;
+// A real prospect proposing to do business with the store (wholesale, partnership, private label). Keyword
+// rules only, no AI. Used to send the staff alert to the owner's business address (owner, Dec 1 2026).
+const BUSINESS_INQUIRY = /\b(?:wholesale|partnerships?|partner(?:ing)? with|distribut(?:or|ors|ion|e)|private[- ]label|white[- ]label|resell(?:er|ers|ing)?|bulk (?:orders?|pricing|purchase)|collaborat\w*|joint venture|b2b|med ?spas?|licens(?:e|ing) (?:your|the)|carry your (?:products?|line)|business (?:opportunity|proposal|inquiry|development)|invest(?:or|ors|ment)|contract manufactur\w*|co-?pack\w*)\b/i;
+export function looksLikeBusinessText(subject: string, message: string): boolean {
+  return !looksLikePitchText(subject, message) && BUSINESS_INQUIRY.test(subject + '\n' + message);
+}
 export function looksLikePitchText(subject: string, message: string): boolean {
   const value = subject + '\n' + message;
   // An explicit purchasing request should stay visible for a person to answer.

@@ -86,6 +86,7 @@ export function CoaAutomation({ report, checkoutRecovery, requests = [], busy, d
       <div className={styles.fields}>
         <label className="field"><span>Reply-to for automatic emails</span><input type="email" name="replyTo" defaultValue={report.config.replyTo} required disabled={savingDisabled} autoComplete="off"/></label>
         <label className="field"><span>Notification email (optional)</span><input type="email" name="notifyTo" defaultValue={report.config.notifyTo || ''} disabled={savingDisabled} autoComplete="off"/><small>For new contact and partner requests only; older requests do not trigger notifications. Leave blank to turn new-request alerts off. Overdue reminders then use an owner address.</small></label>
+        <label className="field"><span>Business inquiries email (optional)</span><input type="email" name="businessTo" defaultValue={report.config.businessTo || ''} disabled={savingDisabled} autoComplete="off"/><small>Alerts for wholesale, partnership and partner-application requests go here instead. Support still sees every request in the desk. Leave blank to send every alert to the notification email.</small></label>
       </div>
       <button type="submit" className="button button-dark" disabled={savingDisabled}>Save alert settings</button>
     </form>

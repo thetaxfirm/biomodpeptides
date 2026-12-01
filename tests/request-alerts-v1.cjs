@@ -107,5 +107,43 @@ function fixture() {
     assert.equal((await f.send(legacy)).accepted, 1);
     assert.equal(f.calls.at(-1).payload.text, legacyBody); assert.equal(f.calls.at(-1).key, old.idempotency_key); assert.equal(f.row(legacy).template_version, 'request-alert-v1');
   } finally { f.sql.close(); }
+  // Owner rule (Dec 1 2026): business inquiries and partner applications alert the owner's business address;
+  // everything else alerts support. One alert per request, never both, and nothing goes to the customer.
+  {
+    const { looksLikeBusinessText } = require('../lib/request-issues.ts');
+    for (const [subject, message] of [['Softgels', 'We run a large wholesale business through a network of med spa partners. Curious to learn more'], ['order', 'Met you at the expo. Love to discuss a partnership.'], ['Private label', 'Does your company offer private label? We are interested in buying.'], ['Reseller', 'Can we become a distributor for your line in Texas?']])
+      assert.equal(looksLikeBusinessText(subject, message), true, subject + ' is a business inquiry');
+    for (const [subject, message] of [['Missing some of my order', 'I am missing one vial. Please send the rest.'], ['COA request: synthetic lot', 'Please send the COA for my purchase.'], ['Peptide supply', 'We are a leading manufacturer with competitive price and wholesale terms.'], ['Shipping', 'Where is my order?']])
+      assert.equal(looksLikeBusinessText(subject, message), false, subject + ' is not a business inquiry');
+    const b = fixture();
+    try {
+      // Without a business address every alert goes to the notification address, as before.
+      await outbox.saveCoaConfig(b.env, b.config);
+      const plain = b.seed({ name: 'Fixture Buyer', subject: 'Softgels', email: 'buyer@example.invalid', message: 'We run a wholesale business. Curious to learn more.' });
+      await outbox.enqueueRequestAlert(b.env, plain, b.deps); assert.equal(b.row(plain).recipient, b.config.notifyTo);
+      const saved = await outbox.saveCoaConfig(b.env, { ...b.config, businessTo: 'Owner@Example.invalid' });
+      assert.equal(saved.businessTo, 'owner@example.invalid');
+      // A later settings save that does not mention the business address keeps it; blank clears it.
+      assert.equal((await outbox.saveCoaConfig(b.env, b.config)).businessTo, 'owner@example.invalid');
+      await assert.rejects(() => outbox.saveCoaConfig(b.env, { ...b.config, businessTo: 'not an email' }));
+      assert.equal((await outbox.readCoaConfig(b.env)).businessTo, 'owner@example.invalid');
+      const business = b.seed({ name: 'Fixture Wholesaler', subject: 'Softgels', email: 'wholesale@example.invalid', message: 'We run a large wholesale business through med spa partners. PRIVATE_MESSAGE_ONLY' });
+      const partner = b.seed({ name: 'Fixture Partner', email: 'partner@example.invalid' }, 'affiliate');
+      const customer = b.seed({ name: 'Fixture Customer', subject: 'Missing some of my order', email: 'customer@example.invalid', message: 'I am missing one vial.' });
+      const pitch = b.seed({ name: 'Fixture Vendor', subject: 'Peptide supply', email: 'vendor@example.invalid', message: 'We are a leading manufacturer with competitive price and wholesale terms.' });
+      for (const id of [business, partner, customer, pitch]) await outbox.enqueueRequestAlert(b.env, id, b.deps);
+      assert.equal(b.row(business).recipient, 'owner@example.invalid'); assert.equal(b.row(partner).recipient, 'owner@example.invalid');
+      assert.equal(b.row(customer).recipient, b.config.notifyTo); assert.equal(b.row(pitch).recipient, b.config.notifyTo, 'A supplier pitch is not a business inquiry');
+      assert.match(b.row(business).body, /Category: Business inquiry \(automatic suggestion\)/); assert.doesNotMatch(b.row(business).body, /PRIVATE_MESSAGE_ONLY/);
+      b.calls.length = 0; await b.send(business); assert.equal(b.calls.length, 1); assert.deepEqual(b.calls[0].payload.to, ['owner@example.invalid']);
+      // Only a business address and no notification address: business alerts still go out, others are not created.
+      await outbox.saveCoaConfig(b.env, { ...b.config, notifyTo: null });
+      const onlyBusiness = b.seed({ name: 'Fixture Reseller', subject: 'Reseller', email: 'reseller@example.invalid', message: 'Can we become a distributor?' });
+      const onlyCustomer = b.seed({ name: 'Fixture Customer', subject: 'Shipping', email: 'ship@example.invalid', message: 'Where is my order?' });
+      await outbox.enqueueRequestAlert(b.env, onlyBusiness, b.deps); await outbox.enqueueRequestAlert(b.env, onlyCustomer, b.deps);
+      assert.equal(b.row(onlyBusiness).recipient, 'owner@example.invalid'); assert.equal(b.row(onlyCustomer), undefined);
+      assert.equal((await outbox.saveCoaConfig(b.env, { ...b.config, businessTo: '' })).businessTo, undefined);
+    } finally { b.sql.close(); }
+  }
   console.log('PASS: customer manufacturing/wholesale questions stay visible; supplier suggestions are conservative; informative alert metadata and exact links are bounded; v1/v2 snapshots, recipients and retry keys remain immutable. Isolated SQLite and mocked mail only.');
 })().catch(error => { console.error(error); process.exitCode = 1; });

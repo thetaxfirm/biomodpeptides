@@ -1,9 +1,10 @@
 // Backend only: immutable original reports are read from private D1 at the send boundary.
 import { exactCoaReport, labelLotOf, hasInvalidLabelLot, reportForLabelLot, approvedCoaReportCount, coaReportByHash, readCoaOriginal, type OriginalCoaMetadata, type CoaBatchAssociation, coaEmail, coaSender, isCoaRequest, coaHash, verifiedCoaAttachment, coaMessage, COA_TEMPLATE_VERSION } from './coa-delivery';
 import { loadCoaBatchContext } from './product-batch';
-import { looksLikePitchText } from './request-issues';
+import { looksLikePitchText, looksLikeBusinessText } from './request-issues';
 export type CoaEnvironment = Record<string, string | undefined> & { DB: D1Database };
-export type CoaConfig = { enabled: boolean; replyTo: string; notifyTo: string | null };
+// businessTo (optional): where alerts for business inquiries and partner applications go instead of notifyTo.
+export type CoaConfig = { enabled: boolean; replyTo: string; notifyTo: string | null; businessTo?: string };
 type Purpose = 'coa' | 'request-alert';
 export type DeliveryStatus = { status: 'ready' | 'queued' | 'sending' | 'accepted' | 'manual_review' | 'duplicate'; reason: string; productName?: string; strength?: string; lot?: string; reportId?: string; acceptedAt: number | null; duplicateOfRequestId?: string; relatedStatus?: Exclude<DeliveryStatus['status'],'ready'>; canProcess: boolean };
 export type CoaAutomationStatus = { config: CoaConfig; mailConfigured: boolean; sender: string; approvedReportCount: number; requests: Record<string, { coa: DeliveryStatus | null; alert: DeliveryStatus | null }> };
@@ -21,12 +22,16 @@ export async function readCoaConfig(env: CoaEnvironment): Promise<CoaConfig> {
  const row = await env.DB.prepare("SELECT value FROM settings WHERE key='coa_delivery_v1'").first<{value:string}>();
  const value = row && parse(row.value);
  if (!value || typeof value.enabled !== 'boolean' || !coaEmail(value.replyTo) || (value.notifyTo != null && value.notifyTo !== '' && !coaEmail(value.notifyTo))) return {...DEFAULT_CONFIG};
- return { enabled: value.enabled, replyTo: coaEmail(value.replyTo)!, notifyTo: coaEmail(value.notifyTo) };
+ const businessTo = coaEmail(value.businessTo);
+ return { enabled: value.enabled, replyTo: coaEmail(value.replyTo)!, notifyTo: coaEmail(value.notifyTo), ...(businessTo ? { businessTo } : {}) };
 }
-export async function saveCoaConfig(env: CoaEnvironment, value: {enabled:unknown;replyTo:unknown;notifyTo?:unknown}): Promise<CoaConfig> {
+export async function saveCoaConfig(env: CoaEnvironment, value: {enabled:unknown;replyTo:unknown;notifyTo?:unknown;businessTo?:unknown}): Promise<CoaConfig> {
  if (!value || typeof value.enabled !== 'boolean' || !coaEmail(value.replyTo) || (value.notifyTo != null && value.notifyTo !== '' && !coaEmail(value.notifyTo))) throw new Error('Enter a valid reply-to and optional notification email.');
  if (value.enabled && !mailReady(env)) throw new Error('COA email is not configured.');
- const config = {enabled:value.enabled,replyTo:coaEmail(value.replyTo)!,notifyTo:coaEmail(value.notifyTo)};
+ if (value.businessTo != null && value.businessTo !== '' && !coaEmail(value.businessTo)) throw new Error('Enter a valid business inquiries email, or leave it blank.');
+ // Not supplied: keep the saved business address. Blank or null: clear it.
+ const businessTo = value.businessTo === undefined ? (await readCoaConfig(env)).businessTo : coaEmail(value.businessTo) || undefined;
+ const config: CoaConfig = {enabled:value.enabled,replyTo:coaEmail(value.replyTo)!,notifyTo:coaEmail(value.notifyTo),...(businessTo?{businessTo}:{})};
  await env.DB.prepare("INSERT INTO settings(key,value) VALUES('coa_delivery_v1',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value").bind(JSON.stringify(config)).run();
  return config;
 }
@@ -38,9 +43,10 @@ async function requestById(env: CoaEnvironment,id:string):Promise<StoredRequest|
 // Plain, bounded metadata only. Never copy the customer's message into an alert.
 const alertLine = (value: unknown, max: number) => typeof value === 'string'
  ? value.replace(/<[^>]*>/g, ' ').replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029\u202a-\u202e\u2066-\u2069]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max) : '';
+const isBusinessRequest = (request: StoredRequest, data: Record<string, unknown>) => request.kind==='affiliate' || looksLikeBusinessText(typeof data.subject==='string'?data.subject:'',typeof data.message==='string'?data.message:'');
 function requestAlert(request: StoredRequest, data: Record<string, unknown>) {
  const name=alertLine(data.name,80)||'Name not provided',subject=alertLine(data.subject,150)||(request.kind==='affiliate'?'Partner application':'Website message');
- const category=request.kind==='affiliate'?'Partner application':looksLikePitchText(typeof data.subject==='string'?data.subject:'',typeof data.message==='string'?data.message:'')?'Likely supplier pitch (automatic suggestion; review required)':isCoaRequest(subject)?'COA request':'Customer request';
+ const category=request.kind==='affiliate'?'Partner application':looksLikePitchText(typeof data.subject==='string'?data.subject:'',typeof data.message==='string'?data.message:'')?'Likely supplier pitch (automatic suggestion; review required)':isBusinessRequest(request,data)?'Business inquiry (automatic suggestion)':isCoaRequest(subject)?'COA request':'Customer request';
  const url='https://trybiomod.com/admin?tab=requests&request='+encodeURIComponent(request.id);
  return {subject:'New BIOMOD '+request.kind+' request: '+name,text:'A new website request was saved in store administration.\n\nName: '+name+'\nSubject: '+subject+'\nCategory: '+category+'\nReference: '+request.id+'\n\nOpen this exact request:\n'+url+'\n\nThis staff alert is not a reply to the customer.\n\nBIOMOD'};
 }
@@ -50,8 +56,11 @@ async function makePlan(env:CoaEnvironment,request:StoredRequest,config:CoaConfi
  const labelLot=labelLotOf(data);
  const report=purpose==='coa'&&request.kind==='contact'&&!hasInvalidLabelLot(data)?(labelLot?reportForLabelLot(labelLot,originals,associations):exactCoaReport(data.subject,originals,associations)):null;
  if(purpose==='coa'&&(request.kind!=='contact'||!isCoaRequest(data.subject)))return null;
- if(purpose==='request-alert'&&(!config.notifyTo||request.created<now-300000||request.created>now))return null;
- const recipient=purpose==='coa'?coaEmail(data.email):config.notifyTo;
+ // Owner rule (Dec 1 2026): business inquiries and partner applications alert the owner's business address;
+ // everything else alerts support. Support still sees every request in the desk.
+ const alertTo=(isBusinessRequest(request,data)&&config.businessTo)||config.notifyTo||null;
+ if(purpose==='request-alert'&&(!alertTo||request.created<now-300000||request.created>now))return null;
+ const recipient=purpose==='coa'?coaEmail(data.email):alertTo;
  const sender=senderFor(env),recipientHash=recipient?await coaHash(recipient):null;
  const message=report?coaMessage(report):purpose==='request-alert'?requestAlert(request,data):null;
  const reason=!recipient?'invalid_recipient':!report&&purpose==='coa'?'no_exact_original':!sender?'sender_unavailable':'ready';

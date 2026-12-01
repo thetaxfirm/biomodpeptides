@@ -333,7 +333,7 @@ const productNames=h=>String(Boolean(productPanel(h).props.edited));
  const beforeCoaReads=reads();await coa.props.onProcess('fixture-request');assert.equal(reads(),beforeCoaReads);assert.equal(mutations(),0);
  allowedMutation='admin-coa-config';apiImpl=async action=>action==='admin-coa-config'?{message:'Fixture config saved'}:fixture();
  await find(h,n=>n.type===CoaAutomation).props.onSave({preventDefault(){},currentTarget:{fields:{enabled:'on',replyTo:'reply@example.invalid',notifyTo:''}}});h.render();
- assert.deepEqual(calls.find(c=>c.action==='admin-coa-config').body,{enabled:true,replyTo:'reply@example.invalid',notifyTo:null});assert.equal(find(h,n=>n.type===CoaAutomation).props.dirty,false);
+ assert.deepEqual(calls.find(c=>c.action==='admin-coa-config').body,{enabled:true,replyTo:'reply@example.invalid',notifyTo:null,businessTo:null});assert.equal(find(h,n=>n.type===CoaAutomation).props.dirty,false);
  allowedMutation='admin-coa-process';const coaProcess=deferred();apiImpl=action=>action==='admin-coa-process'?coaProcess.promise:Promise.resolve(fixture());
  coa=find(h,n=>n.type===CoaAutomation);const sending=coa.props.onProcess('fixture-request');coa.props.onProcess('fixture-request');h.render();
  assert.equal(calls.filter(c=>c.action==='admin-coa-process').length,1);assert.equal(find(h,n=>n.type===CoaAutomation).props.busy,true);

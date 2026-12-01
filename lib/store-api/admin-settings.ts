@@ -9,7 +9,7 @@ import { j } from '@/lib/store-api/shared';
 export async function adminSettings(context: AdminPostContext) {
     const { action, b, auditActor, auditEnv } = context;
     if (action === 'admin-coa-config') {
-        const settings = z.object({ enabled: z.boolean(), replyTo: z.string().email(), notifyTo: z.string().email().nullable().optional() }).parse(b);
+        const settings = z.object({ enabled: z.boolean(), replyTo: z.string().email(), notifyTo: z.string().email().nullable().optional(), businessTo: z.string().email().nullable().optional() }).parse(b);
         await saveCoaConfig(auditEnv(), settings);
         return j({ message: 'COA email settings saved.' });
     }
