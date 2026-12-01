@@ -165,6 +165,41 @@ const mappings = {
   '/tag/lab-supply': '/about',
   '/category/news': '/news',
   '/feed': '/news',
+  // Listed by Bing (via Yahoo) on December 1, 2026 and still ending in a 404.
+  '/2026-lab-supply-checklist-for-las-vegas-biotech-startups': '/choosing-a-research-supplier',
+  '/creating-a-resilient-lab-supply-strategy-for-peptide-research-in-2026': '/choosing-a-research-supplier',
+  '/las-vegas-scientific-supply-company-sourcing-high-purity-research-reagents': '/about',
+  '/creating-stable-peptide-stock-solutions-a-laboratory-protocol-for-research-integrity': '/quality-standard',
+  '/preparing-serial-dilutions-of-peptides-a-protocol-for-analytical-precision': '/quality-standard',
+  '/essential-lab-setup-checklist-for-peptide-research-2026-analytical-standards': '/quality-standard',
+  '/lab-safety-guidelines-for-handling-research-peptides-the-2026-researchers-checklist': '/quality-standard',
+  '/how-to-verify-peptide-certificates-of-analysis-a-protocol-for-research-integrity': '/news/guide-to-reading-coa',
+  '/peptide-purity-via-mass-spectrometry-2026-guide': '/testing',
+  '/dsip-peptide-vendor-las-vegas-research-buyers-guide': '/compounds/dsip',
+  '/epithalon-peptide-telomerase-longevity-research-guide': '/compounds/epitalon',
+  '/peptide-softgels-vs-powder-for-research-a-comparative-laboratory-analysis': '/softgels',
+  '/the-advantages-of-peptide-softgels-in-research-analytical-precision-and-stability': '/softgels',
+  '/research-peptides/series-d': '/shop',
+  '/tag/klow-peptide-softgel': '/shop',
+  '/tag/peptide-blend-for-skin-and-gut-research': '/shop',
+  '/tag/peptide-softgel-formulation': '/softgels',
+  '/tag/peptide-softgel-timing': '/softgels',
+  '/tag/softgel-vs-powder-peptides': '/softgels',
+  '/tag/lab-supplier': '/choosing-a-research-supplier',
+  '/tag/supplier-management': '/choosing-a-research-supplier',
+  '/tag/nevada-lab-suppliers': '/about',
+  '/tag/nevada-science': '/about',
+  '/es/peptide-store-las-vegas-near-me-biomod': '/locations',
+  '/es/tag/assay-development': '/quality-standard',
+  '/es/tag/experimental-drift': '/quality-standard',
+  '/es/tag/peptide-storage-conditions': '/quality-standard',
+  '/es/tag/serial-dilution': '/quality-standard',
+  '/es/tag/cold-chain-protocol': '/shipping-policy',
+  '/es/tag/neuroscience': '/collections/neuroscience-research',
+  '/es/tag/research-guide': '/choosing-a-research-supplier',
+  '/es/tag/unregulated-peptides': '/choosing-a-research-supplier',
+  '/es/tag/lipolysis': '/',
+  '/es/tag/terzepatide': '/',
 };
 
 (async () => {
@@ -205,7 +240,7 @@ const mappings = {
       await assert.rejects(handler(props(form)), error => error.digest === 'NEXT_REDIRECT;replace;/sitemap.xml;308;', form + ' must permanently redirect');
     }
   }
-  for (const unknown of ['/tag/tb500/extra', '/tag/tb-500', '/tag/peptide', '/tag/budget', '/es/tag/supplier', '/es/tag/biochemistry/extra', '/tag/lab-supply/extra', '/tag/lab', '/category/news/extra', '/category', '/feed/extra', '/sitemap_index', '/post-sitemap.xml', '/product-tag/not-a-tag', '/product-tag/blends/extra', '/tag/not-a-tag', '/tag/reproducibility/extra', '/research-peptides', '/research-peptides/not-a-category', '/tag/nevada-research-supply/extra', '/tag/peptides/extra', '/peptide-softgel-starter-kit', '/signup/extra', '/sign-up', '/research-peptides/all-research-peptides/extra', '/tag/las-vegas-peptides/extra', '/tag/softgels/extra', '/es/tag/not-a-tag', '/es/tag/nrs-332/extra', '/tag/peptide-basics', '/microbiology-research-peptide-reagents']) {
+  for (const unknown of ['/research-peptides/series-d/extra', '/research-peptides/series', '/tag/lab-supplier/extra', '/tag/nevada', '/es/tag/neuroscience/extra', '/es/tag/lipo', '/dsip-peptide-vendor', '/tag/tb500/extra', '/tag/tb-500', '/tag/peptide', '/tag/budget', '/es/tag/supplier', '/es/tag/biochemistry/extra', '/tag/lab-supply/extra', '/tag/lab', '/category/news/extra', '/category', '/feed/extra', '/sitemap_index', '/post-sitemap.xml', '/product-tag/not-a-tag', '/product-tag/blends/extra', '/tag/not-a-tag', '/tag/reproducibility/extra', '/research-peptides', '/research-peptides/not-a-category', '/tag/nevada-research-supply/extra', '/tag/peptides/extra', '/peptide-softgel-starter-kit', '/signup/extra', '/sign-up', '/research-peptides/all-research-peptides/extra', '/tag/las-vegas-peptides/extra', '/tag/softgels/extra', '/es/tag/not-a-tag', '/es/tag/nrs-332/extra', '/tag/peptide-basics', '/microbiology-research-peptide-reagents']) {
     for (const handler of [generateMetadata, Page]) {
       await assert.rejects(handler(props(unknown)), error => error.digest === 'NEXT_HTTP_ERROR_FALLBACK;404', unknown + ' must remain a genuine 404');
     }

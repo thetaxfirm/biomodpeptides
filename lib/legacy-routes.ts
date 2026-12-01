@@ -200,6 +200,45 @@ export const legacyRoutes: Record<string, string> = {
   'es/tag/supplier-backorder': '/choosing-a-research-supplier',
   'es/tag/supplier-verification': '/choosing-a-research-supplier',
   'es/tag/mitochondrial-targeted-peptide': '/compounds',
+  // Old-domain URLs Bing listed on December 1, 2026 (Yahoo site:biomodpeptides.com, which reads Bing's
+  // index) that still ended in a 404. Sourcing guides go to the supplier guide, lab method posts to
+  // the COA standard, purity and COA posts to batch documents and the COA guide, softgel posts to the
+  // softgel page, compound posts to that compound's reference. Topics BioMod does not carry go to the
+  // homepage, never to a product.
+  '2026-lab-supply-checklist-for-las-vegas-biotech-startups': '/choosing-a-research-supplier',
+  'creating-a-resilient-lab-supply-strategy-for-peptide-research-in-2026': '/choosing-a-research-supplier',
+  'las-vegas-scientific-supply-company-sourcing-high-purity-research-reagents': '/about',
+  'creating-stable-peptide-stock-solutions-a-laboratory-protocol-for-research-integrity': '/quality-standard',
+  'preparing-serial-dilutions-of-peptides-a-protocol-for-analytical-precision': '/quality-standard',
+  'essential-lab-setup-checklist-for-peptide-research-2026-analytical-standards': '/quality-standard',
+  'lab-safety-guidelines-for-handling-research-peptides-the-2026-researchers-checklist': '/quality-standard',
+  'how-to-verify-peptide-certificates-of-analysis-a-protocol-for-research-integrity': '/news/guide-to-reading-coa',
+  'peptide-purity-via-mass-spectrometry-2026-guide': '/testing',
+  'dsip-peptide-vendor-las-vegas-research-buyers-guide': '/compounds/dsip',
+  'epithalon-peptide-telomerase-longevity-research-guide': '/compounds/epitalon',
+  'peptide-softgels-vs-powder-for-research-a-comparative-laboratory-analysis': '/softgels',
+  'the-advantages-of-peptide-softgels-in-research-analytical-precision-and-stability': '/softgels',
+  'research-peptides/series-d': '/shop',
+  'tag/klow-peptide-softgel': '/shop',
+  'tag/peptide-blend-for-skin-and-gut-research': '/shop',
+  'tag/peptide-softgel-formulation': '/softgels',
+  'tag/peptide-softgel-timing': '/softgels',
+  'tag/softgel-vs-powder-peptides': '/softgels',
+  'tag/lab-supplier': '/choosing-a-research-supplier',
+  'tag/supplier-management': '/choosing-a-research-supplier',
+  'tag/nevada-lab-suppliers': '/about',
+  'tag/nevada-science': '/about',
+  'es/peptide-store-las-vegas-near-me-biomod': '/locations',
+  'es/tag/assay-development': '/quality-standard',
+  'es/tag/experimental-drift': '/quality-standard',
+  'es/tag/peptide-storage-conditions': '/quality-standard',
+  'es/tag/serial-dilution': '/quality-standard',
+  'es/tag/cold-chain-protocol': '/shipping-policy',
+  'es/tag/neuroscience': '/collections/neuroscience-research',
+  'es/tag/research-guide': '/choosing-a-research-supplier',
+  'es/tag/unregulated-peptides': '/choosing-a-research-supplier',
+  'es/tag/lipolysis': '/',
+  'es/tag/terzepatide': '/',
 };
 
 // Addresses the catch-all page answers with a permanent redirect: the table above, and the two
