@@ -1,0 +1,17 @@
+/* v39: listed contents on the product page, and the spray gallery. */
+.product-contents{margin:18px 0 6px}
+.product-contents h2{font-size:17px;font-weight:600;color:var(--bm-ink);margin:0 0 6px}
+.product-contents-size{font-size:15px;color:#5c5c5c;margin:0 0 12px}
+.product-contents-label{font-size:13px;color:#5c5c5c;margin:0}
+.product-contents-compounds{font-size:17px;font-weight:600;color:#141414;margin:2px 0 6px}
+.product-contents dl{margin:0;border-top:1px solid #dedede}
+.product-contents dl>div{display:flex;justify-content:space-between;align-items:baseline;gap:16px;padding:11px 0;border-bottom:1px solid #dedede}
+.product-contents dt{font-size:15px;color:#4b4b4b;font-weight:400}
+.product-contents dd{margin:0;font-size:16px;font-weight:650;color:#141414;white-space:nowrap}
+.product-contents-note{font-size:13px;color:#5c5c5c;margin:9px 0 0}
+.spray-contents-panel .product-contents{margin:0 0 26px}
+.spray-contents-panel .product-contents dl>div{padding:15px 0}
+.spray-contents-panel .product-contents-compounds{font-size:22px;margin-bottom:14px}
+.spray-contents-panel .product-contents dt,.spray-contents-panel .product-contents dd{font-size:18px}
+.spray-product-gallery .softgel-gallery-thumbnails{grid-template-columns:repeat(6,minmax(0,1fr))}
+@media(max-width:700px){.spray-product-gallery .softgel-gallery-thumbnails{grid-template-columns:repeat(3,minmax(0,1fr))}}

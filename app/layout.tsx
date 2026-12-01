@@ -17,6 +17,7 @@ import "./storefront-v34.css";
 import "./storefront-v35.css";
 import "./storefront-v36.css";
 import "./storefront-v38.css";
+import "./storefront-v39.css";
 import {StoreProvider} from "@/components/store/provider";
 import { publicCatalog } from '@/lib/public-catalog';
 import { TrafficMeasurement } from '@/components/store/traffic-measurement';

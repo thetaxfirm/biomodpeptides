@@ -5,12 +5,15 @@ import { type Product } from '@/lib/catalog';
 import { hasBottleImage, packagingImage, productImagery } from '@/lib/product-imagery';
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { SoftgelGallery } from './softgel-gallery';
+import { SprayGallery } from './spray-gallery';
+import { sprayDetails } from '@/lib/spray-details';
 import { ProductImage } from './product-image';
 export function ProductGallery({ product }: { product: Product }) {
   const [selected, setSelected] = useState('packaging');
   const [expanded, setExpanded] = useState(false);
   const artwork = productImagery[product.slug];
   if (hasBottleImage(product)) return <SoftgelGallery key={product.id} product={product}/>;
+  if (sprayDetails[product.id]) return <SprayGallery key={product.id} product={product}/>;
   const images = [
     { id: 'packaging', label: 'Product image', src: packagingImage(product), alt: product.image.alt || product.name },
     ...(artwork ? [{ id: 'studio', label: 'Additional view', src: artwork.src, alt: artwork.alt }] : []),
