@@ -33,6 +33,18 @@ the recorded lot. Support had no way to change the recorded lot, so the reply co
 | `tests/request-vial-lot-v1.cjs` (new) | Roles, malformed lot, stale screen, deleted request, sending reply; after the correction the right report attaches and sends, any other lot is still refused; history and Activity entries; the desk control's rendered states |
 | `tests/staff-access-v1.cjs`, `tests/request-replies-v1.cjs` | Updated: managers send; a role without the permission still cannot |
 
+## Release
+
+- Author: Ash Taha via Claude. Source commit d5062ed on main, pushed 2026-12-01 16:38 UTC. GitHub
+  "Website consistency" check: success. Worker `biomod-peptides` version 5e34ba2b at 100%, created
+  16:44 UTC.
+- Live, read-only: home page 200; `/api/store/admin-request-lot` refuses a request without a staff
+  session (403). No request was changed on the live site as a test.
+- Runtime, same day (audited change, not source): the support staff member's role was changed from
+  Support to Manager at the owner's request, after the Worker above was live so the Send button
+  carried over. Recorded in `staff_audit` and in the Changes history (`staff.role`, Role
+  support -> manager). An owner can change it back in Admin > Team.
+
 ## Gaps
 
 - The desk control was verified by an isolated render and the built release gate, not by a signed-in
