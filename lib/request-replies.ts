@@ -6,6 +6,7 @@ import { loadCoaBatchContext } from './product-batch';
 import { withAuditDb, type AuditActor } from './change-history';
 import { activePromotions } from './promotions';
 import { openRequestsForBridge, recordMailboxReplies } from './request-external';
+import { recordMailboxInquiries } from './request-mailbox';
 import { isIssue, issueLabel, resolutionLabel, looksLikePitchText } from './request-issues';
 import { matchedCoaReplyProblem } from './reply-composer';
 import { aiDraftGate, looksLikeSolicitation, type GateResult } from './reply-gate';
@@ -301,6 +302,8 @@ export async function handleReplyBridge(env:Env,payload:unknown):Promise<Record<
   return {drafts:rows.map(r=>({id:r.id,revision:r.revision,readyId:r.ready_id,live:r.status==='ready'&&!['spam','resolved','deleted',null].includes(r.request_status as any)}))};
  }
  if(p.action==='external_replies')return recordMailboxReplies(env,p.replies);
+ // Owner rule (Dec 1 2026): email sent straight to the store mailbox becomes a desk request.
+ if(p.action==='mailbox_inquiries')return recordMailboxInquiries(env,p.messages);
  const jobId=id(p.id),rev=revision(p.revision),row=await rowFor(env,jobId);
  if(p.action==='sent'){const provider=reference(p.providerMessageId),readyId=reference(p.readyId),thread=p.providerThreadId===undefined?null:reference(p.providerThreadId),body=text(p.body,60000,true),sentAt=stamp(p.sentAt),oldAck=await env.DB.prepare('SELECT * FROM request_reply_messages WHERE reply_job_id=? AND reply_revision=? AND ready_id=?').bind(jobId,rev,readyId).first<any>();if(oldAck){if(oldAck.provider_message_id!==provider||oldAck.provider_thread_id!==thread||oldAck.body!==body||oldAck.created!==sentAt)fail('This provider acknowledgement conflicts with the saved send.');return {ok:true};}}
  if(p.action==='messages'){
