@@ -35,4 +35,7 @@ assert(gallery.includes('<image href="' + listingImage(bpc) + '"'), 'Gallery sti
 const others = products.filter(product => product.id !== bpc.id).slice(0, 3);
 const grid = page(React.createElement(React.Fragment, null, others.map(product => React.createElement(ProductImage, { key: product.id, product }))));
 assert.equal(preloads(grid).length, 0, 'Lazy list and related-product images are not preloaded');
+const heat = products.find(product => product.slug === 'heat-t-20mg');
+assert(page(React.createElement(ProductImage, { product: heat, zoom: true })).includes('viewBox="0 40 1000 960"'), 'Enlarged HEAT images retain the full caption width');
+assert(page(React.createElement(ProductImage, { product: bpc, zoom: true })).includes('viewBox="250 40 500 900"'), 'Other products retain their existing enlarged view');
 console.log('lcp-image-priority-v1 passed');
