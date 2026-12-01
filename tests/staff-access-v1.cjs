@@ -21,6 +21,9 @@ function d1(db) {
   assert.deepEqual(staff.permissionsFor('fulfillment'), ['orders:read', 'orders:fulfill', 'orders:reconcile']);
   assert.equal(staff.can('support', 'orders:fulfill'), false);
   assert.equal(staff.can('manager', 'team:manage'), false);
+  // Owner request, Dec 1 2026: managers send desk replies; fulfillment and catalog still cannot.
+  assert.equal(staff.can('manager', 'requests:send'), true);
+  for (const role of ['fulfillment', 'catalog']) assert.equal(staff.can(role, 'requests:send'), false, role);
   assert.equal(staff.can('owner', 'team:manage'), true);
   assert.deepEqual(staff.permissionsFor('admin'), [], 'Unknown roles have no permissions');
   assert.deepEqual(['orders', 'requests', 'promos', 'settings', 'team'].filter(t => staff.canSeeTab('support', t)), ['orders', 'requests']);

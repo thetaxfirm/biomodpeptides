@@ -105,6 +105,12 @@ export async function activityFor(env: Env, ids: string[]): Promise<Record<strin
         add(m.request_id, m.created, `Reply sent${by ? ' by ' + by : ''}${m.attachment_hash ? ' with PDF ' + (file || 'report') : ''}`);
       }
     } catch { /* no replies yet */ }
+    try {
+      // Staff corrections of the vial lot (lib/request-cases.ts setRequestVialLot).
+      const lots = (await env.DB.prepare(`SELECT id,json_extract(data,'$.labelLotChanges') AS changes FROM requests WHERE id IN (${marks}) AND json_extract(data,'$.labelLotChanges') IS NOT NULL`).bind(...chunk).all<any>()).results;
+      for (const r of lots) { let list: any[] = []; try { list = JSON.parse(r.changes || '[]'); } catch { list = []; }
+        for (const c of Array.isArray(list) ? list : []) if (c && Number.isFinite(c.at)) add(r.id, c.at, `Vial lot ${c.to ? 'changed' + (c.from ? ' from ' + String(c.from).slice(0, 40) : '') + ' to ' + String(c.to).slice(0, 40) : 'removed' + (c.from ? ' (was ' + String(c.from).slice(0, 40) + ')' : '')}${c.by ? ' by ' + String(c.by).slice(0, 254) : ''}`); }
+    } catch { /* no lot changes */ }
     for (const [id, list] of Object.entries(await forwardsFor(env, chunk))) for (const f of list) add(id, f.created, `${f.status === 'failed' ? 'Forward failed to' : f.status === 'accepted' ? 'Forwarded to' : 'Forward status unconfirmed to'} ${f.to} by ${f.by}${f.note ? ': "' + f.note.slice(0, 140) + '"' : ''}`);
   }
   for (const list of Object.values(out)) list.sort((a, b) => a.at - b.at);

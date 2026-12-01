@@ -1,6 +1,6 @@
 // Order conversations and case tracking for the reply desk. Never sends email.
-import { withAuditDb } from './change-history';
-import { coaEmail } from './coa-delivery';
+import { withAuditDb, recordChange } from './change-history';
+import { coaEmail, normalizeLot } from './coa-delivery';
 import { isIssue, isResolution, type RequestIssue } from './request-issues';
 import { winBackTemplates, winBackTemplate, type WinBackContext } from './win-back';
 import { products } from './catalog';
@@ -119,4 +119,36 @@ export async function startWinBack(env: Env, orderId: string, templateId: string
   if (draft?.status === 'sending') fail('A reply to this customer is sending right now.', 409);
   await prepareRequestReply(env, { requestId: conversation.requestId, mode: 'staff', purpose: 'checkout_recovery', body: template!.body(context), instruction: '', expectedRevision: draft?.revision ?? null }, actor);
   return { requestId: conversation.requestId };
+}
+
+export type VialLotChange = { from: string | null; to: string | null; by: string; at: number };
+/**
+ * Staff correct the vial lot recorded on a request (owner request, Dec 1 2026: support must be able to fix a
+ * request instead of being stopped by it). The report rule is unchanged: a report is attached only for the lot
+ * recorded here. This records who changed the lot and from what, and never emails anyone.
+ */
+export async function setRequestVialLot(env: Env, input: { requestId: string; labelLot: string | null; expectedLot: string | null }, actor: Actor): Promise<{ data: Record<string, unknown>; labelLot: string | null }> {
+  if (!['owner', 'manager', 'support'].includes(actor.role) || !coaEmail(actor.email)) fail('Not permitted.', 403);
+  if (typeof input.requestId !== 'string' || !UUID.test(input.requestId)) fail('Choose an existing request.', 400);
+  const row = await env.DB.prepare("SELECT data,status FROM requests WHERE id=? AND kind IN ('contact','stock','affiliate')").bind(input.requestId).first<{ data: string; status: string }>();
+  if (!row) fail('Request not found.', 404);
+  if (row!.status === 'deleted') fail('This request was deleted. Restore it first.');
+  let data: Record<string, unknown> = {}; try { const v = JSON.parse(row!.data); if (v && typeof v === 'object' && !Array.isArray(v)) data = v; } catch { data = {}; }
+  const current = typeof data.labelLot === 'string' && data.labelLot ? data.labelLot : null;
+  if ((input.expectedLot || null) !== current) fail('The lot on this request changed. Refresh and try again.');
+  const wanted = typeof input.labelLot === 'string' ? input.labelLot.trim() : '';
+  const next = wanted ? normalizeLot(wanted) : null;
+  if (wanted && !next) fail('Enter the lot as printed on the vial, for example 102-20-0001.', 400);
+  if (next === current) return { data, labelLot: current };
+  if (await env.DB.prepare("SELECT 1 x FROM request_reply_drafts WHERE request_id=? AND (status='sending' OR send_locked_at IS NOT NULL)").bind(input.requestId).first()) fail('A reply is sending right now. Wait for it to finish, then change the lot.');
+  const history = (Array.isArray(data.labelLotChanges) ? data.labelLotChanges as VialLotChange[] : []).slice(-9);
+  const updated: Record<string, unknown> = { ...data, labelLotChanges: [...history, { from: current, to: next, by: actor.email, at: Date.now() }] };
+  if (next) updated.labelLot = next; else delete updated.labelLot;
+  // Exact-text guard: a customer follow-up or another staff edit saved meanwhile is never overwritten.
+  const result = await env.DB.prepare('UPDATE requests SET data=? WHERE id=? AND data=?').bind(JSON.stringify(updated), input.requestId, row!.data).run();
+  if (!result.meta.changes) fail('This request changed while you were editing. Refresh and try again.');
+  // The request trigger records status changes only, so this change is written to the shared history here.
+  // The request keeps its own record (labelLotChanges) if the history write is unavailable.
+  await recordChange(env.DB, { source: 'admin', actor: actor.email, actorType: 'staff', action: 'request.vial_lot', entityType: 'request', entityId: input.requestId, summary: next ? 'Vial lot on a request corrected by staff' : 'Vial lot removed from a request by staff', status: 'succeeded', changes: [{ field: 'Vial lot', before: current, after: next }] }).catch(() => undefined);
+  return { data: updated, labelLot: next };
 }

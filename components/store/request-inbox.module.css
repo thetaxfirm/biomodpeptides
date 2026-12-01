@@ -214,6 +214,9 @@
 .coaPicker > .link { justify-self: start; }
 .coaPicker .inserts { max-width: 100%; }
 .coaPicker .vialLot { margin: 0; }
+.lotEditor { display: grid; gap: 6px; min-width: 0; }
+.lotEditor p { margin: 0; }
+.lotEditor input { font: inherit; min-height: 42px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--ink); width: 100%; }
 
 .ownerReview { font-size: 14px; }
 .ownerReview summary { cursor: pointer; padding: 6px 0; }

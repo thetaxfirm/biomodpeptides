@@ -26,7 +26,8 @@ export type StaffPermission =
 
 const permissions: Record<StaffRole, readonly StaffPermission[]> = {
   owner: ['orders:read', 'orders:fulfill', 'orders:reconcile', 'requests:write', 'requests:send', 'store:write', 'catalog:write', 'reports:read', 'team:manage'],
-  manager: ['orders:read', 'orders:fulfill', 'orders:reconcile', 'requests:write', 'store:write', 'catalog:write', 'reports:read'],
+  // Owner request, Dec 1 2026: a manager can fix what support cannot, so a manager also sends desk replies (blind-copied to the owner).
+  manager: ['orders:read', 'orders:fulfill', 'orders:reconcile', 'requests:write', 'requests:send', 'store:write', 'catalog:write', 'reports:read'],
   fulfillment: ['orders:read', 'orders:fulfill', 'orders:reconcile'],
   support: ['orders:read', 'orders:reconcile', 'requests:write', 'requests:send'],
   // Owner request, Oct 30 2026: pricing and COA upkeep without orders, customers, reports or settings.
@@ -37,7 +38,7 @@ export const catalogEditableFields = ['price', 'packPrices', 'sale', 'batch'] as
 
 export const roleDetails: Record<StaffRole, { label: string; description: string }> = {
   owner: { label: 'Owner', description: 'Everything, including staff access. Set in Cloudflare, not here.' },
-  manager: { label: 'Manager', description: 'Runs the store: orders, products, prices, promos, reports and requests. Cannot manage staff.' },
+  manager: { label: 'Manager', description: 'Runs the store: orders, shipping, products, prices, promos, settings, reports and customer requests, and can send replies (the owner gets a blind copy). Cannot manage staff or change partner terms.' },
   fulfillment: { label: 'Fulfillment', description: 'Sees orders and ships them: labels, tracking and delivery status.' },
   support: { label: 'Support', description: 'Sees orders and answers customer requests, and can send replies (the owner gets a blind copy). Cannot ship, edit products or see reports.' },
   catalog: { label: 'Catalog', description: 'Products only: prices, pack prices, sales and lot/COA links. Cannot see orders, customers, reports or settings, or change stock.' },

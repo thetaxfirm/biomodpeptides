@@ -38,7 +38,7 @@ export const labelLotOf = (data: unknown): string | null => data && typeof data 
 /** A report may go to a customer only for the lot printed on their vial. Returns the reason to stop, or null. */
 export function labelLotMismatch(labelLot: string | null, reportLot: string): string | null {
   const requested = lotComparisonKey(labelLot), report = lotComparisonKey(reportLot);
-  return labelLot && (!requested || !report || requested !== report) ? `The customer's vial says lot ${labelLot}, but this report is for lot ${reportLot}. Attach the report for lot ${labelLot}, or confirm the lot with the customer first.` : null;
+  return labelLot && (!requested || !report || requested !== report) ? `The customer's vial says lot ${labelLot}, but this report is for lot ${reportLot}. Attach the report for lot ${labelLot}. If their vial is really lot ${reportLot}, correct the lot on this request first.` : null;
 }
 /** Resolve a lot without guessing between originals. Only a persisted, exact association can resolve duplicates. */
 export function resolveLotOriginal(lot: string, originals: readonly OriginalCoaMetadata[], associations?: readonly CoaBatchAssociation[]): OriginalCoaMetadata | null {

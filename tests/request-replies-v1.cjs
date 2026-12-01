@@ -270,7 +270,7 @@ const conflict=async(fn)=>assert.rejects(fn,e=>e.status===409);
  {const owner={email:'synthetic-owner@example.invalid',role:'owner'};
   f=setup();f.registry();const first=f.request(),second=f.request({subject:'General question'});
   await f.prepare(first);
-  await assert.rejects(()=>api.prepareRequestReply(f.env,{requestId:second,mode:'staff',body:'Hi',expectedRevision:null,send:true},{email:'manager@example.invalid',role:'manager'}),e=>e.status===403,'Managers cannot send');
+  await assert.rejects(()=>api.prepareRequestReply(f.env,{requestId:second,mode:'staff',body:'Hi',expectedRevision:null,send:true},{email:'fulfillment@example.invalid',role:'fulfillment'}),e=>e.status===403,'A role without the send permission cannot send');
   await assert.rejects(()=>api.prepareRequestReply(f.env,{requestId:second,mode:'ai',expectedRevision:null,send:true},owner),e=>e.status===403,'Send is always an exact owner-approved text');
   const picked=originals[1];
   // Send explains why a chosen original is blocked before the generic attachment-copy guard.

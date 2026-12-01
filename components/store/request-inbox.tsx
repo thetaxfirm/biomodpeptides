@@ -37,6 +37,8 @@ type Props = {
   activeTab?: boolean;
   onLoadQueue?: (input: { queue: string; query: string; offset: number; focusId: string | null; assignee: string; overdue: boolean }) => Promise<RequestQueueResult>;
   onSaveWork?: (input: RequestWorkInput) => Promise<RequestWork>;
+  /** Staff correct the vial lot recorded on a request. Never emails. */
+  onSetLot?: (input: { id: string; labelLot: string | null; expectedLot: string | null }) => Promise<{ data: Record<string, unknown> }>;
   automation?: CoaAutomationReport | null;
   requestReplies?: Record<string, ReplySummary>;
   busy: boolean;
@@ -171,7 +173,7 @@ function speechRecognition(): (new () => Speech) | null {
   return w.SpeechRecognition || w.webkitSpeechRecognition || null;
 }
 
-export function RequestInbox({ requests: initialRequests, activeTab = true, automation, requestReplies = noReplies, busy, dirty, refreshing, canSend = false, onStatus, onPrepareReply, onCheckAttachments, onRefreshReplies, onLoadOptions, onSaveRule, onRetireDrafts, onForward, onSaveIssue, onLoadCases, onLoadTemplates, focusId, onMarkReplied, onLoadQueue, onSaveWork }: Props) {
+export function RequestInbox({ requests: initialRequests, activeTab = true, automation, requestReplies = noReplies, busy, dirty, refreshing, canSend = false, onStatus, onPrepareReply, onCheckAttachments, onRefreshReplies, onLoadOptions, onSaveRule, onRetireDrafts, onForward, onSaveIssue, onSetLot, onLoadCases, onLoadTemplates, focusId, onMarkReplied, onLoadQueue, onSaveWork }: Props) {
   const [snapshot, setSnapshot] = useState<{ base: readonly CustomerRequest[]; requests: readonly CustomerRequest[]; focus: string | null } | null>(null);
   const requests = snapshot?.base === initialRequests ? snapshot.requests : initialRequests;
   const [checkedAt, setCheckedAt] = useState<number | null>(null);
@@ -612,6 +614,11 @@ export function RequestInbox({ requests: initialRequests, activeTab = true, auto
       {/* A plain render function (no hooks), so the open conversation is part of this tree. */}
       {active ? conversation({ row: active, draft: drafts[active.request.id], automation, options, attachmentRead: attachmentRead?.key === attachmentKey ? attachmentRead : null, onRetryAttachments: () => setAttachmentRetry(v => v + 1), attachmentCheckingAvailable: Boolean(onCheckAttachments), autoDrafting: Boolean(onRefreshReplies), canSend, disabled, listening: listening === active.request.id, preparing: Boolean(pending[active.request.id]) && pending[active.request.id] !== 'ai', bodyField, now,
         workEditor: onSaveWork ? <RequestWorkEditor key={active.request.id} id={active.request.id} work={active.request.work} initialDraft={workDrafts.current.get(active.request.id)} onDraft={draft => { if (draft) workDrafts.current.set(active.request.id, draft); else workDrafts.current.delete(active.request.id); }} team={workTeam} suggestedVendor={looksLikePitch(active.request)} disabled={disabled} onSave={async input => { const work = await onSaveWork(input); setSnapshot(previous => ({ base: initialRequests, requests: (previous?.base === initialRequests ? previous.requests : initialRequests).map(r => r.id === input.id ? { ...r, work } : r), focus: previous?.focus || null })); setWorkRevision(v => v + 1); return work; }}/> : undefined,
+        lotEditor: onSetLot ? suggestions => <VialLotEditor key={active.request.id + ':' + text(active.request.data.labelLot)} lot={typeof active.request.data.labelLot === 'string' && active.request.data.labelLot ? active.request.data.labelLot : null} suggestions={suggestions} disabled={disabled} onSave={async labelLot => {
+          const id = active.request.id, expectedLot = typeof active.request.data.labelLot === 'string' && active.request.data.labelLot ? active.request.data.labelLot : null;
+          const saved = await onSetLot({ id, labelLot, expectedLot });
+          if (mounted.current) setSnapshot(previous => ({ base: initialRequests, requests: (previous?.base === initialRequests ? previous.requests : initialRequests).map(r => r.id === id ? { ...r, data: saved.data } : r), focus: previous?.focus || null }));
+        }}/> : undefined,
         onClose: () => setSelected(null),
         onEdit: (field, value) => editDraft(active.request.id, field, value),
         onDraft: patch => setDraft(active.request.id, patch),
@@ -641,6 +648,7 @@ export function RequestInbox({ requests: initialRequests, activeTab = true, auto
 
 type ConversationProps = {
   workEditor?: ReactNode;
+  lotEditor?: (suggestions: { lot: string; label: string }[]) => ReactNode;
   row: { request: CustomerRequest; reply?: ReplySummary; stage: Stage; label: string; since: number; when: string; late: boolean };
   draft?: Draft; automation?: CoaAutomationReport | null; options: DeskOptions | null; canSend: boolean; disabled: boolean; listening: boolean; preparing: boolean; now: number;
   attachmentRead: AttachmentRead | null; onRetryAttachments: () => void; attachmentCheckingAvailable: boolean; autoDrafting: boolean;
@@ -655,6 +663,33 @@ type ConversationProps = {
   panel: { kind: 'forward' | 'delete'; to: string; note: string; busy: boolean; error: string } | null;
   onPanel: (next: Partial<{ kind: 'forward' | 'delete'; to: string; note: string; busy: boolean; error: string }> | null) => void; onForward: () => void;
 };
+const lotKey = (value: string) => value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+/**
+ * The vial lot recorded on a request, and the staff controls to correct it. A report is attached only for this
+ * lot, so when the customer typed the wrong one, staff fix it here instead of being stopped. Saving emails no one.
+ */
+export function VialLotEditor({ lot, suggestions, disabled, onSave }: { lot: string | null; suggestions: { lot: string; label: string }[]; disabled: boolean; onSave: (lot: string | null) => Promise<void> }) {
+  const [editing, setEditing] = useState(false), [value, setValue] = useState(lot || ''), [busy, setBusy] = useState(false), [error, setError] = useState('');
+  const save = async (next: string | null) => {
+    if (busy) return; setBusy(true); setError('');
+    try { await onSave(next); setEditing(false); }
+    catch (problem) { setError(problem instanceof Error ? problem.message : 'Could not change the lot. Try again.'); }
+    finally { setBusy(false); }
+  };
+  const other = suggestions.filter((s, i, all) => (!lot || lotKey(s.lot) !== lotKey(lot)) && all.findIndex(o => lotKey(o.lot) === lotKey(s.lot)) === i);
+  return <div className={styles.lotEditor}>
+    <p className={styles.note}>{lot ? <>Lot on the customer’s vial: <strong>{lot}</strong></> : 'No vial lot recorded for this request.'}{!editing && <> <button type="button" className={styles.link} disabled={disabled || busy} onClick={() => { setValue(lot || ''); setError(''); setEditing(true); }}>{lot ? 'Change lot' : 'Add lot'}</button></>}</p>
+    {!editing && other.map(s => <p key={s.lot} className={styles.note}><button type="button" className={styles.link} disabled={disabled || busy} onClick={() => void save(s.lot)}>The customer’s vial is {s.label}, lot {s.lot}. Correct the request</button></p>)}
+    {editing && <div className={styles.attachmentActions}>
+      <label className={styles.reportSelect}><span>Lot printed on the vial</span><input value={value} maxLength={60} autoComplete="off" spellCheck={false} placeholder="102-20-0001" disabled={disabled || busy} onChange={event => setValue(event.target.value)} onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); if (value.trim()) void save(value.trim()); } }}/></label>
+      <button type="button" className={styles.action} disabled={disabled || busy || !value.trim() || value.trim() === (lot || '')} onClick={() => void save(value.trim())}>{busy ? 'Saving…' : 'Save lot'}</button>
+      {lot && <button type="button" className={styles.link} disabled={disabled || busy} onClick={() => void save(null)}>Customer gave no lot</button>}
+      <button type="button" className={styles.link} disabled={busy} onClick={() => { setEditing(false); setError(''); }}>Cancel</button>
+    </div>}
+    {editing && <p className={styles.note}>Change this only to what the customer’s vial says. Nothing is sent, and the change is recorded under your name.</p>}
+    {error && <p className={styles.error} role="alert">{error}</p>}
+  </div>;
+}
 /** The catalog name may already contain its strength. Show it once. */
 export function coaProductLabel(coa: { productName?: string; strength?: string }) {
   const name = coa.productName || 'COA', strength = coa.strength || '';
@@ -679,7 +714,7 @@ export function replyPurchaseNotice(request: CustomerRequest, evidence?: Custome
   return 'Order: None found in the store.';
 }
 
-function conversation({ workEditor, row, draft, automation, options, attachmentRead, onRetryAttachments, attachmentCheckingAvailable, autoDrafting, canSend, disabled, listening, preparing, bodyField, now, onClose, onEdit, onDraft, onInsert, onSubmit, onDictate, onStatus, forwards, team, canForward, panel, onPanel, onForward, activity, siblings, customerEvidence, external, canMarkReplied, markNote, onMarkNote, onMarkReplied, issue, canTag, onIssue, issueNote, onIssueNote }: ConversationProps) {
+function conversation({ workEditor, lotEditor, row, draft, automation, options, attachmentRead, onRetryAttachments, attachmentCheckingAvailable, autoDrafting, canSend, disabled, listening, preparing, bodyField, now, onClose, onEdit, onDraft, onInsert, onSubmit, onDictate, onStatus, forwards, team, canForward, panel, onPanel, onForward, activity, siblings, customerEvidence, external, canMarkReplied, markNote, onMarkNote, onMarkReplied, issue, canTag, onIssue, issueNote, onIssueNote }: ConversationProps) {
   const { request, reply } = row;
   const email = text(request.data.email), canReply = usableEmail(request.data.email);
   const name = text(request.data.name) || email || 'Customer';
@@ -865,7 +900,8 @@ function conversation({ workEditor, row, draft, automation, options, attachmentR
       {reply?.reason && reply.reason !== 'retired_reply_policy_v2' && reply.status !== 'sent' && !sending && !(attachedNow && matchedCoaReplyProblem(reply.reason)) && <p className={styles.warning}>{friendlyReason(reply.reason)}</p>}
       <section className={styles.coaPicker} aria-label="COA attachments" aria-busy={checkingAttachments}>
         <strong>{checkingAttachments && coaChoice !== '' ? 'Checking the original PDF…' : attachedNow ? `${1 + (attachedNow.extras?.length || 0)} PDF${attachedNow.extras?.length ? 's' : ''} attached to this draft` : 'No PDF attached'}</strong>
-        {typeof request.data?.labelLot === 'string' && <p className={styles.note}>Requested lot: <strong>{request.data.labelLot}</strong></p>}
+        {lotEditor ? lotEditor(chosenList.filter(c => c.lot).map(c => ({ lot: c.lot, label: coaProductLabel(c) })))
+          : typeof request.data?.labelLot === 'string' && <p className={styles.note}>Requested lot: <strong>{request.data.labelLot}</strong></p>}
         {attachedNow && <ul className={styles.attachmentList}>{[attachedNow, ...(attachedNow.extras || [])].map((c, i) => <li key={c.sha256 || i}>
           <strong>{c.filename || 'Original COA.pdf'}</strong>{canSend && c.sha256 && <a href={`/api/store/admin-coa-original?ref=private:${c.sha256}`} target="_blank" rel="noopener noreferrer">View PDF</a>}<span>{coaProductLabel(c)} · lot {c.lot}</span>
           <span className={styles.note}>Lot matched</span>

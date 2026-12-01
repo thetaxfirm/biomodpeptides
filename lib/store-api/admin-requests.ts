@@ -1,7 +1,7 @@
 import { publicCatalog } from '@/lib/public-catalog';
 import { batchRecordsFor, batchStatus, batchPath } from '@/lib/testing';
 import { externalRepliesFor, markReplied } from '@/lib/request-external';
-import { startOrderConversation, saveRequestIssue, issuesFor, caseLog, setOrderHold, startWinBack, winBackPreview } from '@/lib/request-cases';
+import { startOrderConversation, saveRequestIssue, setRequestVialLot, issuesFor, caseLog, setOrderHold, startWinBack, winBackPreview } from '@/lib/request-cases';
 import { forwardRequest, forwardsFor, teamMembers, activityFor } from '@/lib/request-forward';
 import { retireStaleReplyDrafts, replyCustomerContext, summarizeRequestReplies, prepareRequestReply, previewReplyAttachments, replyDeskOptions, saveReplyRule } from '@/lib/request-replies';
 import { z } from 'zod';
@@ -108,6 +108,11 @@ export async function adminRequests(context: AdminPostContext) {
         const input = z.object({ id: z.string().uuid(), issue: z.string().max(40), resolutions: z.array(z.string().max(40)).max(10).optional(), note: z.string().max(1000).optional() }).parse(b);
         try { return j({ issue: await saveRequestIssue(runtime(), { requestId: input.id, issue: input.issue, resolutions: input.resolutions, note: input.note }, actor) }); }
         catch (error) { const status = (error as Error & { status?: number }).status; return j({ error: status ? (error as Error).message : 'Could not save the issue.' }, status || 500); }
+    }
+    if (action === 'admin-request-lot') {
+        const input = z.object({ id: z.string().uuid(), labelLot: z.string().max(60).nullable(), expectedLot: z.string().max(60).nullable() }).parse(b);
+        try { const saved = await setRequestVialLot(runtime(), { requestId: input.id, labelLot: input.labelLot, expectedLot: input.expectedLot }, actor); return j({ ...saved, message: saved.labelLot ? 'Vial lot set to ' + saved.labelLot + '. Nothing was sent.' : 'Vial lot removed. Nothing was sent.' }); }
+        catch (error) { const status = (error as Error & { status?: number }).status; return j({ error: status ? (error as Error).message : 'Could not change the lot.' }, status || 500); }
     }
     if (action === 'admin-case-log') return j({ cases: await caseLog(runtime()) });
     if (action === 'admin-request-forward') {
