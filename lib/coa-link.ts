@@ -1,17 +1,15 @@
-// Owner request, October 13, 2026: "Request by email" sends the customer a private link to the
-// original COA right away. The report follows the lot on the customer's vial; the link
-// expires, and the PDF is served only after its hash is re-verified.
-import { coaEmail, coaHash, coaReportByHash, coaSender, normalizeLot, resolveLotOriginal, readCoaOriginal, verifiedCoaAttachment, type OriginalCoaMetadata } from './coa-delivery';
+// Owner rule, December 1, 2026: "Request by email" never emails the customer by itself. The request is saved for
+// the reply desk and a person sends the COA. Links sent before that date still open until they expire, and the
+// PDF is served only after its hash is re-verified.
+import { coaEmail, coaHash, coaReportByHash, normalizeLot, resolveLotOriginal, readCoaOriginal, verifiedCoaAttachment, type OriginalCoaMetadata } from './coa-delivery';
 export { normalizeLot } from './coa-delivery';
 import { loadCoaBatchContext } from './product-batch';
-import { customerMailFrom, CUSTOMER_MAIL_SIGNATURE_TEXT, CUSTOMER_MAIL_SIGNATURE_HTML } from './customer-mail';
-import { readCoaConfig, type CoaEnvironment } from './coa-outbox';
+import { CUSTOMER_MAIL_SIGNATURE_TEXT, CUSTOMER_MAIL_SIGNATURE_HTML } from './customer-mail';
+import { enqueueRequestAlert, processCoaOutbox, type CoaEnvironment } from './coa-outbox';
 
 export const COA_LINK_DAYS = 30;
-const DAY = 86400000;
 type Dependencies = { now?: () => number; fetch?: typeof fetch; uuid?: () => string; random?: () => string };
 export class CoaLinkError extends Error { constructor(message: string, readonly status = 400) { super(message); this.name = 'CoaLinkError'; } }
-const hex = (bytes: Uint8Array) => Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
 const esc = (v: string) => v.replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 export const coaLinkUrl = (id: string, secret: string) => `https://trybiomod.com/api/coa-file/${id}.${secret}`;
 
@@ -48,7 +46,7 @@ export function coaLinkEmail(report: OriginalCoaMetadata, link: string) {
     return { subject, text, html };
 }
 
-/** Records the request, then emails the link. Throws CoaLinkError with a customer-safe message. */
+/** Saves the request for the reply desk. Emails the customer nothing. Throws CoaLinkError with a customer-safe message. */
 export async function sendCoaLink(env: CoaEnvironment, input: { productId: unknown; email: unknown; lot?: unknown }, deps: Dependencies = {}) {
     const email = coaEmail(input.email);
     if (!email) throw new CoaLinkError('Enter a valid email address.');
@@ -59,39 +57,23 @@ export async function sendCoaLink(env: CoaEnvironment, input: { productId: unkno
     const { report, current } = await coaForLabelLot(env.DB, productId, lot);
     // Owner rule (Oct 14): only the on-request HEAT products are emailed. Everything else is read on the page.
     if (!current) throw new CoaLinkError('This COA cannot be sent by email yet. Contact us and we will send it.', 404);
-    if (!report) return queueLotReview(env, { email, productId, productName: current.productName, lot, currentLot: current.lot }, deps);
-    const sender = coaSender(env.COA_EMAIL_FROM || env.ORDER_EMAIL_FROM || 'BIOMOD <contact@trybiomod.com>');
-    if (!env.RESEND_API_KEY?.trim() || !sender) throw new CoaLinkError('COA email is not available right now. Contact us and we will send it.', 503);
-    const now = (deps.now || Date.now)();
-    const id = (deps.uuid || (() => crypto.randomUUID()))();
-    const secret = (deps.random || (() => hex(crypto.getRandomValues(new Uint8Array(32)))))();
-    const link = coaLinkUrl(id, secret);
-    const record = { email, productId: report.productId, pageProductId: productId, labelLot: lot, productName: report.productName, lot: report.lot, reportId: report.reportId, sha256: report.sha256, tokenHash: await coaHash(secret), expires: now + COA_LINK_DAYS * DAY, opens: 0 };
-    await env.DB.prepare('INSERT INTO requests(id,owner,kind,data,status,created) VALUES(?,?,?,?,?,?)').bind(id, null, 'coa_link', JSON.stringify(record), 'sending', now).run();
-    const message = coaLinkEmail(report, link);
-    const replyTo = (await readCoaConfig(env)).replyTo;
-    let accepted = false;
-    try {
-        const response = await (deps.fetch || fetch)('https://api.resend.com/emails', {
-            method: 'POST', headers: { Authorization: 'Bearer ' + env.RESEND_API_KEY!.trim(), 'Content-Type': 'application/json', 'Idempotency-Key': 'coa-link-' + id },
-            body: JSON.stringify({ from: customerMailFrom(sender), to: [email], reply_to: replyTo, subject: message.subject, text: message.text, html: message.html }),
-            redirect: 'manual', signal: AbortSignal.timeout(10000),
-        });
-        accepted = response.ok;
-    } catch { /* reported below */ }
-    await env.DB.prepare('UPDATE requests SET status=? WHERE id=?').bind(accepted ? 'sent' : 'failed', id).run();
-    if (!accepted) throw new CoaLinkError('The email could not be sent. Try again, or contact us and we will send it.', 502);
-    return { productName: report.productName, lot: report.lot, otherProduct: report.productId !== productId, review: false };
+    // Owner rule (Dec 1, 2026): no automatic COA email. Every request goes to the reply desk and a person answers it.
+    return queueLotReview(env, { email, productId, productName: current.productName, lot, currentLot: current.lot, report }, deps);
 }
 
-/** No verified report for the customer's lot: a person checks it in the reply desk. Nothing is emailed automatically. */
-async function queueLotReview(env: CoaEnvironment, input: { email: string; productId: number; productName: string; lot: string; currentLot: string }, deps: Dependencies) {
+/** Every COA request is saved for the reply desk and the team is alerted. Nothing is emailed to the customer automatically. */
+async function queueLotReview(env: CoaEnvironment, input: { email: string; productId: number; productName: string; lot: string; currentLot: string; report: OriginalCoaMetadata | null }, deps: Dependencies) {
     const now = (deps.now || Date.now)();
+    const found = input.report ? `The report on file for lot ${input.lot} is ${input.report.productName} (${input.report.strength}).` : `No report for lot ${input.lot} is on file.`;
     const data = { name: input.email, email: input.email, subject: `COA request: lot ${input.lot} (${input.productName} page)`,
-        message: `Lot printed on the customer's vial: ${input.lot}. They asked from the ${input.productName} page, whose current lot is ${input.currentLot}. No report for lot ${input.lot} is on file, so nothing was sent automatically. Confirm the product and lot before sending a COA.`,
+        message: `Lot printed on the customer's vial: ${input.lot}. They asked from the ${input.productName} page, whose current lot is ${input.currentLot}. ${found} Nothing was sent automatically. Confirm the product and lot before sending a COA.`,
         labelLot: input.lot, pageProductId: input.productId, origin: 'coa-link' };
-    await env.DB.prepare('INSERT INTO requests(id,owner,kind,data,status,created) VALUES(?,?,?,?,?,?)').bind((deps.uuid || (() => crypto.randomUUID()))(), null, 'contact', JSON.stringify(data), 'new', now).run();
-    return { productName: input.productName, lot: input.lot, otherProduct: false, review: true };
+    const id = (deps.uuid || (() => crypto.randomUUID()))();
+    await env.DB.prepare('INSERT INTO requests(id,owner,kind,data,status,created) VALUES(?,?,?,?,?,?)').bind(id, null, 'contact', JSON.stringify(data), 'new', now).run();
+    const alertDeps = { now: deps.now, fetch: deps.fetch };
+    // The saved request stands even if the staff alert cannot be queued or sent.
+    await enqueueRequestAlert(env, id, alertDeps).then(() => processCoaOutbox(env, { requestId: id, purpose: 'request-alert', limit: 1 }, alertDeps)).catch(() => undefined);
+    return { productName: input.productName, lot: input.report?.lot || input.lot, otherProduct: false, review: true };
 }
 
 /** Returns the verified original PDF for a valid, unexpired link. Never reveals why a link failed. */

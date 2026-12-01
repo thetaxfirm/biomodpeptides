@@ -56,7 +56,8 @@ assert.match(desk, /const wrongLot=report\?labelLotMismatch\(labelLot,report\.lo
 assert(desk.indexOf('const wrongLot=') < desk.indexOf('readCoaOriginal(env.DB,report)'), 'The lot check runs before any original is read or attached');
 const link = read('lib/coa-link.ts');
 assert.match(link, /if \(!lot\) throw new CoaLinkError\('Enter the lot number printed on your vial/);
-assert.match(link, /if \(!report\) return queueLotReview\(/);
+assert.match(link, /\n    return queueLotReview\(env, \{ email, productId, productName: current\.productName, lot, currentLot: current\.lot, report \}, deps\);/);
+assert(!/api\.resend\.com/.test(link), 'Request by email never calls the mail provider for the customer (owner, Dec 1 2026)');
 const route = require('./store-api-fixture.cjs').source();
 assert.match(route, /const labelLot = normalizeLot\(b\.labelLot\);/);
 const form = read('components/store/batch-record.tsx');
@@ -76,13 +77,20 @@ console.log('PASS: separator-only vial lot matching, extra/missing digits and in
   const env={DB:db,RESEND_API_KEY:'isolated-fixture',ORDER_EMAIL_FROM:'Fixture <sender@example.invalid>'}, sends=[];
   const deps={uuid:randomUUID,fetch:async(url,init)=>{assert.equal(url,'https://api.resend.com/emails');sends.push(JSON.parse(init.body));return new Response('{}',{status:200});}};
   let index=0;
+  // Owner rule (Dec 1, 2026): a matched lot is saved for the reply desk too. The customer is emailed nothing.
   for(const lot of ['102300001','102 30 0001','102-30-0001']) {
    const result=await linkApi.sendCoaLink(env,{productId:1389,email:`format-${++index}@example.invalid`,lot},deps);
-   assert.equal(result.review,false);assert.equal(result.lot,'102-30-0001');assert.equal(result.otherProduct,true);
-   const token=/\/api\/coa-file\/([^\s]+)/.exec(sends.at(-1).text)[1];
-   const opened=await linkApi.openCoaLink(env,token);
-   assert.equal(await delivery.coaHash(opened.bytes),heatR30.sha256);
-   assert.equal(opened.filename,heatR30.filename);
+   assert.equal(result.review,true);assert.equal(result.lot,'102-30-0001');assert.equal(sends.length,0,'A matched lot sends the customer nothing');
+   const saved=JSON.parse(sql.prepare("SELECT data FROM requests WHERE kind='contact' AND json_extract(data,'$.email')=?").get(`format-${index}@example.invalid`).data);
+   assert.equal(saved.origin,'coa-link');assert.equal(saved.labelLot,delivery.normalizeLot(lot));assert.match(saved.message,/The report on file for lot [\d -]+ is HEAT-R 30mg \(30mg\)/);assert.match(saved.message,/Nothing was sent automatically/);
+  }
+  assert.equal(sql.prepare("SELECT COUNT(*) n FROM requests WHERE kind='coa_link'").get().n,0,'No new private link is created');
+  // Links emailed before the rule still open the verified original.
+  {
+   const id=randomUUID(),secret='a'.repeat(64);
+   sql.prepare("INSERT INTO requests(id,owner,kind,data,status,created) VALUES(?,?,?,?,?,?)").run(id,null,'coa_link',JSON.stringify({productId:heatR30.productId,lot:heatR30.lot,sha256:heatR30.sha256,tokenHash:await delivery.coaHash(secret),expires:Date.now()+86400000,opens:0}),'sent',Date.now());
+   const opened=await linkApi.openCoaLink(env,id+'.'+secret);
+   assert.equal(await delivery.coaHash(opened.bytes),heatR30.sha256);assert.equal(opened.filename,heatR30.filename);
   }
   const count=sends.length;
   for(const lot of ['1023000001','10230001','0102300001','1O2300001']) {
@@ -98,13 +106,13 @@ console.log('PASS: separator-only vial lot matching, extra/missing digits and in
   // Persisted report selection is authoritative; a default fallback was not enough above.
   sql.prepare('INSERT INTO product_overrides(id,data) VALUES(?,?) ON CONFLICT(id) DO UPDATE SET data=json_set(product_overrides.data,\'$.batch\',json_extract(excluded.data,\'$.batch\'))').run(heatR30.productId,JSON.stringify({batch:{lot:heatR30.lot,reportRef:'private:'+heatR30.sha256,coaAvailable:true}}));
   const resolved=await linkApi.coaForLabelLot(db,1389,'102300001');assert.equal(resolved.report.sha256,heatR30.sha256);
-  assert.equal((await linkApi.sendCoaLink(env,{productId:1389,email:'resolved@example.invalid',lot:'102300001'},deps)).review,false);assert.equal(sends.length,count+1);
+  assert.equal((await linkApi.sendCoaLink(env,{productId:1389,email:'resolved@example.invalid',lot:'102300001'},deps)).review,true);assert.equal(sends.length,count,'A resolved lot still sends the customer nothing');
   const second=registry.reports.find(r=>r.productId===1389);sql.prepare('UPDATE coa_original_reports SET data=? WHERE sha256=?').run(JSON.stringify({...second,lot:'102300001'}),second.sha256);
   sql.prepare('INSERT INTO product_overrides(id,data) VALUES(?,?) ON CONFLICT(id) DO UPDATE SET data=excluded.data').run(second.productId,JSON.stringify({batch:{lot:'102300001',reportRef:'private:'+second.sha256,coaAvailable:true}}));
   assert.equal((await linkApi.coaForLabelLot(db,1389,'102300001')).report,null,'Two persisted authoritative candidates remain ambiguous');
-  await assert.rejects(()=>linkApi.sendCoaLink(env,{productId:1389,email:'still-ambiguous@example.invalid',lot:'102300001'},deps),e=>e.status===404);assert.equal(sends.length,count+1);
+  await assert.rejects(()=>linkApi.sendCoaLink(env,{productId:1389,email:'still-ambiguous@example.invalid',lot:'102300001'},deps),e=>e.status===404);assert.equal(sends.length,count);
 
 
-  console.log('PASS: public COA link lookup accepts separator-only variants, serves the verified original, and sends nothing for wrong, malformed or ambiguous lots (mocked provider only)');
+  console.log('PASS: Request by email saves every lot for the reply desk and emails the customer nothing; earlier private links still serve the verified original (mocked provider only)');
  } finally {sql.close();}
 })().catch(error=>{console.error(error);process.exitCode=1;});
