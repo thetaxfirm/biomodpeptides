@@ -24,11 +24,14 @@ const LIMIT = 150 * 1024;
     }
   }
   // The homepage hero is the largest contentful paint.
-  const hero = '/brand/biomod-bpc-157-still-life-v37.webp';
-  for (const file of ['app/page.tsx', 'lib/product-imagery.ts']) assert(fs.readFileSync(path.join(root, file), 'utf8').includes(hero), file + ' uses the WebP hero');
+  const hero = '/brand/biomod-research-by-design-v38.webp';
+  assert(fs.readFileSync(path.join(root, 'app/page.tsx'), 'utf8').includes(hero), 'app/page.tsx uses the WebP hero');
   const heroFile = path.join(root, 'public', hero);
   assert(fs.statSync(heroFile).size <= 250 * 1024, 'Hero is at most 250 KB');
   const meta = await sharp(heroFile).metadata();
-  assert.deepEqual([meta.width, meta.height], [1448, 1086], 'Hero keeps the declared 1448x1086 size');
+  assert.deepEqual([meta.width, meta.height], [2172, 724], 'Hero keeps the declared 2172x724 size');
+  const still = '/brand/biomod-bpc-157-still-life-v37.webp';
+  assert(fs.readFileSync(path.join(root, 'lib/product-imagery.ts'), 'utf8').includes(still), 'The BPC-157 page keeps its WebP still life');
+  assert(fs.statSync(path.join(root, 'public', still)).size <= 250 * 1024, 'Still life is at most 250 KB');
   console.log('PASS: vial and hero artwork are raster files at their original size and under the weight limits');
 })().catch(error => { console.error(error); process.exit(1); });

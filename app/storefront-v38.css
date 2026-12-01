@@ -1,0 +1,55 @@
+/* v38: the home page opens on the "Research, by design." picture. */
+.home-hero{display:flex;flex-direction:column;background:#110c09;color:#f5f0e9;overflow:hidden}
+.home-hero-stage{position:relative;width:100%;max-width:2080px;margin:0 auto;aspect-ratio:1/.325;overflow:hidden}
+.home-hero-canvas{position:absolute;width:125%;left:-18.75%;top:-15.4%;aspect-ratio:3/1}
+.home-hero-canvas img{display:block;width:100%;height:100%;object-fit:cover;-webkit-mask-image:linear-gradient(to bottom,#000 0,#000 72%,rgba(0,0,0,.92) 76%,rgba(0,0,0,.74) 80%,rgba(0,0,0,.5) 84%,rgba(0,0,0,.24) 88%,transparent 91%);mask-image:linear-gradient(to bottom,#000 0,#000 72%,rgba(0,0,0,.92) 76%,rgba(0,0,0,.74) 80%,rgba(0,0,0,.5) 84%,rgba(0,0,0,.24) 88%,transparent 91%)}
+.home-hero-spot{position:absolute;display:block;border-radius:8px;color:#e9dccd;text-decoration:none}
+.home-hero-spot span{position:absolute;left:50%;top:calc(100% + min(4.3vw,90px));transform:translateX(-50%);padding:6px 4px;font-size:13px;font-weight:500;letter-spacing:.01em;white-space:nowrap;border-bottom:1px solid transparent;transition:color .15s,border-color .15s}
+.home-hero-spot:hover span,.home-hero-spot:focus-visible span{color:#fff;border-bottom-color:#c98a5e}
+.home-hero-spot:focus-visible{outline:2px solid #f3d9c6;outline-offset:4px}
+.spot-softgels{left:62.2%;top:40%;width:6%;height:28%}
+.spot-vials{left:68.9%;top:43.5%;width:4.8%;height:24.5%}
+.spot-sprays{left:74.3%;top:31%;width:4.2%;height:37%}
+.home-hero-bar{display:flex;align-items:flex-end;justify-content:space-between;gap:40px;width:100%;min-height:0;padding-top:0;padding-bottom:44px;margin-top:-34px;position:relative}
+.home-hero-bar h1{font-size:clamp(28px,2.5vw,38px);line-height:1.15;font-weight:500;letter-spacing:-.03em;color:#f5f0e9;margin:0}
+.home-hero-bar p{font-size:16px;line-height:1.6;color:#cdbfb1;margin:10px 0 0;max-width:620px}
+.home-hero .button{flex:none;margin:0;background:#fbf1ea;border-color:#fbf1ea;color:#1c110b}
+.home-hero .button:hover{background:#c98a5e;border-color:#c98a5e;color:#1c110b;transform:none}
+@media(min-width:2081px){.home-hero-stage{-webkit-mask-image:linear-gradient(to right,transparent,#000 7%,#000 93%,transparent);mask-image:linear-gradient(to right,transparent,#000 7%,#000 93%,transparent)}}
+@media(max-width:899px){.home-hero-spot span{display:none}.home-hero-bar{margin-top:-6px;padding-bottom:32px;gap:24px}}
+@media(max-width:699px){
+  .home-hero-bar{order:-1;flex-direction:column;align-items:flex-start;gap:22px;margin-top:0;padding-top:34px;padding-bottom:0}
+  .home-hero-bar h1{font-size:clamp(34px,9.4vw,44px);line-height:1.08}
+  .home-hero-stage{height:340px;aspect-ratio:auto}
+  .home-hero-canvas{top:-128px;left:50%;width:auto;height:580px;transform:translateX(-70.6%)}
+  .home-hero-canvas img{-webkit-mask-image:linear-gradient(to bottom,transparent 22%,rgba(0,0,0,.5) 28%,#000 36%,#000 66%,rgba(0,0,0,.6) 74%,transparent 81%);mask-image:linear-gradient(to bottom,transparent 22%,rgba(0,0,0,.5) 28%,#000 36%,#000 66%,rgba(0,0,0,.6) 74%,transparent 81%)}
+}
+/* Home: eight vial cards, then the rest of the reviewed vials as a link list. */
+.home-vial-index{margin-top:18px;padding-top:22px;border-top:1px solid #e7e0d8}
+.home-vial-index p{font-size:14px;font-weight:600;color:var(--bm-ink);margin:0 0 12px}
+.home-vial-index ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px 24px}
+.home-vial-index a{display:block;padding:9px 0;font-size:15px;color:#2b1030;text-decoration:underline;text-decoration-color:#d9c7df;text-underline-offset:4px}
+.home-vial-index a:hover{color:#3f1a4c;text-decoration-color:#3f1a4c}
+.home-formats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:56px;padding-top:44px;padding-bottom:56px;border-top:1px solid #e7e0d8}
+.home-format .product-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(max-width:900px){.home-formats{grid-template-columns:1fr;gap:40px;padding-top:32px;padding-bottom:40px}}
+@media(max-width:900px){.home-vial-index ul{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* Pack offers lead with the saving. */
+.pack-offers{gap:12px;border:0}
+.pack-offers a,.pack-offers a:not(:last-child){display:grid;grid-template-columns:auto 1fr;align-items:center;column-gap:18px;row-gap:2px;padding:18px 22px;border:1px solid #d9c7df;border-radius:10px;background:#f4ecf6;color:#2b1030}
+.pack-offers a:hover{background:#eadcf0;border-color:#3f1a4c}
+.pack-offers .bundle-number{grid-column:1;grid-row:1/4;font-size:52px;line-height:1;font-weight:600;color:#2b1030}
+.pack-offers strong{grid-column:2;grid-row:1;font-size:20px;line-height:1.25;font-weight:650;color:#2b1030}
+.pack-offers .bundle-label{grid-column:2;grid-row:2;font-size:14px;font-weight:500;color:#5c5c5c}
+.pack-offers .bundle-link{grid-column:2;grid-row:3;font-size:14px;font-weight:600;color:#3f1a4c;margin-top:4px}
+@media(max-width:640px){.pack-offers{gap:8px}.pack-offers a,.pack-offers a:not(:last-child){display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:14px 12px}.pack-offers .bundle-number{font-size:34px;order:0}.pack-offers strong{order:1;font-size:15px}.pack-offers .bundle-label{order:2;font-size:12px}.pack-offers .bundle-link{order:3;font-size:12px}}
+/* Product page: pack pricing a shopper can read. */
+.detail-pack-selector .compact-pack-option.price-tile{gap:4px;padding:16px 16px 14px}
+.detail-pack-selector .compact-pack-option.price-tile[data-selected="true"]{padding:15px 15px 13px}
+.detail-pack-selector .price-tile .tile-title{font-size:16px}
+.detail-pack-selector .price-tile .tile-baseline{flex-direction:row;gap:6px;min-height:20px;font-size:13px}
+.detail-pack-selector .price-tile .tile-price{font-size:26px}
+.detail-pack-selector .price-tile .tile-unit,.detail-pack-selector .price-tile .tile-mass{font-size:14px}
+.detail-pack-selector .price-tile .tile-saving{min-height:20px;font-size:14px;font-weight:650}
+.detail-pack-selector .price-tile .tile-stock{font-size:13px}
+@media(max-width:420px){.detail-pack-selector .price-tile .tile-price{font-size:22px}.detail-pack-selector .compact-pack-option.price-tile{padding:13px 11px 12px}}

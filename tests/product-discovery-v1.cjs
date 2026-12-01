@@ -104,6 +104,14 @@ assert(initialLinks.every(slug => reviewed.includes(slug)), 'Initial cards and a
 assert(home.includes(`Showing ${reviewedVials.length} of ${ordered.length} lyophilized vials`));
 assert(initialLinks.includes('thymosin-alpha-1-10mg'), 'Thymosin Alpha-1 has a crawlable homepage link without a click');
 assert(home.includes('Load more lyophilized vials'), 'The remaining vial members retain the existing Load more control');
+// The home page features eight vial cards; every other reviewed vial keeps a plain link.
+const featuredHome = render(React.createElement(HomeVials, { products: ordered, featured: 8 }));
+assert.deepEqual(cardSlugs(featuredHome), ordered.filter(eligibleDiscovery).slice(0, 8).map(product => product.slug), 'Featured mode renders the first eight reviewed vials as cards');
+assert(featuredHome.includes(`Showing 8 of ${ordered.length} lyophilized vials`));
+const featuredLinks = new Set([...featuredHome.matchAll(/href="\/product\/([^"]+)"/g)].map(match => match[1]));
+for (const slug of reviewedVials) assert(featuredLinks.has(slug), slug + ' keeps a crawlable home page link in featured mode');
+assert([...featuredLinks].every(slug => reviewed.includes(slug)), 'Featured cards and the link list exclude held products');
+assert(fs.readFileSync(path.join(root, 'app/page.tsx'), 'utf8').includes('<HomeVials featured={8}'), 'The home page uses featured mode');
 // Cover changing catalog sizes without promoting held products just to fill 16 slots.
 const eligibleVials = ordered.filter(eligibleDiscovery);
 const heldVials = ordered.filter(product => !eligibleDiscovery(product));
@@ -194,10 +202,14 @@ pageModule._compile(ts.transpileModule(fs.readFileSync(pageFilename, 'utf8'), {
   const page = render(await pageModule.exports.default({ searchParams: Promise.resolve({}) }));
   const featured = [...new Set([...page.matchAll(/href="\/product\/([^"]+)"/g)].map(match => match[1]))].sort();
   assert(featured.every(slug => reviewed.includes(slug)), 'Actual homepage cards and size links remain reviewed');
-  assert(page.includes(`Showing ${reviewedVials.length} of ${ordered.length} lyophilized vials`));
+  assert(page.includes(`Showing 8 of ${ordered.length} lyophilized vials`));
   const cards = [...page.matchAll(/<article class="product-card">([\s\S]*?)<\/article>/g)].map(match => match[1]);
-  assert.equal(cards.length, reviewedVials.length, 'Actual homepage renders every reviewed vial before Load more');
-  assert.deepEqual(cardSlugs(page).sort(), reviewedVials, 'Every eligible vial has its own initial homepage card');
+  const vialCards = cardSlugs(page).filter(slug => reviewedVials.includes(slug));
+  assert.deepEqual(vialCards, ['bpc-157-10mg', 'ghk-cu-50mg', 'mots-c-10mg', 'mots-c-40mg', 'aod-9604-10mg', 'ss-31-10mg', 'ss-31-50mg', 'cjc-1295-no-dac-10mg'], 'Actual homepage features eight reviewed vials as cards, curated ones first');
+  for (const slug of reviewedVials) assert(featured.includes(slug), slug + ' keeps an initial homepage link');
+  const formatCards = cardSlugs(page).filter(slug => !reviewedVials.includes(slug));
+  assert.equal(formatCards.length, 4, 'Actual homepage shows two softgels and two sprays');
+  assert(formatCards.includes('forge-bpc-157-spray') && formatCards.some(slug => slug.startsWith('softgel-')), 'Softgels and sprays each have homepage cards');
   assert(featured.includes('thymosin-alpha-1-10mg'), 'The current 17th eligible vial is linked in the actual initial homepage');
   const tenIndex = cards.findIndex(card => card.includes('<h3><a href="/product/mots-c-10mg">'));
   const fortyIndex = cards.findIndex(card => card.includes('<h3><a href="/product/mots-c-40mg">'));
@@ -213,5 +225,5 @@ pageModule._compile(ts.transpileModule(fs.readFileSync(pageFilename, 'utf8'), {
   }
   assert(!page.includes('/shop?category=research-compounds'), 'Actual home research links use the canonical catalog');
   assert.equal(JSON.stringify(products), before);
-  console.log('PASS: all eligible vials render initially, including Thymosin Alpha-1; empty/small/16/17-item and held-sale cases; catalog updates and Load more pagination; adjacent MOTS-c and SS-31 size pairs; holds, runtime values, canonical navigation and catalog records preserved');
+  console.log('PASS: eight featured vial cards with every eligible vial linked initially, including Thymosin Alpha-1; softgel and spray cards; empty/small/16/17-item and held-sale cases; catalog updates and Load more pagination; adjacent MOTS-c and SS-31 size pairs; holds, runtime values, canonical navigation and catalog records preserved');
 })().catch(error => { console.error(error); process.exitCode = 1; });
