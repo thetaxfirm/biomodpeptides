@@ -416,6 +416,7 @@ export function PartnersAdmin() {
             </tr>; })}</tbody></table></div>}
         <ul className={styles.rules}>
             <li>A payout cannot be recorded until that partner’s tax form is checked.</li>
+            <li>Each partner fills in the W-9 once, when they sign up. It covers this year, next year and every year after, until their name, tax number or address changes.</li>
             {report && <li>Anyone paid {money(report.thresholdCents).replace('.00', '')} or more in {report.year} gets a 1099-NEC ({report.year >= 2026 ? 'the amount rose from $600 for 2026 payments' : 'the amount before the 2026 change'}). It is due to them and to the IRS by January 31. Confirm with your accountant.</li>}
             <li>“Ready to pay” is online orders past their hold plus in-person credits, less payouts recorded. Check for refunds before you pay.</li>
         </ul>
