@@ -1,0 +1,90 @@
+/* The owner's Partners page. Built from the store's shared form classes; only what those do not
+ * cover lives here. */
+.page { gap: 14px; }
+.page > h3 { font-size: 22px; margin: 30px 0 0; }
+.page h4 { font-size: 17px; margin: 22px 0 4px; overflow-wrap: anywhere; }
+.page p { margin: 0; }
+
+/* Ready check: five plain lines, each a yes or a no. */
+.ready { padding: 18px 22px; background: #f4f1ea; border-radius: 4px; display: grid; gap: 10px; }
+.ready h3 { font-size: 17px; margin: 0; }
+.ready ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 30px; }
+.ready li { margin: 0; padding-left: 26px; position: relative; }
+.ready li::before { position: absolute; left: 0; font-weight: 700; }
+.ready li[data-ok='true']::before { content: '✓'; color: #1f6a43; }
+.ready li[data-ok='false']::before { content: '✗'; color: #a3341b; }
+.ready li[data-ok='false'] { font-weight: 600; }
+.ready .wide { grid-column: 1 / -1; }
+.ready :global(.text-button) { display: inline; padding: 0; margin: 0 0 0 6px; font-size: inherit; }
+
+/* Add a partner: the five things that make an invitation, on one line at desktop width. */
+.form { max-width: none; margin-top: 4px; gap: 14px; }
+.fields { display: grid; grid-template-columns: 1.5fr 1.2fr 0.9fr 0.9fr 1fr; gap: 16px; align-items: end; }
+.fields :global(.field) { margin: 0; }
+.code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: 0.04em; }
+.summary { font-size: 15px; color: #3d4a5c; }
+.page .terms > summary { font-weight: 400; color: #3d4a5c; padding: 4px 0; }
+.terms[open] > summary { margin-bottom: 12px; }
+.channels { border: 0; padding: 0; margin: 14px 0 0; flex-direction: row; flex-wrap: wrap; gap: 6px 24px; font-weight: 400; }
+.channels legend { font-weight: 600; padding: 0; margin-bottom: 7px; }
+.actions { display: flex; flex-wrap: wrap; gap: 6px 22px; align-items: center; }
+.actions :global(.text-button) { margin: 0; font-size: 15px; }
+.page .actions a:global(.button) { text-decoration: none; }
+.saved { font-weight: 600; grid-column: 1 / -1; }
+.meta { color: #5c5c5c; font-size: 14px; }
+.address { font-weight: 400; color: #5c5c5c; font-size: 15px; margin-left: 6px; }
+
+/* One person: who and where they are on the left, the one next thing on the right. */
+.people { display: grid; }
+.person { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px 30px; align-items: start; padding: 22px 0; border-top: 1px solid #e4e4da; }
+.person:last-child { border-bottom: 1px solid #e4e4da; }
+.who { display: grid; gap: 6px; min-width: 0; }
+.who h4 { margin: 0; font-size: 18px; font-weight: 700; }
+.next { display: grid; gap: 8px; justify-items: end; text-align: right; min-width: 170px; }
+.next :global(.text-button) { margin: 0; font-size: 14px; padding: 4px 0; }
+.steps { list-style: none; margin: 8px 0 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; font-size: 14px; max-width: 860px; }
+.steps li { margin: 0; padding-top: 8px; border-top: 5px solid #e4e4da; color: #6b6b66; }
+.steps li[data-state='done'] { border-color: #1f6a43; color: #1f6a43; font-weight: 600; }
+.steps li[data-state='now'] { border-color: #12243a; color: #12243a; font-weight: 700; }
+.panel { grid-column: 1 / -1; display: grid; gap: 14px; max-width: 760px; padding: 18px 20px; border: 1px solid #d9d6c8; border-radius: 6px; background: #faf9f4; }
+.panel :global(.store-form) { margin-top: 0; }
+.message { margin: 0; padding: 14px 16px; white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; font-size: 15px; line-height: 1.55; background: #fff; border: 1px solid #e4e4da; border-radius: 4px; max-height: 460px; overflow-y: auto; }
+.facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 20px; margin: 0; }
+.facts dt { font-weight: 600; }
+.facts dd { margin: 0; overflow-wrap: anywhere; }
+.facts :global(.text-button) { display: inline; padding: 0; margin: 0 0 0 8px; font-size: 14px; }
+
+/* Pay and taxes. */
+.scroll { overflow-x: auto; }
+.rules { margin: 4px 0 0; padding-left: 22px; max-width: 78ch; list-style: disc; }
+.rules li { margin-bottom: 4px; }
+.year { flex: 0 0 auto; flex-direction: row; align-items: center; gap: 10px; margin: 0; }
+
+/* Tablet and phone: fields stack, the next step drops under the person, steps read as a list. */
+@media (max-width: 900px) {
+  .fields { grid-template-columns: 1fr 1fr; }
+  .fields > :first-child { grid-column: 1 / -1; }
+}
+@media (max-width: 640px) {
+  .ready ul, .fields { grid-template-columns: 1fr; }
+  .person { grid-template-columns: 1fr; }
+  .next { justify-items: start; text-align: left; grid-auto-flow: column; justify-content: start; align-items: center; gap: 16px; }
+  .steps { grid-template-columns: 1fr; gap: 0; }
+  .steps li { border-top: 0; border-left: 5px solid #e4e4da; padding: 5px 0 5px 12px; }
+  .page :global(.form-row) { flex-wrap: nowrap; flex-direction: column; align-items: stretch; }
+}
+
+/* Night mode: surfaces go dark and the text on them goes light. */
+:global(html[data-theme='dark']) .ready { background: #17171a; }
+:global(html[data-theme='dark']) .ready li[data-ok='true']::before,
+:global(html[data-theme='dark']) .steps li[data-state='done'] { color: #6fcf97; border-color: #6fcf97; }
+:global(html[data-theme='dark']) .ready li[data-ok='false']::before { color: #ff9a85; }
+:global(html[data-theme='dark']) .steps li { border-color: #2e2e34; color: #b4b4b9; }
+:global(html[data-theme='dark']) .steps li[data-state='now'] { border-color: #ffffff; color: #ffffff; }
+:global(html[data-theme='dark']) .person { border-color: #2e2e34; }
+:global(html[data-theme='dark']) .address,
+:global(html[data-theme='dark']) .meta,
+:global(html[data-theme='dark']) .summary,
+:global(html[data-theme='dark']) .terms > summary { color: #b4b4b9; }
+:global(html[data-theme='dark']) .panel { background: #141417; border-color: #2e2e34; }
+:global(html[data-theme='dark']) .message { background: #0c0c0e; border-color: #2e2e34; color: #ffffff; }
