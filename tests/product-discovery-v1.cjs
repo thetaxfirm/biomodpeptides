@@ -211,6 +211,20 @@ pageModule._compile(ts.transpileModule(fs.readFileSync(pageFilename, 'utf8'), {
   assert.equal(formatCards.length, 4, 'Actual homepage shows two softgels and two sprays');
   assert(formatCards.includes('forge-bpc-157-spray') && formatCards.some(slug => slug.startsWith('softgel-')), 'Softgels and sprays each have homepage cards');
   assert(featured.includes('thymosin-alpha-1-10mg'), 'The current 17th eligible vial is linked in the actual initial homepage');
+  // Every reviewed softgel and spray keeps a crawlable home page link: two cards per
+  // format and the rest as plain links, with no held product among them.
+  for (const [category, label, count] of [['softgels', 'More softgels', 6], ['spray-products', 'More sprays', 8]]) {
+    const members = products.filter(product => product.categories.some(item => item.slug === category) && eligibleDiscovery(product));
+    assert.equal(members.length, count, category + ': reviewed members');
+    for (const product of members) assert(featured.includes(product.slug), product.slug + ' keeps an initial homepage link');
+    const list = page.match(new RegExp('<nav class="home-vial-index" aria-label="' + label + '"><p>' + label + '</p><ul>([\\s\\S]*?)</ul></nav>'));
+    assert(list, label + ' list is rendered');
+    const listed = [...list[1].matchAll(/<li><a href="\/product\/([^"]+)">([^<]+)<\/a><\/li>/g)];
+    assert.equal(listed.length, count - 2, label + ': every reviewed product past the two cards is listed once');
+    assert(listed.every(([, slug]) => members.some(product => product.slug === slug) && !formatCards.includes(slug)), label + ': listed products are reviewed members without a card');
+    assert(listed.every(([, , text]) => text.trim().length > 3 && !/heat/i.test(text)), label + ': link text names the product');
+  }
+
   const tenIndex = cards.findIndex(card => card.includes('<h3><a href="/product/mots-c-10mg">'));
   const fortyIndex = cards.findIndex(card => card.includes('<h3><a href="/product/mots-c-40mg">'));
   assert(tenIndex >= 0 && fortyIndex === tenIndex + 1, 'MOTS-c sizes are adjacent on the actual homepage');
