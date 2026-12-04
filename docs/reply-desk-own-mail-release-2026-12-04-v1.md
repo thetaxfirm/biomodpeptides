@@ -130,7 +130,42 @@ To go back to the computer bridge, delete `reply_delivery_v1`. Replies already s
 
 ## Deployment and observed result
 
-Recorded in the follow-up edit to this file once the release is live.
+All times UTC, Dec 4 2026.
+
+- **Source.** Commit `974c08a` on shared `main`, 20:56:47.
+- **Gate.** `npm run check:release` before the push: "Release checks passed: TypeScript and 174
+  isolated suites." GitHub `release-check` on the commit: success, 21:00:26.
+- **Deployment.** Workers Builds success, 21:01:26. The provider lists the deployment created
+  21:01:22, serving all traffic.
+- **Live checks, 21:03.** Home page 200. The administration page sends a signed-out visitor to the
+  sign-in page (307). The bridge route refuses a call with no key (401).
+- **Before the switch.** No staff reply was queued, being prepared, or approved and waiting.
+- **The switch.** `customer_care_v1` written 21:05:19, then `reply_delivery_v1` 21:05:30, both read
+  back. `reply_ai_v1` still paused. These are direct database writes: change history shows both as
+  an unattributed database change, and no actor is invented.
+- **First scheduled run with the switch on, 21:05:39.** It ran on the new version and completed. No
+  reply was waiting, so nothing was sent. A computer's bridge was still checking in (21:05:34).
+- **Change history.** `node scripts/change-history-import-v1.mjs --remote` ran at 21:07. The source
+  commit, both checks, the Worker version and the deployment are in change history (read from the
+  database). The Changes page itself was not opened: no administrator session was available. The
+  provider audit-log source reports unavailable with the current login.
+- **Two replies a computer had left locked in "Sending" were settled the same hour.**
+  - One had gone out on Dec 3 (00:26:18) but its receipt never reached the store. The receipt was
+    recorded through the bridge's own `sent` action, with the sent email's real identifiers and the
+    exact approved text. The store accepted it (200) at 21:11:41.
+  - The other had never gone out: nothing in the mailbox's sent mail. One direct write to that
+    exact row, 21:12, set it to `needs_review` with reason `send_blocked`, so the desk asks the
+    manager to check it and press Send again. Direct write, no actor invented.
+  - No reply remains in `sending`.
+- **Incoming mail audit, 21:17.** Every email the mailbox received in the previous four days was
+  compared with the desk. Each customer email was either on the desk or had been answered directly
+  from the mailbox. The rest were supplier solicitations and provider notices.
+- **Re-check, 21:17.** Both settings unchanged. No reply queued, approved or sending. No entry yet
+  under **Store reply sender**, because no staff reply has been sent since the switch.
+
+Not observed: the desk screen (no administrator session) and a live send. The first live send will
+be the manager's next real reply. Its row should end `sent` with a ready id that starts `store-`,
+and change history should show its steps under **Store reply sender**.
 
 ## Outstanding gaps
 
