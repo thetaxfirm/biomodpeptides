@@ -11,7 +11,9 @@ import { adminOrderView } from '@/lib/catalog-visibility';
 import { catalog } from '@/lib/commerce';
 import { one, timestamp, parse, runtime, database } from '@/lib/runtime';
 import { reconcile } from '@/lib/checkout';
-import { createPaymentAdapter } from '@/lib/payments';
+import { createPaymentAdapter, paymentEnvironment, type PaymentOrder, type Verification } from '@/lib/payments';
+import { releaseUnpaidOrder, RELEASABLE, type UnpaidOrder, type Verify } from '@/lib/checkout-expiry';
+import { unavailableOrder } from '@/lib/catalog-visibility';
 import { coaBlockedItems, coaBlockMessage, noCoaProducts } from '@/lib/coa-shipping';
 import type { AdminPostContext } from '@/lib/store-api/context';
 import { j, str } from '@/lib/store-api/shared';
@@ -77,6 +79,34 @@ export async function adminOrders(context: AdminPostContext) {
             throw new Error('Order not found.');
         if (['paid', 'labeling', 'shipped', 'delivered'].includes(o.status)) return j(await recheckPaidOrder(auditEnv(), str(b.id, 50)));
         return j(await reconcile(o.owner, b.id, [], auditActor));
+    }
+    if (action === 'admin-order-cancel-unpaid') {
+        // Staff cancel an unpaid checkout (Dec 3 2026: a declined order blocked its customer for ten
+        // days and nobody could clear it). The same provider-verified release the five-minute sweep
+        // uses, written through the audited database as this staff member: Authorize.net decides,
+        // never the button. A payment, a held payment or anything unclear leaves the order alone.
+        const orderId = str(b.id, 50);
+        const o = await one<UnpaidOrder>('SELECT id,status,data,total,checkout_ref,created,payment_ref,notification_id FROM orders WHERE id=?', orderId);
+        if (!o) return j({ error: 'Order not found.' }, 404);
+        const number = '#' + o.id.slice(0, 8).toUpperCase();
+        if (o.status === 'cancelled') return j({ message: number + ' is already cancelled.' });
+        if (!RELEASABLE.includes(o.status) || o.payment_ref || o.notification_id) return j({ error: number + ' is not an unpaid checkout, so it cannot be cancelled here. Press Check payment status to see where it stands.' }, 409);
+        const saved = parse<Record<string, any>>(o.data, {});
+        if (saved.environment !== paymentEnvironment(runtime())) return j({ error: number + ' was placed in a different payment setup (test or live), so it cannot be checked from here.' }, 409);
+        if (unavailableOrder(saved)) return j({ error: number + ' contains a product that is no longer sold, so it needs a person to review it rather than a cancel.' }, 409);
+        const providerVerify = createPaymentAdapter(runtime()).verifyPayment as Verify;
+        let answer: Verification | null = null;
+        const verify = (async (order: PaymentOrder, reference: string | null, hints: string[], created: number) => (answer = await providerVerify(order, reference, hints, created))) as Verify;
+        let released: boolean;
+        try { released = await releaseUnpaidOrder(auditEnv().DB, verify, o, timestamp()); }
+        catch { return j({ error: 'Authorize.net could not be reached, so nothing was cancelled. Try again in a few minutes.' }, 502); }
+        if (released) return j({ message: number + ' cancelled. Authorize.net shows no payment, so nothing was charged. Its stock is back on sale and the customer can place a new order.' });
+        const seen = answer as Verification | null;
+        if (seen?.state === 'paid') return j({ error: 'Not cancelled: Authorize.net shows a payment for ' + number + '. Press Check payment status to record it.' }, 409);
+        if (seen?.state === 'pending' && !seen.noPaymentFound) return j({ error: 'Not cancelled: Authorize.net is holding a payment for ' + number + '. Press Check payment status, then approve or decline the held payment.' }, 409);
+        if (seen?.state === 'review') return j({ error: 'Not cancelled: Authorize.net returned payment details for ' + number + ' that need a person to look. Press Check payment status and review each attempt.' }, 409);
+        if (seen?.state === 'failed') return j({ error: 'Not cancelled: an attempt on ' + number + ' ended with an error at Authorize.net, so it cannot be confirmed that no money moved. Press Check payment status and review the attempt in Authorize.net.' }, 409);
+        return j({ error: number + ' changed while it was being checked, so it was not cancelled. Refresh and try again.' }, 409);
     }
     if (action === 'admin-payment-hold') {
         const orderId = str(b.id, 50);

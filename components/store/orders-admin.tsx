@@ -76,11 +76,11 @@ function statusLine(o: QueueRow) {
 }
 
 const money2 = (c: number | null) => c === null ? '' : money(c);
-/** Every card attempt on this order as Authorize.net reported it, what to do, and the owner's Approve/Decline. */
-function PaymentPanel({ order, owner, busy, change }: { order: QueueRow; owner: boolean; busy: boolean; change: Props['change'] }) {
+/** Every card attempt on this order as Authorize.net reported it, what to do, and the owner's or manager's Approve/Decline. */
+function PaymentPanel({ order, decides, busy, change }: { order: QueueRow; decides: boolean; busy: boolean; change: Props['change'] }) {
     const check = savedPaymentCheck(order.data?.paymentCheck);
     if (!check) return null;
-    const canDecide = owner && !['paid', 'labeling', 'shipped', 'delivered'].includes(order.status);
+    const canDecide = decides && !['paid', 'labeling', 'shipped', 'delivered'].includes(order.status);
     const decide = (transId: string, decision: 'approve' | 'decline') => {
         const ask = typeof window === 'undefined' ? undefined : window.confirm;
         const question = decision === 'approve'
@@ -102,7 +102,7 @@ function PaymentPanel({ order, owner, busy, change }: { order: QueueRow; owner: 
                 <button type="button" className="button button-dark" disabled={busy} onClick={() => decide(a.transId, 'approve')}>Approve payment</button>
                 <button type="button" className="text-button" disabled={busy} onClick={() => decide(a.transId, 'decline')}>Decline</button>
             </span>}
-            {a.kind === 'held' && !canDecide && <span className={styles.sub}>Only an owner can approve or decline a held payment.</span>}
+            {a.kind === 'held' && !canDecide && <span className={styles.sub}>Only an owner or manager can approve or decline a held payment.</span>}
         </li>)}</ul> : null}
         <p className={styles.sub}>Checked {new Date(check.at).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}. Press Check payment for the latest.</p>
     </div>;
@@ -214,6 +214,13 @@ export function OrdersAdmin({ reloadToken, viewRequest, checkoutRecovery, allowe
 
     const reconcile = (o: QueueRow) => change('reconcile', { id: o.id }, d => toast.info(d.message || d.status));
     const canReconcile = (o: QueueRow) => allowed('orders:reconcile') && !o.data?.internalTest && !['refunded', 'cancelled', 'canceled', 'failed'].includes(o.status);
+    /** Unpaid checkouts only. The server asks Authorize.net first and refuses if any money exists or is held. */
+    const canCancelUnpaid = (o: QueueRow) => allowed('orders:reconcile') && ['creating', 'awaiting_payment', 'pending'].includes(o.status);
+    const cancelUnpaid = (o: QueueRow) => {
+        const ask = typeof window === 'undefined' ? undefined : window.confirm;
+        if (ask && !ask('Cancel unpaid order ' + orderNumber(o.id) + '? Authorize.net is checked first: it is cancelled only if no payment exists or is held. Its stock goes back on sale and the customer can start a new order. The customer is not emailed.')) return;
+        void change('order-cancel-unpaid', { id: o.id }, r => { toast.success(r?.message || orderNumber(o.id) + ' cancelled.'); setSelected(null); });
+    };
 
     function nextStep(o: QueueRow) {
         const s = o.data?.shipment;
@@ -385,7 +392,7 @@ export function OrdersAdmin({ reloadToken, viewRequest, checkoutRecovery, allowe
                             : <p className={styles.sub}>No contact is recorded here. Other channels may not be connected.</p>}
                         <p className={styles.sub}>Email times show provider acceptance, not confirmed inbox delivery. Logged phone or text contacts are separate records.</p>
                     </div>
-                    <PaymentPanel order={selected} owner={allowed('team:manage')} busy={busy} change={change}/>
+                    <PaymentPanel order={selected} decides={allowed('store:decide')} busy={busy} change={change}/>
                     <OrderDetails order={selected}/>
                     {selected.data?.recovery?.savings > 0 && <p>Additional 7.5% recovery savings: {money(selected.data.recovery.savings)}. Original promo attribution retained.</p>}
                     {recoveryJobs(selected.id).map((j: any) => <p key={j.order_id}>Recovery email: {j.status === 'accepted' ? 'Accepted by mail provider' : j.status === 'review' ? 'Needs manual review' : j.status}. {String(j.reason || '').replaceAll('_', ' ')}{j.accepted_at ? ' · ' + new Date(j.accepted_at).toLocaleString() : ''}</p>)}
@@ -420,6 +427,7 @@ export function OrdersAdmin({ reloadToken, viewRequest, checkoutRecovery, allowe
                         </form>}
                         {onEmailCustomer && selected.data?.email && <button type="button" className="button button-dark" disabled={busy} onClick={() => { const order = selected; setSelected(null); onEmailCustomer(order); }}>Open customer history &amp; reply</button>}
                         {canReconcile(selected) && <button type="button" className="button button-dark" disabled={busy} onClick={() => reconcile(selected)}>Check payment status</button>}
+                        {canCancelUnpaid(selected) && <button type="button" className="text-button" disabled={busy} onClick={() => cancelUnpaid(selected)}>Cancel unpaid order</button>}
                         {allowed('orders:fulfill') && !fulfillmentBlock(selected) && <ShippingLabel order={selected} onDone={reload}/>}
                         {allowed('orders:fulfill') && !fulfillmentBlock(selected) && ['paid', 'shipped'].includes(selected.status) && (selected.data?.shipment
                             ? <details className={styles.manual}><summary>Manual confirmation: your own statement, not checked with the carrier (use only if EasyPost cannot read the number)</summary><ManualForm order={selected} formGeneration={formGeneration} submit={submit} markDraft={markDraft} busy={busy}/></details>

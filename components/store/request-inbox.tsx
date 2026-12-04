@@ -46,6 +46,8 @@ type Props = {
   dirty: boolean;
   refreshing: boolean;
   canSend?: boolean;
+  /** Owner or manager: may send on a case marked for owner review (owner request, Dec 3 2026). */
+  canDecide?: boolean;
   onStatus: (request: CustomerRequest, status: string) => void | Promise<void>;
   onCheckAttachments?: (input: AttachmentCheckInput) => Promise<AttachmentCheck>;
   onPrepareReply: (input: PrepareReplyInput) => Promise<ReplySummary>;
@@ -176,7 +178,7 @@ function speechRecognition(): (new () => Speech) | null {
   return w.SpeechRecognition || w.webkitSpeechRecognition || null;
 }
 
-export function RequestInbox({ requests: initialRequests, activeTab = true, automation, requestReplies = noReplies, busy, dirty, refreshing, canSend = false, onStatus, onPrepareReply, onCheckAttachments, onRefreshReplies, onLoadOptions, onSaveRule, onRetireDrafts, onForward, onRefer, onSaveIssue, onSetLot, onLoadCases, onLoadTemplates, focusId, onMarkReplied, onLoadQueue, onSaveWork }: Props) {
+export function RequestInbox({ requests: initialRequests, activeTab = true, automation, requestReplies = noReplies, busy, dirty, refreshing, canSend = false, canDecide = false, onStatus, onPrepareReply, onCheckAttachments, onRefreshReplies, onLoadOptions, onSaveRule, onRetireDrafts, onForward, onRefer, onSaveIssue, onSetLot, onLoadCases, onLoadTemplates, focusId, onMarkReplied, onLoadQueue, onSaveWork }: Props) {
   const [snapshot, setSnapshot] = useState<{ base: readonly CustomerRequest[]; requests: readonly CustomerRequest[]; focus: string | null } | null>(null);
   const requests = snapshot?.base === initialRequests ? snapshot.requests : initialRequests;
   const [checkedAt, setCheckedAt] = useState<number | null>(null);
@@ -625,7 +627,7 @@ export function RequestInbox({ requests: initialRequests, activeTab = true, auto
         })}
       </div>
       {/* A plain render function (no hooks), so the open conversation is part of this tree. */}
-      {active ? conversation({ row: active, draft: drafts[active.request.id], automation, options, attachmentRead: attachmentRead?.key === attachmentKey ? attachmentRead : null, onRetryAttachments: () => setAttachmentRetry(v => v + 1), attachmentCheckingAvailable: Boolean(onCheckAttachments), autoDrafting: Boolean(onRefreshReplies), canSend, disabled, listening: listening === active.request.id, preparing: Boolean(pending[active.request.id]) && pending[active.request.id] !== 'ai', bodyField, now,
+      {active ? conversation({ row: active, draft: drafts[active.request.id], automation, options, attachmentRead: attachmentRead?.key === attachmentKey ? attachmentRead : null, onRetryAttachments: () => setAttachmentRetry(v => v + 1), attachmentCheckingAvailable: Boolean(onCheckAttachments), autoDrafting: Boolean(onRefreshReplies), canSend, canDecide, disabled, listening: listening === active.request.id, preparing: Boolean(pending[active.request.id]) && pending[active.request.id] !== 'ai', bodyField, now,
         workEditor: onSaveWork ? <RequestWorkEditor key={active.request.id} id={active.request.id} work={active.request.work} initialDraft={workDrafts.current.get(active.request.id)} onDraft={draft => { if (draft) workDrafts.current.set(active.request.id, draft); else workDrafts.current.delete(active.request.id); }} team={workTeam} suggestedVendor={looksLikePitch(active.request)} disabled={disabled} onSave={async input => { const work = await onSaveWork(input); setSnapshot(previous => ({ base: initialRequests, requests: (previous?.base === initialRequests ? previous.requests : initialRequests).map(r => r.id === input.id ? { ...r, work } : r), focus: previous?.focus || null })); setWorkRevision(v => v + 1); return work; }}/> : undefined,
         lotEditor: onSetLot ? suggestions => <VialLotEditor key={active.request.id + ':' + text(active.request.data.labelLot)} lot={typeof active.request.data.labelLot === 'string' && active.request.data.labelLot ? active.request.data.labelLot : null} suggestions={suggestions} disabled={disabled} onSave={async labelLot => {
           const id = active.request.id, expectedLot = typeof active.request.data.labelLot === 'string' && active.request.data.labelLot ? active.request.data.labelLot : null;
@@ -663,7 +665,7 @@ type ConversationProps = {
   workEditor?: ReactNode;
   lotEditor?: (suggestions: { lot: string; label: string }[]) => ReactNode;
   row: { request: CustomerRequest; reply?: ReplySummary; stage: Stage; label: string; since: number; when: string; late: boolean };
-  draft?: Draft; automation?: CoaAutomationReport | null; options: DeskOptions | null; canSend: boolean; disabled: boolean; listening: boolean; preparing: boolean; now: number;
+  draft?: Draft; automation?: CoaAutomationReport | null; options: DeskOptions | null; canSend: boolean; canDecide: boolean; disabled: boolean; listening: boolean; preparing: boolean; now: number;
   attachmentRead: AttachmentRead | null; onRetryAttachments: () => void; attachmentCheckingAvailable: boolean; autoDrafting: boolean;
   bodyField: { current: HTMLTextAreaElement | null };
   onClose: () => void; onEdit: (field: 'body' | 'instruction', value: string) => void; onDraft: (patch: Partial<Draft>) => void; onInsert: (snippet: string) => void;
@@ -727,7 +729,7 @@ export function replyPurchaseNotice(request: CustomerRequest, evidence?: Custome
   return 'Order: None found in the store.';
 }
 
-function conversation({ workEditor, lotEditor, row, draft, automation, options, attachmentRead, onRetryAttachments, attachmentCheckingAvailable, autoDrafting, canSend, disabled, listening, preparing, bodyField, now, onClose, onEdit, onDraft, onInsert, onSubmit, onDictate, onStatus, forwards, team, canForward, panel, onPanel, onForward, canRefer, onRefer, activity, siblings, customerEvidence, external, canMarkReplied, markNote, onMarkNote, onMarkReplied, issue, canTag, onIssue, issueNote, onIssueNote }: ConversationProps) {
+function conversation({ workEditor, lotEditor, row, draft, automation, options, attachmentRead, onRetryAttachments, attachmentCheckingAvailable, autoDrafting, canSend, canDecide, disabled, listening, preparing, bodyField, now, onClose, onEdit, onDraft, onInsert, onSubmit, onDictate, onStatus, forwards, team, canForward, panel, onPanel, onForward, canRefer, onRefer, activity, siblings, customerEvidence, external, canMarkReplied, markNote, onMarkNote, onMarkReplied, issue, canTag, onIssue, issueNote, onIssueNote }: ConversationProps) {
   const { request, reply } = row;
   const email = text(request.data.email), canReply = usableEmail(request.data.email);
   const name = text(request.data.name) || email || 'Customer';
@@ -946,13 +948,13 @@ function conversation({ workEditor, lotEditor, row, draft, automation, options, 
       </section>
       {draftProblem && <div className={styles.warning} role="alert"><p>{draftProblem}</p><button type="button" className={styles.action} disabled={locked || busy || conflict} onClick={() => { if (attachedNow) { let body = preparedCoaReply(attachedNow); const offer = options?.codes.find(code => new RegExp(`\\b${code.code}\\b`, 'i').test(draft.body)); if (offer) body = appendNextPurchaseOffer(body, offer); onDraft({ body, edited: true, error: '', message: 'Matched-report reply prepared. Not sent.' }); } }}>Use the matched-report reply</button></div>}
       <div className={styles.sendRow}>
-        {canSend
+        {canSend && (issue?.issue !== 'owner_review' || canDecide)
           ? <button type="button" className={styles.send} disabled={locked || conflict || busy || attachmentsBlocked || Boolean(draftProblem) || !draft.body.trim()} onClick={() => onSubmit('staff', true)}>{sending ? 'Sending…' : issue?.issue === 'owner_review' ? 'Approve and send' : attachedNow ? 'Send email + PDF' : 'Send email'}</button>
           : <p className={styles.note}>Your account can save drafts. An authorized sender can send from this screen.</p>}
         <button type="button" className={styles.link} disabled={locked || conflict || busy || !draft.body.trim()} onClick={() => onSubmit('staff')}>Save draft</button>
         {draft.purpose === 'checkout_recovery' && <button type="button" className={styles.link} disabled={locked || conflict || busy} onClick={() => onDraft({ purpose: 'reply', body: '', instruction: '', undo: undefined, edited: true, message: 'New message. Write about the customer’s current question.' })}>Start a new message</button>}
       </div>
-      {issue?.issue === 'owner_review' && <p className={styles.note}>{canSend ? 'You are reviewing this as the owner. Approve and send records your approval and sends the reply as Kim C.' : 'Save a draft for the owner. This case requires their approval.'}</p>}
+      {issue?.issue === 'owner_review' && <p className={styles.note}>{canSend && canDecide ? 'You are reviewing this as the owner or manager. Approve and send records your approval and sends the reply as Kim C.' : 'Save a draft for the owner or manager. This case requires their approval.'}</p>}
       {canSend && attachmentsBlocked && <p className={styles.note}>Check or remove the PDF before sending.</p>}
       {conflict && <div className={styles.conflict} role="alert"><p>Someone saved a newer version of this reply. Your text is kept.</p><button type="button" className={styles.action} disabled={locked} onClick={() => onDraft({ ...newDraft(reply), coa: ['sent', 'cancelled'].includes(reply?.status || '') ? '' : draft.coa })}>Use the newer version</button><button type="button" className={styles.action} disabled={locked} onClick={() => onDraft({ revision: reply?.revision ?? null, error: '', message: '' })}>Keep mine</button></div>}
       {draft.error && <p className={styles.error} role="alert">{draft.error}</p>}

@@ -22,7 +22,7 @@ const tests = [
   "shipping-policy-history-v1.cjs", "merchant-policies-v1.cjs", "shipping-minimum-service-v1.cjs",
   "packing-v1.cjs", "fulfillment-v1.cjs", "orders-queue-v1.cjs", "no-peptide-wording-v2.cjs", "order-label-v1.cjs", "parcel-sheet-v1.cjs", "order-messages-v1.cjs", "pick-list-v1.cjs", "label-sheet-v1.cjs", "tracking-sweep-v1.cjs", "auto-label-v1.cjs", "orders-dropped-off-v1.cjs", "shipping-protection-v1.cjs", "order-alerts-v1.cjs", "telegram-alerts-v1.cjs", "easypost-v1.mjs", "easypost-admin-ui-v1.cjs", "sales-v24.cjs", "address-normalization-v1.cjs",
   "promo-checkout-v1.cjs", "promo-ui-v1.cjs",
-  "cart-save-recovery-v1.cjs", "checkout-owner-recovery-v1.cjs",
+  "cart-save-recovery-v1.cjs", "checkout-owner-recovery-v1.cjs", "unpaid-checkout-failed-release-v1.cjs",
   "store-load-recovery-v1.cjs", "store-first-read-quiet-v1.cjs", "account-load-recovery-v1.cjs",
   "presale-campaigns-v1.cjs", "settings-version-v1.cjs", "admin-read-recovery-v1.cjs", "admin-password-setup-v1.cjs", "admin-landing-v1.cjs", "staff-access-v1.cjs", "catalog-role-v1.cjs",
   "admin-request-status-v1.cjs", "request-alerts-v1.cjs", "request-snapshot-v1.cjs", "request-desk-v1.cjs", "request-forward-v1.cjs", "request-referral-v1.cjs", "request-cases-v1.cjs", "request-vial-lot-v1.cjs", "reply-overdue-v1.cjs",

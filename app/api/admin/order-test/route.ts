@@ -18,8 +18,8 @@ const auditWarning = ' Change history could not record the final result. Do not 
  *
  * It changes nothing else. The payment, the label and the customer record stay exactly as they
  * are, because a test order can still have cost real money, and hiding that would be worse than
- * leaving the row alone. Owner-level by default (this file is not in adminActionPermission), since
- * it is a change to what the store reports as revenue.
+ * leaving the row alone. Owner or manager (store:decide; owner request, Dec 3 2026), since it is a
+ * change to what the store reports as revenue.
  */
 export async function POST(req: NextRequest) {
     if (req.headers.get('origin') !== req.nextUrl.origin)
@@ -27,8 +27,8 @@ export async function POST(req: NextRequest) {
     // Outside the try, so an authentication failure is never relayed as a 400 carrying its own
     // message: that would tell any signed-in customer whether they are staff.
     let actor;
-    try { actor = await requireStaff('team:manage'); }
-    catch { return j({ error: 'Owner sign-in required.' }, 403); }
+    try { actor = await requireStaff('store:decide'); }
+    catch { return j({ error: 'Owner or manager sign-in required.' }, 403); }
 
     try {
         const env = runtime();

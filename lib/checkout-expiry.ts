@@ -8,6 +8,12 @@
 // reports no payment at all releases anything. That is the same gate the recovery mailer uses
 // before it offers a discount, and it is why a slow or silent provider loses stock rather than an
 // order. Orders already held for review stay held: they are waiting on a person, not on time.
+//
+// The provider can also say the opposite of "pending" with the same certainty: every card attempt
+// was declined, voided or expired, and nothing was captured, is pending or is held (Dec 3 2026: a
+// declined order sat unpaid for ten days because only "no attempt at all" counted). Authorize.net
+// marks that verdict explicitly (onlyUnsuccessfulAttempts); an error status, any other provider, or
+// anything unclear still leaves the order for a person.
 import { createPaymentAdapter, paymentEnvironment } from './payments';
 import { unavailableOrder } from './catalog-visibility';
 import { RECOVERY_DAY } from './checkout-recovery';
@@ -33,9 +39,17 @@ export const HEALTH_KEY = 'checkout_expiry_health_v1';
 
 const json = (value: string): any => { try { return JSON.parse(value); } catch { return null; } };
 
+/** Why the provider's answer allows a release, or null when it does not. */
+export function releaseReason(verification: Awaited<ReturnType<Verify>>): string | null {
+    if (verification.noPaymentFound === true && verification.state === 'pending') return 'unpaid_checkout_expired';
+    if (verification.onlyUnsuccessfulAttempts === true && verification.state === 'failed' && !verification.noPaymentFound) return 'unpaid_checkout_failed_attempts';
+    return null;
+}
+
 /**
  * Cancel one unpaid checkout and give its stock back, but only when the provider confirms that no
- * payment exists for it. Returns true only when this call is the one that released the order.
+ * payment exists for it, or that every attempt on it failed without taking money. Returns true only
+ * when this call is the one that released the order.
  *
  * Both writes are guarded on the exact row that was read, so a payment landing, an administrator
  * edit or a second release running concurrently makes this do nothing at all rather than cancel an
@@ -47,8 +61,9 @@ export async function releaseUnpaidOrder(db: D1Database, verify: Verify, order: 
     // An archived product is a review case, not an expiry case.
     if (unavailableOrder(saved)) return false;
     const verification = await verify({ id: order.id, totalCents: order.total, currency: 'USD' }, order.checkout_ref, [], order.created);
-    if (!verification.noPaymentFound || verification.state !== 'pending') return false;
-    const released = JSON.stringify({ ...saved, releasedAt: now, releasedReason: 'unpaid_checkout_expired' });
+    const reason = releaseReason(verification);
+    if (!reason) return false;
+    const released = JSON.stringify({ ...saved, releasedAt: now, releasedReason: reason });
     const result = await db.batch([
         db.prepare("UPDATE orders SET status='cancelled',data=?,updated=? WHERE id=? AND status=? AND total=? AND data=? AND payment_ref IS NULL AND notification_id IS NULL")
             .bind(released, now, order.id, order.status, order.total, order.data),

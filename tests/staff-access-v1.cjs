@@ -25,6 +25,14 @@ function d1(db) {
   assert.equal(staff.can('manager', 'requests:send'), true);
   for (const role of ['fulfillment', 'catalog']) assert.equal(staff.can(role, 'requests:send'), false, role);
   assert.equal(staff.can('owner', 'team:manage'), true);
+  // Owner request, Dec 3 2026: the manager runs the store when the owner is away (held payments,
+  // owner-review cases, old drafts, product review holds, test orders). Team and partner terms stay owner-only.
+  for (const role of ['owner', 'manager']) assert.equal(staff.can(role, 'store:decide'), true, role + ' decides for the owner');
+  for (const role of ['support', 'fulfillment', 'catalog', null, 'unknown']) assert.equal(staff.can(role, 'store:decide'), false, String(role) + ' must not decide for the owner');
+  for (const role of ['owner', 'manager']) assert.equal(staff.decidesForOwner(role), true, role);
+  for (const role of ['support', 'fulfillment', 'catalog', 'system', '', undefined]) assert.equal(staff.decidesForOwner(role), false, String(role));
+  assert.equal(staff.can('manager', 'team:manage'), false, 'team management stays owner-only');
+  assert.equal(staff.canSeeTab('manager', 'team'), false);
   assert.deepEqual(staff.permissionsFor('admin'), [], 'Unknown roles have no permissions');
   assert.deepEqual(['orders', 'requests', 'promos', 'settings', 'team'].filter(t => staff.canSeeTab('support', t)), ['orders', 'requests']);
   assert.deepEqual(['orders', 'requests', 'promos', 'settings', 'team'].filter(t => staff.canSeeTab('fulfillment', t)), ['orders']);

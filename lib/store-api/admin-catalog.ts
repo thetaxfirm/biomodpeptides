@@ -10,6 +10,7 @@ import { one, uid, database } from '@/lib/runtime';
 import { supportsPacks, standardPackPrices } from '@/lib/packs';
 import type { AdminPostContext } from '@/lib/store-api/context';
 import { j } from '@/lib/store-api/shared';
+import { decidesForOwner } from '@/lib/staff';
 
 export async function adminCatalog(context: AdminPostContext) {
     const { action, b, actor, auditActor } = context;
@@ -23,7 +24,7 @@ export async function adminCatalog(context: AdminPostContext) {
         if (actor.role === 'catalog') {
             // Catalog staff change prices, sales and lot/COA links only (catalogEditableFields).
             // Stock, availability, preorders and limits keep their current values whatever the request says.
-            if (b.releaseReviewed === true) throw new Error('Only an owner can release a product review hold.');
+            if (b.releaseReviewed === true) throw new Error('Only an owner or manager can release a product review hold.');
             if (currentProduct.availability !== undefined) data.availability = currentProduct.availability; else delete data.availability;
             if (currentProduct.preorder !== undefined) data.preorder = currentProduct.preorder; else delete data.preorder;
             data.inStock = currentProduct.inStock;
@@ -42,10 +43,11 @@ export async function adminCatalog(context: AdminPostContext) {
             if (unchanged && currentProduct.batch === undefined) delete data.batch;
         } else if (currentProduct.batch !== undefined) data.batch = currentProduct.batch;
         const lotChanged = data.batch !== undefined && data.batch.lot !== (previousBatch?.lot || null);
-        // Release attestations are accepted only through this owner-only path, never from a raw client object.
+        // Release attestations are accepted only through this owner-or-manager path (owner request, Dec 3
+        // 2026), never from a raw client object. The audited write below records who confirmed it.
         data.publicationRelease = lotChanged ? null : currentProduct.publicationRelease;
         if (b.releaseReviewed === true) {
-            if (actor.role !== 'owner') throw new Error('Only an owner can release a product review hold.');
+            if (!decidesForOwner(actor.role)) throw new Error('Only an owner or manager can release a product review hold.');
             const lot = data.batch?.lot || previousBatch?.lot || null;
             if (!sourcePublicationHold(currentProduct) || !lot || blockedReleaseLot(currentProduct, lot)) throw new Error('Identify the verified current selling lot. The older flagged Wolverine lot cannot be released here.');
             if (!data.stockQuantity || data.stockQuantity <= 0) throw new Error('Enter the verified stock quantity before releasing this lot.');

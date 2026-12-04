@@ -25,11 +25,12 @@ async function post(action,body='{}',headers={}){calls.length=0;const response=a
  const groups={
   'orders:read':['admin-orders'],
   'orders:fulfill':['admin-order','admin-order-archive','admin-order-handoff','admin-preorder-release','admin-preorder-plan'],
-  'orders:reconcile':['admin-reconcile'],
+  'orders:reconcile':['admin-reconcile','admin-order-cancel-unpaid'],
+  'store:decide':['admin-payment-hold'],
   'requests:write':['admin-request','admin-request-reply','admin-reply-attachments','admin-reply-desk','admin-request-replies','admin-reply-rule','admin-retire-reply-drafts','admin-request-forward','admin-order-conversation','admin-order-hold','admin-win-back','admin-mark-replied','admin-win-back-preview','admin-request-issue','admin-case-log','admin-coa-process'],
   'store:write':['admin-config','admin-campaign','admin-reward','admin-coa-config'],
   'catalog:write':['admin-product'],
-  'team:manage':['admin-staff','admin-staff-site-updates','admin-payment-hold','admin-unknown-action'],
+  'team:manage':['admin-staff','admin-staff-site-updates','admin-unknown-action'],
  };
  for(const [permission,actions]of Object.entries(groups))for(const action of actions){const response=await post(action);assert.equal(response.status,400);assert.deepEqual(calls,[['session'],['rateLimit',action+':fixture-session',120],['staff',permission]],action+' must authorize before its domain handler');}
  authorized=true;

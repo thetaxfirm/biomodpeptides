@@ -56,17 +56,20 @@ const request = (body, origin = 'https://trybiomod.com') => {
 const post = async (body, origin) => { events = []; const res = await m.exports.POST(request(body, origin)); return { status: res.status, body: await res.json() }; };
 
 (async () => {
-  // --- Only an owner, only from this site ---
+  // --- Only an owner or manager (Dec 3 2026), only from this site ---
   seed();
   assert.equal((await post({ orderId: ID, internalTest: true }, 'https://evil.invalid')).status, 403, 'a cross-site post is refused');
   assert.equal(stored().internalTest, undefined, 'and writes nothing');
   signedIn = false;
   const denied = await post({ orderId: ID, internalTest: true });
   assert.equal(denied.status, 403);
-  assert.match(denied.body.error, /Owner sign-in required/);
-  assert.doesNotMatch(JSON.stringify(denied.body), /team:manage/, 'the refusal never names the permission it wanted');
+  assert.match(denied.body.error, /Owner or manager sign-in required/);
+  assert.doesNotMatch(JSON.stringify(denied.body), /store:decide/, 'the refusal never names the permission it wanted');
   signedIn = true;
-  assert.equal(permission, 'team:manage', 'marking an order a test is owner-level: it changes what the store reports as revenue');
+  assert.equal(permission, 'store:decide', 'marking an order a test is owner or manager: it changes what the store reports as revenue');
+  const staffRules = require('./staff-module-fixture.cjs').loadStaffModule();
+  assert.equal(staffRules.can('manager', 'store:decide'), true, 'a manager may mark a test order');
+  for (const role of ['support', 'fulfillment', 'catalog']) assert.equal(staffRules.can(role, 'store:decide'), false, role + ' may not mark a test order');
 
   // --- The flag is JSON true, not 1 ---
   seed();
@@ -148,5 +151,5 @@ const post = async (body, origin) => { events = []; const res = await m.exports.
   assert.equal(stored().internalTest, true, 'the order is still marked');
   assert.match(noHistory.body.message, /Change history could not record/, 'and the reply says history is missing rather than staying quiet');
 
-  console.log("PASS: marking a staff test order is owner-only and same-origin, stores the flag as JSON true so json_extract sees 1 and === true sees a boolean (the mismatch that would keep a test order in the revenue figures), keeps the order's status, money, label and email untouched, is guarded against a concurrent change, is audited before and after, is a no-op when repeated, reverses cleanly by removing the flag outright, refuses malformed input before writing, and still succeeds with a warning when change history is unavailable. No network.");
+  console.log("PASS: marking a staff test order is owner-or-manager only and same-origin, stores the flag as JSON true so json_extract sees 1 and === true sees a boolean (the mismatch that would keep a test order in the revenue figures), keeps the order's status, money, label and email untouched, is guarded against a concurrent change, is audited before and after, is a no-op when repeated, reverses cleanly by removing the flag outright, refuses malformed input before writing, and still succeeds with a warning when change history is unavailable. No network.");
 })();

@@ -225,8 +225,14 @@ const conflict=async(fn)=>assert.rejects(fn,e=>e.status===409);
   const req3=r.request();await api.prepareRequestReply(r.env,{requestId:req3,mode:'staff',body:'Owner reply.',expectedRevision:null,send:true},owner);
   j=(await r.bridge({action:'claim'})).job;assert.equal(j.bcc,undefined,'Owner sends have no blind copy');
   const held=r.request();r.sql.prepare("INSERT INTO request_issues(request_id,issue,resolutions,note,updated,updated_by) VALUES(?,?,?,?,?,?)").run(held,'owner_review','[]','Refund decision.',1,owner.email);
-  await assert.rejects(()=>api.prepareRequestReply(r.env,{requestId:held,mode:'staff',body:'Refund approved.',expectedRevision:null,send:true},bryan),e=>e.status===403&&/owner's review/.test(e.message));
-  assert.equal((await api.prepareRequestReply(r.env,{requestId:held,mode:'staff',body:'Refund approved.',expectedRevision:null},bryan)).status,'queued','Staff can still save the draft for the owner');}
+  await assert.rejects(()=>api.prepareRequestReply(r.env,{requestId:held,mode:'staff',body:'Refund approved.',expectedRevision:null,send:true},bryan),e=>e.status===403&&/owner or manager review/.test(e.message));
+  assert.equal((await api.prepareRequestReply(r.env,{requestId:held,mode:'staff',body:'Refund approved.',expectedRevision:null},bryan)).status,'queued','Staff can still save the draft for the owner');
+  // Owner request, Dec 3 2026: the manager sends on an owner-review case, and the approval is recorded under the manager.
+  const manager={email:'manager@example.invalid',role:'manager'};
+  r.sql.prepare("INSERT INTO staff(email,name,role,active,created,updated,updated_by) VALUES(?,?,?,?,?,?,?)").run(manager.email,'Manager','manager',1,1,1,owner.email);
+  const managed=r.request();r.sql.prepare("INSERT INTO request_issues(request_id,issue,resolutions,note,updated,updated_by) VALUES(?,?,?,?,?,?)").run(managed,'owner_review','[]','Refund decision.',1,owner.email);
+  await api.prepareRequestReply(r.env,{requestId:managed,mode:'staff',body:'Refund approved.',expectedRevision:null,send:true},manager);
+  j=(await r.bridge({action:'claim'})).job;assert.equal(j.approved.by,manager.email,'The manager approval is recorded under the manager');}
  // Owner pause (Oct 30 2026): no AI draft, automatic or from the desk; staff replies still save; a bad setting fails closed.
  {const r=setup(),owner={email:'owner@example.invalid',role:'owner'};
   r.sql.prepare("INSERT INTO settings(key,value) VALUES('reply_ai_v1',?)").run(JSON.stringify({paused:true}));
@@ -367,6 +373,9 @@ const conflict=async(fn)=>assert.rejects(fn,e=>e.status===409);
  assert.equal(cleanup.retired,1,'Count retired drafts, not audit-trigger writes');assert.equal(cleanup.changedSinceReview,0);assert.equal(cleanup.pendingOutcomes,1);assert.equal(f.row(oldDraft.id).revision,2);assert.equal(f.row(oldDraft.id).approved_at,null);assert.equal(f.row(newDraft.id).status,'queued');assert.equal(f.row(lockedDraft.id).status,'sending');
  assert.equal((await api.summarizeRequestReplies(f.env,[oldId]))[oldId].body,'','Retired proposal is never returned for editing or send');
  assert.equal((await api.retireStaleReplyDrafts(f.env,{email:'fixture-owner@example.invalid',role:'owner'})).retired,0,'Cleanup is idempotent');
+ // Owner request, Dec 3 2026: a manager may run the cleanup too; support was refused above.
+ assert.equal((await api.retireStaleReplyDrafts(f.env,{email:'fixture-manager@example.invalid',role:'manager'})).retired,0,'A manager may remove old unsent drafts');
+ for(const role of ['fulfillment','catalog'])await assert.rejects(()=>api.retireStaleReplyDrafts(f.env,{email:'fixture-'+role+'@example.invalid',role}),e=>e.status===403,role+' may not remove old drafts');
  assert.equal(fetches,0);
  console.log('PASS: private draft CAS/roles, raw original and threaded follow-ups, bounded claims/leases, staff equality, exact private COA bytes and current-lot checks, duplicate/unknown send holds, one-time owner send locks, exact-body/idempotent ACK, immutable history and non-PII audit. Real isolated SQLite, zero providers.');
 }finally{for(const f of fixtures)f.sql.close();}})().catch(error=>{console.error(error);process.exitCode=1;});

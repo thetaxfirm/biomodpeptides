@@ -180,11 +180,11 @@ try {
  const heldSource = sourceProducts.find(hasPublicationHold); assert(heldSource, 'Source has publication-hold fixture');
  h = mount([heldSource]); edit(h, heldSource.name);
  const availableRadio = find(h, n => n.type === 'input' && n.props.type === 'radio' && n.props.value === 'available'); assert.equal(availableRadio.props.disabled, false); availableRadio.props.onChange(); h.render();
- assert(text(h.tree).includes('Publication hold')); assert(text(h.tree).includes('Only an owner can release')); submit(h); assert.equal(h.saves.length,0,'A nonowner cannot save a held Available product');
+ assert(text(h.tree).includes('Publication hold')); assert(text(h.tree).includes('Only an owner or manager can release')); submit(h); assert.equal(h.saves.length,0,'A nonowner cannot save a held Available product');
  h.props.canRelease=true;h.render();assert(input(h,'releaseReviewed').props.required);assert(input(h,'batchLot').props.required);
  submit(h);assert(text(h.tree).includes('Enter the current product lot'));
  type(h,'batchLot','702-20-0001');submit(h);assert(text(h.tree).includes('cannot be released'));assert.equal(h.saves.length,0);
- type(h,'batchLot','SYNTHETIC-REPLACEMENT-LOT');submit(h);assert(text(h.tree).includes('Confirm the owner review'));
+ type(h,'batchLot','SYNTHETIC-REPLACEMENT-LOT');submit(h);assert(text(h.tree).includes('Confirm the lot review'));
  input(h,'releaseReviewed').props.onChange({target:{checked:true}});h.render();
  const reason=find(h,n=>n.type==='textarea'&&n.props.name==='releaseReason');reason.props.onChange({target:{value:'Synthetic fixture review, not a real release.'}});h.render();submit(h);assert.equal(h.saves.length,1);
  type(h,'batchLot','ANOTHER-SYNTHETIC-LOT');assert.equal(input(h,'releaseReviewed').props.checked,false,'Changing reviewed lot resets owner confirmation');submit(h);assert.equal(h.saves.length,1);

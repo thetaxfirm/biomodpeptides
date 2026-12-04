@@ -40,6 +40,14 @@ const cases=require('../lib/request-cases.ts'),replies=require('../lib/request-r
  await cases.saveRequestIssue(env,{requestId:first.requestId,issue:'owner_review',note:'Support added context to the same review.'},support);
  assert.equal((await cases.issuesFor(env,[first.requestId]))[first.requestId].note,'Support added context to the same review.','Support may add context without clearing owner review');
  await cases.saveRequestIssue(env,{requestId:first.requestId,issue:'shipping',note:'Owner reviewed the new concern.'},owner);
+ // Owner request, Dec 3 2026: a manager clears owner review too (recorded under the manager); support still cannot.
+ const manager={email:'manager@example.invalid',role:'manager'};
+ await cases.saveRequestIssue(env,{requestId:first.requestId,issue:'owner_review',note:'Second decision needed.'},support);
+ await assert.rejects(()=>cases.saveRequestIssue(env,{requestId:first.requestId,issue:'shipping'},support),e=>e.status===403&&/owner or manager/.test(e.message));
+ await cases.saveRequestIssue(env,{requestId:first.requestId,issue:'shipping',note:'Manager reviewed.'},manager);
+ {const cleared=(await cases.issuesFor(env,[first.requestId]))[first.requestId];assert.equal(cleared.issue,'shipping','A manager clears owner review');assert.equal(cleared.updatedBy,manager.email,'The clear is recorded under the manager');}
+ for(const role of ['fulfillment','catalog']){await cases.saveRequestIssue(env,{requestId:first.requestId,issue:'owner_review',note:'Check again.'},owner);await assert.rejects(()=>cases.saveRequestIssue(env,{requestId:first.requestId,issue:'shipping'},{email:role+'@example.invalid',role}),e=>e.status===403,role);}
+ await cases.saveRequestIssue(env,{requestId:first.requestId,issue:'shipping',note:'Owner reviewed the new concern.'},owner);
  assert.equal((await cases.issuesFor(env,[first.requestId]))[first.requestId].issue,'shipping','Owner can clear the review after considering it');
 
  // Hold: a reported problem parks the order in Needs review; label purchase and Mark shipped refuse until cleared.

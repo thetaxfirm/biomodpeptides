@@ -157,6 +157,9 @@ export async function checkout(owner: string, lines: CartLine[], body: Record<st
         if (old.checkout_url && ['awaiting_payment', 'pending'].includes(old.status) && saved.fingerprint === fingerprint && saved.total === body.expectedTotal)
             return { id: old.id, url: old.checkout_url };
         const releasable = RELEASABLE.includes(old.status) && await releaseUnpaidOrder(withAuditDb(database(), auditActor), createPaymentAdapter(runtime()).verifyPayment, old, timestamp()).catch(() => false);
+        // A person owns an order held for review, so checking payment again cannot clear it: say
+        // who can (Dec 3 2026), instead of sending the customer back to a button that cannot help.
+        if (!releasable && old.status === 'review') throw new Error('Your earlier order #' + old.id.slice(0, 8).toUpperCase() + ' is with our team for a quick check. Please contact us with that order number and we will help you finish it or start a new one.');
         if (!releasable) throw new Error('You already have an unresolved checkout. Open your orders to verify payment before placing another order.');
     }
     const adapter = createPaymentAdapter(runtime());

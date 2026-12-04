@@ -41,6 +41,13 @@ export type AnetVerification = {
     /** A transaction exists but Authorize.net is holding it for fraud review. */
     underReview?: boolean;
     noPaymentFound?: boolean;
+    /**
+     * Set only with state 'failed': every attempt on this invoice ended without money (declined,
+     * voided, expired or declined after fraud review), and nothing is captured, pending, held or
+     * unclear. An error status (generalError, communicationError, settlementError, couldNotVoid)
+     * leaves it unset, because there a person has to confirm what happened to the money.
+     */
+    onlyUnsuccessfulAttempts?: boolean;
     message: string;
     /** Raw getTransactionDetails results for this invoice, for the Orders screen (lib/payment-check.ts). */
     transactions?: unknown[];
@@ -63,6 +70,8 @@ export const ANET_HOSTED_FORM = {
 const PAID = new Set(['capturedPendingSettlement', 'settledSuccessfully']);
 const PENDING = new Set(['FDSPendingReview', 'FDSAuthorizedPendingReview', 'underReview', 'authorizedPendingRelease']);
 const FAILED = new Set(['declined', 'voided', 'expired', 'generalError', 'failedReview', 'communicationError', 'settlementError', 'couldNotVoid']);
+/** Failed statuses that certainly took no money. A subset of FAILED; see onlyUnsuccessfulAttempts. */
+const NO_MONEY = new Set(['declined', 'voided', 'expired', 'failedReview']);
 const LIST_LIMIT = 1000;
 // Authorize.net prefixes JSON responses with a byte-order mark (U+FEFF).
 const BOM = new RegExp('^' + String.fromCharCode(0xfeff));
@@ -279,12 +288,15 @@ export function reconcileAnetTransactions(order: AnetOrder, transactions: unknow
     if (providerReference !== reference && !(providerReference && /^\d{1,20}$/.test(providerReference)))
         return { state: 'review', providerReference, message: 'The saved checkout reference requires review.' };
     const paid = new Set<string>();
-    let pending = false, failed = false, review = false;
+    let pending = false, failed = false, review = false, unclearFailure = false;
     for (const raw of transactions) {
         const result = classifyAnetTransaction(order, raw);
         if (result.state === 'paid' && result.transId) paid.add(result.transId);
         else if (result.state === 'pending') pending = true;
-        else if (result.state === 'failed') failed = true;
+        else if (result.state === 'failed') {
+            failed = true;
+            if (!NO_MONEY.has(String(object(raw)?.transactionStatus || ''))) unclearFailure = true;
+        }
         else if (result.state === 'review') review = true;
     }
     if (review || paid.size > 1)
@@ -295,7 +307,7 @@ export function reconcileAnetTransactions(order: AnetOrder, transactions: unknow
     }
     if (pending || !failed)
         return { state: 'pending', providerReference, underReview: pending, noPaymentFound: !pending, message: pending ? 'Authorize.net is reviewing this payment.' : 'No payment found. This checkout is unpaid.' };
-    return { state: 'failed', providerReference, message: 'Authorize.net reported an unsuccessful payment attempt.' };
+    return { state: 'failed', providerReference, ...(unclearFailure ? {} : { onlyUnsuccessfulAttempts: true }), message: 'Authorize.net reported an unsuccessful payment attempt.' };
 }
 /** Verify the X-ANET-Signature header (HMAC-SHA512 of the raw body using the Signature Key). */
 export function verifyAnetWebhookSignature(rawBody: string, header: string | null, signatureKey: string): boolean {

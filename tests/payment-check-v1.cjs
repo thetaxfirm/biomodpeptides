@@ -1,5 +1,5 @@
 // Payment detail on the Orders screen (owner, Oct 23 2026): what Authorize.net said about each card
-// attempt, in plain words, and the owner-only Approve/Decline for a held payment.
+// attempt, in plain words, and the owner's or manager's Approve/Decline for a held payment.
 // Synthetic fixtures only; no database, provider, payment or customer data.
 const assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path'), Module = require('node:module');
 const ts = require('typescript');
@@ -49,18 +49,21 @@ assert.equal(p.paymentLine(null), '');
 assert.equal(p.savedPaymentCheck({ at: 'x' }), null, 'malformed saved data reads as no check');
 assert.equal(p.paymentAttempt({ ...held, transactionStatus: 'settledSuccessfully' }).kind, 'paid');
 
-// Wiring: reconcile saves the facts, the webhook saves declines, and Approve/Decline is owner-only.
+// Wiring: reconcile saves the facts, the webhook saves declines, and Approve/Decline is owner or manager (Dec 3 2026).
 const read = f => fs.readFileSync(path.join(root, f), 'utf8');
 assert.match(read('lib/checkout.ts'), /json_set\(data,'\$\.paymentCheck',json\(\?\)\)/);
 assert.match(read('app/api/payments/authorizenet/route.ts'), /paymentCheck\(\[details\]\)/);
 const route = require('./store-api-fixture.cjs').source();
 assert.match(route, /action === 'admin-payment-hold'/);
-assert.ok(!/'admin-payment-hold':/.test(route), 'not in adminActionPermission, so only an owner may approve or decline');
+assert.match(route, /'admin-payment-hold': 'store:decide'/, 'owner or manager approves or declines (store:decide)');
+const staffRules = require('./staff-module-fixture.cjs').loadStaffModule();
+for (const role of ['owner', 'manager']) assert.equal(staffRules.can(role, 'store:decide'), true, role + ' may decide a held payment');
+for (const role of ['support', 'fulfillment', 'catalog']) assert.equal(staffRules.can(role, 'store:decide'), false, role + ' may not decide a held payment');
 const anet = read('lib/authorizenet-payments.ts');
 assert.match(anet, /updateHeldTransactionRequest/);
 assert.match(anet, /if \(!PENDING\.has\(String\(current\.transactionStatus/, 'only a transaction still held can be approved');
 assert.match(anet, /invoiceNumber !== anetOrderReference\(order\.id\)/, 'only a transaction on this order');
 const ui = read('components/store/orders-admin.tsx');
-assert.match(ui, /owner=\{allowed\('team:manage'\)\}/);
+assert.match(ui, /decides=\{allowed\('store:decide'\)\}/);
 assert.match(ui, /change\('payment-hold'/);
 console.log('payment check v1: ok');

@@ -10,7 +10,7 @@ import { recordMailboxInquiries } from './request-mailbox';
 import { isIssue, issueLabel, resolutionLabel, looksLikePitchText } from './request-issues';
 import { matchedCoaReplyProblem } from './reply-composer';
 import { aiDraftGate, looksLikeSolicitation, type GateResult } from './reply-gate';
-import { can, isStaffRole } from './staff';
+import { can, isStaffRole, decidesForOwner } from './staff';
 import { followupStateStatements, answeredFollowupStateStatements } from './request-followups';
 export const REPLY_SENDER = 'contact@trybiomod.com';
 type Env = { DB: D1Database };
@@ -170,7 +170,8 @@ export async function prepareRequestReply(env:Env,input:PrepareReplyRequest,acto
  if(input.mode==='ai'&&await aiDraftingPaused(env))fail('AI drafting is paused by the owner. Write this reply yourself.',409);const body=text(input.body??'',12000,input.mode==='staff'),userInstruction=text(input.instruction??'',2000);
  // Sending is the owner's decision. Staff save drafts; only an owner's click approves the send.
  const send=input.send===true;if(send&&(input.mode!=='staff'||!(actor.role==='owner'||(isStaffRole(actor.role)&&can(actor.role,'requests:send')))))fail('Your role cannot send replies. Save the draft for the owner.',403);
- if(send&&actor.role!=='owner'&&await env.DB.prepare("SELECT 1 x FROM request_issues WHERE request_id=? AND issue='owner_review'").bind(id(input.requestId)).first())fail('This case needs the owner\'s review. Save the draft; the owner sends it.',403);
+ // Owner or manager sends on an owner-review case (owner request, Dec 3 2026); the approval is recorded under that person.
+ if(send&&!decidesForOwner(actor.role)&&await env.DB.prepare("SELECT 1 x FROM request_issues WHERE request_id=? AND issue='owner_review'").bind(id(input.requestId)).first())fail('This case needs an owner or manager review. Save the draft; an owner or manager sends it.',403);
  validateCoaChoice(input.coaSha256);
  const request=await inquiryFor(env,requestId);if(!request)fail('Request not found.',404);if(request!.status==='deleted')fail('This request was deleted. Restore it before replying.');if(request!.status==='spam'&&!send)fail('Move this request out of spam before preparing a reply.');const incoming=source(request!);if(!incoming.email)fail('The original request needs a valid recipient.',400);
  const old=await env.DB.prepare('SELECT * FROM request_reply_drafts WHERE request_id=?').bind(requestId).first<Row>();
@@ -228,7 +229,7 @@ export async function replyStyle(env:Env,issue:string|null=null):Promise<ReplySt
 export const LEGACY_REPLY_CUTOFF = Date.parse('2026-10-28T22:00:00Z');
 const LEGACY_REPLY_WHERE = "updated<=? AND status IN ('queued','preparing','ready','needs_review') AND send_locked_at IS NULL";
 export async function retireStaleReplyDrafts(env:Env,actor:Actor){
- if(actor.role!=='owner')fail('Only the owner can remove old unsent drafts.',403);
+ if(!decidesForOwner(actor.role))fail('Only an owner or manager can remove old unsent drafts.',403);
  const before=(await env.DB.prepare('SELECT id,revision,updated FROM request_reply_drafts WHERE '+LEGACY_REPLY_WHERE).bind(LEGACY_REPLY_CUTOFF).all<{id:string;revision:number;updated:number}>()).results;
  let retired=0;
  for(const row of before){

@@ -107,11 +107,13 @@ async function main(){
  assert(!nodes(host.tree).some(n=>n.type==='button'&&text(n).startsWith('Send email')));assert(text(host.tree).includes('An authorized sender can send from this screen'));
  // Serious cases are explicitly flagged, with an owner-only approval control and recorded reason.
  const issueSaves=[];
- host=mount({...props,requests:[reqs[0]],requestReplies:{},onSaveIssue:async input=>{issueSaves.push(input);return {...input,updated:now,updatedBy:'support@example.invalid'};}});await flush(host);openRow(host,'new-old');
+ host=mount({...props,canDecide:true,requests:[reqs[0]],requestReplies:{},onSaveIssue:async input=>{issueSaves.push(input);return {...input,updated:now,updatedBy:'support@example.invalid'};}});await flush(host);openRow(host,'new-old');
  assert.equal(button(host.tree,'Mark for owner review').props.disabled,true);
  type(host,'ownerReviewReason','A payment dispute needs a decision.');button(host.tree,'Mark for owner review').props.onClick();await flush(host);
  assert.equal(issueSaves.at(-1).issue,'owner_review');assert(text(host.tree).includes('A payment dispute needs a decision.'));assert(button(host.tree,'Approve and send'));assert(!controls(host.tree,'Send').length);
  host.props.canSend=false;host.render();assert(!controls(host.tree,'Approve and send').length);assert(text(host.tree).includes('This case requires their approval.'));
+ // Owner request, Dec 3 2026: a sender who is not owner or manager (support) saves a draft on an owner-review case.
+ host.props.canSend=true;host.props.canDecide=false;host.render();assert(!controls(host.tree,'Approve and send').length,'support cannot approve an owner-review send');assert(text(host.tree).includes('Save a draft for the owner or manager.'));
  // Failed preparation is plain English and keeps the request in To reply.
  host=mount({...props,requestReplies:{'new-young':reply('new-young',{status:'needs_review',reason:'bridge_preparation_failed'})}});await flush(host);openRow(host,'new-young');
  assert(text(host.tree).includes('The AI could not finish this draft. Nothing was sent.'));assert(!text(host.tree).includes('bridge_preparation_failed'));
