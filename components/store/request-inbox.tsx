@@ -8,6 +8,7 @@ import { matchedCoaReplyProblem, preparedCoaReply, appendNextPurchaseOffer } fro
 import type { CoaAutomationReport } from './coa-automation';
 import { CustomerOrders } from './customer-orders';
 import styles from './request-inbox.module.css';
+import { referralOwner, referralEmail, referralOf } from '@/lib/owner-referral';
 import { issueTypes, resolutionTypes, issueLabel, resolutionLabel, looksLikePitchText, type RequestIssue } from '@/lib/request-issues';
 
 export type CustomerRequest = {
@@ -55,6 +56,8 @@ type Props = {
   onLoadTemplates?: (requestId: string) => Promise<{ id: string; label: string; why: string; body: string }[]>;
   focusId?: string | null;
   onForward?: (input: { id: string; to: string; note: string }) => Promise<RequestForward>;
+  /** Email the customer an introduction to the owner, with the owner and the sender copied. */
+  onRefer?: (input: { id: string; note: string }) => Promise<{ data: Record<string, unknown>; status: string }>;
   onLoadOptions?: () => Promise<DeskOptions>;
   onRetireDrafts?: () => Promise<{ retired: number; changedSinceReview: number; remainingApproved: number; pendingOutcomes: number }>;
   onSaveRule?: (input: { rule?: string; removeId?: string; issue?: string | null }) => Promise<DeskOptions>;
@@ -173,7 +176,7 @@ function speechRecognition(): (new () => Speech) | null {
   return w.SpeechRecognition || w.webkitSpeechRecognition || null;
 }
 
-export function RequestInbox({ requests: initialRequests, activeTab = true, automation, requestReplies = noReplies, busy, dirty, refreshing, canSend = false, onStatus, onPrepareReply, onCheckAttachments, onRefreshReplies, onLoadOptions, onSaveRule, onRetireDrafts, onForward, onSaveIssue, onSetLot, onLoadCases, onLoadTemplates, focusId, onMarkReplied, onLoadQueue, onSaveWork }: Props) {
+export function RequestInbox({ requests: initialRequests, activeTab = true, automation, requestReplies = noReplies, busy, dirty, refreshing, canSend = false, onStatus, onPrepareReply, onCheckAttachments, onRefreshReplies, onLoadOptions, onSaveRule, onRetireDrafts, onForward, onRefer, onSaveIssue, onSetLot, onLoadCases, onLoadTemplates, focusId, onMarkReplied, onLoadQueue, onSaveWork }: Props) {
   const [snapshot, setSnapshot] = useState<{ base: readonly CustomerRequest[]; requests: readonly CustomerRequest[]; focus: string | null } | null>(null);
   const requests = snapshot?.base === initialRequests ? snapshot.requests : initialRequests;
   const [checkedAt, setCheckedAt] = useState<number | null>(null);
@@ -189,7 +192,7 @@ export function RequestInbox({ requests: initialRequests, activeTab = true, auto
   const [issueDrafts, setIssueDrafts] = useState<Record<string, { note: string }>>({});
   const [cases, setCases] = useState<CaseEntry[] | null>(null);
   const [ruleIssue, setRuleIssue] = useState<string>('');
-  const [panel, setPanel] = useState<{ id: string; kind: 'forward' | 'delete'; to: string; note: string; busy: boolean; error: string } | null>(null);
+  const [panel, setPanel] = useState<{ id: string; kind: 'forward' | 'delete' | 'refer'; to: string; note: string; busy: boolean; error: string } | null>(null);
   const [pending, setPending] = useState<Record<string, boolean | 'ai'>>({});
   const [attachmentRead, setAttachmentRead] = useState<AttachmentRead | null>(null);
   const [attachmentRetry, setAttachmentRetry] = useState(0);
@@ -489,6 +492,16 @@ export function RequestInbox({ requests: initialRequests, activeTab = true, auto
       setPanel(null);
     } catch (error) { if (mounted.current) setPanel(current => current && { ...current, busy: false, error: error instanceof Error ? error.message : 'Email status unconfirmed. Check the mail provider before retrying.' }); }
   }
+  async function refer(id: string) {
+    if (!panel || panel.kind !== 'refer' || panel.busy || !onRefer) return;
+    setPanel({ ...panel, busy: true, error: '' });
+    try {
+      const saved = await onRefer({ id, note: panel.note.trim() });
+      if (!mounted.current) return;
+      setSnapshot(previous => ({ base: initialRequests, requests: (previous?.base === initialRequests ? previous.requests : initialRequests).map(r => r.id === id ? { ...r, data: saved.data, status: saved.status } : r), focus: previous?.focus || null }));
+      setPanel(null);
+    } catch (error) { if (mounted.current) setPanel(current => current && { ...current, busy: false, error: error instanceof Error ? error.message : 'Email status unconfirmed. Check the mail provider before trying again.' }); }
+  }
   async function saveIssue(id: string, patch: Partial<{ issue: string; resolutions: string[]; note: string }>) {
     if (!onSaveIssue) return;
     const current = issues[id];
@@ -640,7 +653,7 @@ export function RequestInbox({ requests: initialRequests, activeTab = true, auto
         forwards: forwards[active.request.id] || [], activity: activity[active.request.id] || [], team: options?.team || [], canForward: Boolean(onForward),
         panel: panel?.id === active.request.id ? panel : null,
         onPanel: next => setPanel(next ? { id: active.request.id, to: '', note: '', busy: false, error: '', ...(panel?.id === active.request.id ? panel : {}), ...next } as any : null),
-        onForward: () => void forward(active.request.id) })
+        onForward: () => void forward(active.request.id), canRefer: Boolean(onRefer), onRefer: () => void refer(active.request.id) })
         : <div className={styles.placeholder}><p>Pick a request on the left to see its history and create a reply.</p></div>}
     </div>
   </section>;
@@ -660,8 +673,8 @@ type ConversationProps = {
   customerEvidence?: CustomerContext | null;
   external: ExternalReply[]; canMarkReplied: boolean; markNote: string | null; onMarkNote: (note: string | null) => void; onMarkReplied: () => void;
   issue: RequestIssue | null; canTag: boolean; onIssue: (patch: Partial<{ issue: string; resolutions: string[]; note: string }>) => void; issueNote: string; onIssueNote: (note: string) => void;
-  panel: { kind: 'forward' | 'delete'; to: string; note: string; busy: boolean; error: string } | null;
-  onPanel: (next: Partial<{ kind: 'forward' | 'delete'; to: string; note: string; busy: boolean; error: string }> | null) => void; onForward: () => void;
+  panel: { kind: 'forward' | 'delete' | 'refer'; to: string; note: string; busy: boolean; error: string } | null;
+  onPanel: (next: Partial<{ kind: 'forward' | 'delete' | 'refer'; to: string; note: string; busy: boolean; error: string }> | null) => void; onForward: () => void; canRefer: boolean; onRefer: () => void;
 };
 const lotKey = (value: string) => value.toUpperCase().replace(/[^A-Z0-9]/g, '');
 /**
@@ -714,7 +727,7 @@ export function replyPurchaseNotice(request: CustomerRequest, evidence?: Custome
   return 'Order: None found in the store.';
 }
 
-function conversation({ workEditor, lotEditor, row, draft, automation, options, attachmentRead, onRetryAttachments, attachmentCheckingAvailable, autoDrafting, canSend, disabled, listening, preparing, bodyField, now, onClose, onEdit, onDraft, onInsert, onSubmit, onDictate, onStatus, forwards, team, canForward, panel, onPanel, onForward, activity, siblings, customerEvidence, external, canMarkReplied, markNote, onMarkNote, onMarkReplied, issue, canTag, onIssue, issueNote, onIssueNote }: ConversationProps) {
+function conversation({ workEditor, lotEditor, row, draft, automation, options, attachmentRead, onRetryAttachments, attachmentCheckingAvailable, autoDrafting, canSend, disabled, listening, preparing, bodyField, now, onClose, onEdit, onDraft, onInsert, onSubmit, onDictate, onStatus, forwards, team, canForward, panel, onPanel, onForward, canRefer, onRefer, activity, siblings, customerEvidence, external, canMarkReplied, markNote, onMarkNote, onMarkReplied, issue, canTag, onIssue, issueNote, onIssueNote }: ConversationProps) {
   const { request, reply } = row;
   const email = text(request.data.email), canReply = usableEmail(request.data.email);
   const name = text(request.data.name) || email || 'Customer';
@@ -824,6 +837,7 @@ function conversation({ workEditor, lotEditor, row, draft, automation, options, 
           : request.status === 'spam' || request.status === 'resolved'
           ? <button type="button" className={styles.action} disabled={disabled} onClick={() => onStatus('new')}>Move to To reply</button>
           : <button type="button" className={styles.action} disabled={disabled} onClick={() => onStatus('resolved')}>Archive</button>}
+        {canRefer && canReply && !['deleted', 'spam'].includes(request.status) && referralOf(request.data)?.status !== 'accepted' && <button type="button" className={styles.action} disabled={disabled} onClick={() => onPanel(panel?.kind === 'refer' ? null : { kind: 'refer', note: '', error: '' })}>Refer to {referralOwner.name}</button>}
         {request.status !== 'deleted' && <details className={styles.actionMenu}>
           <summary>More actions</summary>
           <div className={styles.menuItems}>
@@ -858,6 +872,14 @@ function conversation({ workEditor, lotEditor, row, draft, automation, options, 
       <button type="button" className={styles.danger} disabled={disabled} onClick={() => onStatus('deleted')}>Delete</button>
       <button type="button" className={styles.link} onClick={() => onPanel(null)}>Cancel</button>
     </div>}
+    {panel?.kind === 'refer' && (() => { const preview = referralEmail({ customerName: text(request.data.name), staffName: '', note: panel.note }); return <div className={styles.forward} role="group" aria-label={'Refer to ' + referralOwner.name}>
+      <p className={styles.note}><strong>To:</strong> {email} · <strong>Copied:</strong> {referralOwner.name} and you · <strong>Subject:</strong> {preview.subject}</p>
+      <pre className={styles.referPreview}>{preview.text.replace(/\nBIOMOD$/, '\n(your name)\nBIOMOD')}</pre>
+      <label><span>Add a line (optional)</span><textarea name="referNote" rows={2} maxLength={600} value={panel.note} disabled={panel.busy} onChange={event => onPanel({ note: event.target.value, error: '' })} placeholder="e.g. He is glad to set up a call about private label this week."/></label>
+      {panel.error && <p className={styles.error} role="alert">{panel.error}</p>}
+      <div className={styles.sendRow}><button type="button" className={styles.send} disabled={panel.busy} onClick={onRefer}>{panel.busy ? 'Sending…' : 'Send introduction'}</button><button type="button" className={styles.link} onClick={() => onPanel(null)}>Cancel</button><span className={styles.note}>The customer gets this email now. {referralOwner.name} and you are copied, and replies reach you both.</span></div>
+    </div>; })()}
+    {(() => { const r = referralOf(request.data); return r?.status === 'accepted' ? <p className={styles.note} role="status"><strong>Introduced to {referralOwner.name}</strong> on {when(r.at)} by {r.by}. Copied: {r.cc.join(', ')}.</p> : null; })()}
     {panel?.kind === 'forward' && <div className={styles.forward}>
       <label><span>Forward to</span><select value={panel.to} disabled={panel.busy} onChange={event => onPanel({ to: event.target.value, error: '' })}>
         <option value="">{team.length ? 'Choose a team member' : 'No team members yet (add them under Team)'}</option>
@@ -969,6 +991,7 @@ function conversation({ workEditor, lotEditor, row, draft, automation, options, 
     {(() => {
       // The full record of this request: received, replies (and PDFs) sent, forwards, archive/spam/delete/restore.
       const local = forwards.filter(f => !activity.some(a => a.at === f.created)).map(f => ({ at: f.created, text: `${f.status === 'failed' ? 'Forward failed to' : f.status === 'accepted' ? 'Forwarded to' : 'Forward status unconfirmed to'} ${f.to} by ${f.by}` }));
+      const referred = referralOf(request.data); if (referred && referred.status !== 'failed') local.push({ at: referred.at, text: `${referred.status === 'accepted' ? 'Introduced to ' + referralOwner.name + ' by email' : 'Introduction email status unconfirmed'} (sent by ${referred.by}; copied ${referred.cc.join(', ')})` });
       const items = [{ at: request.created, text: fromOrder ? 'Conversation started from the order' + (request.data.startedBy ? ' by ' + text(request.data.startedBy) : '') : 'Received from the website' }, ...activity, ...local].sort((a, b) => a.at - b.at);
       return <details className={styles.activity} open={row.stage === 'done' || row.stage === 'waiting' || row.stage === 'deleted'}><summary>Activity ({items.length})</summary><ol>{items.map((item, index) => <li key={index}><span className={styles.meta}>{when(item.at)}</span> {item.text}</li>)}</ol></details>;
     })()}

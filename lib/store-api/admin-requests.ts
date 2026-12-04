@@ -2,6 +2,7 @@ import { publicCatalog } from '@/lib/public-catalog';
 import { batchRecordsFor, batchStatus, batchPath } from '@/lib/testing';
 import { externalRepliesFor, markReplied } from '@/lib/request-external';
 import { startOrderConversation, saveRequestIssue, setRequestVialLot, issuesFor, caseLog, setOrderHold, startWinBack, winBackPreview } from '@/lib/request-cases';
+import { referToOwner } from '@/lib/request-referral';
 import { forwardRequest, forwardsFor, teamMembers, activityFor } from '@/lib/request-forward';
 import { retireStaleReplyDrafts, replyCustomerContext, summarizeRequestReplies, prepareRequestReply, previewReplyAttachments, replyDeskOptions, saveReplyRule } from '@/lib/request-replies';
 import { z } from 'zod';
@@ -115,6 +116,11 @@ export async function adminRequests(context: AdminPostContext) {
         catch (error) { const status = (error as Error & { status?: number }).status; return j({ error: status ? (error as Error).message : 'Could not change the lot.' }, status || 500); }
     }
     if (action === 'admin-case-log') return j({ cases: await caseLog(runtime()) });
+    if (action === 'admin-request-refer') {
+        const input = z.object({ id: z.string().uuid(), note: z.string().max(600).optional() }).parse(b);
+        try { const out = await referToOwner(runtime(), { requestId: input.id, note: input.note }, actor); return j({ ...out, message: 'Introduction sent to ' + out.referral.to + '. Copied: ' + out.referral.cc.join(', ') + '.' }); }
+        catch (error) { const status = (error as Error & { status?: number }).status; return j({ error: status ? (error as Error).message : 'Email status unconfirmed. Check the mail provider before trying again.' }, status || 500); }
+    }
     if (action === 'admin-request-forward') {
         const input = z.object({ id: z.string().uuid(), to: z.string().email().max(254), note: z.string().max(2000).optional() }).parse(b);
         try { const forward = await forwardRequest(runtime(), { requestId: input.id, to: input.to, note: input.note }, actor); return j({ forward, message: 'Forwarded to ' + forward.to + '.' }); }

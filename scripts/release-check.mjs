@@ -25,7 +25,7 @@ const tests = [
   "cart-save-recovery-v1.cjs", "checkout-owner-recovery-v1.cjs",
   "store-load-recovery-v1.cjs", "store-first-read-quiet-v1.cjs", "account-load-recovery-v1.cjs",
   "presale-campaigns-v1.cjs", "settings-version-v1.cjs", "admin-read-recovery-v1.cjs", "admin-password-setup-v1.cjs", "admin-landing-v1.cjs", "staff-access-v1.cjs", "catalog-role-v1.cjs",
-  "admin-request-status-v1.cjs", "request-alerts-v1.cjs", "request-snapshot-v1.cjs", "request-desk-v1.cjs", "request-forward-v1.cjs", "request-cases-v1.cjs", "request-vial-lot-v1.cjs", "reply-overdue-v1.cjs",
+  "admin-request-status-v1.cjs", "request-alerts-v1.cjs", "request-snapshot-v1.cjs", "request-desk-v1.cjs", "request-forward-v1.cjs", "request-referral-v1.cjs", "request-cases-v1.cjs", "request-vial-lot-v1.cjs", "reply-overdue-v1.cjs",
   "auth-return-v1.cjs", "payment-return-v1.cjs",
   "payments-authorizenet-v1.mjs", "payment-lookup-completeness-v1.cjs", "payment-check-v1.cjs", "payment-verify-v1.cjs",
   "product-discovery-v1.cjs", "store-locations-schema-v1.cjs", "guest-checkout-v1.cjs", "text-offer-v1.cjs", "email-offer-v1.cjs", "checkout-contact-v1.cjs", "storefront-search-v2.cjs", "catalog-cas-v1.cjs",

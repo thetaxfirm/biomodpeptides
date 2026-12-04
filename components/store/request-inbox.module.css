@@ -289,3 +289,5 @@
 .workFields label { display: flex; flex-direction: column; gap: 6px; }
 .workResolution { grid-column: 1 / -1; }
 @media (max-width: 600px) { .workFields { grid-template-columns: 1fr; } .queueControls { gap: 12px; } }
+
+.referPreview { margin: 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--ink); font: inherit; font-size: 14px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
