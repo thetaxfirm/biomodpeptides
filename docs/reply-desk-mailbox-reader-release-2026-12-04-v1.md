@@ -206,6 +206,38 @@ All times UTC, Dec 4 2026.
 Not observed: the desk screen (no administrator session), and any real mailbox read by the store.
 The reader's first real run happens at switch-on.
 
+## Later the same evening
+
+All times UTC, Dec 4 2026. No code changed after `828d3b6`.
+
+- **Record commit.** `d794786` added the section above at 22:55:50. GitHub `release-check` success
+  at 22:58:48, Workers Builds success at 23:00:24, home page 200 at 23:00:26.
+- **Still switched off.** At 23:01:09 `mailbox_read_v1` was not set and both reader tables were
+  empty. At 23:05:18 the Worker held twelve secrets and none of the three mailbox secrets.
+- **Rehearsal tool prepared, not run on real mail.** It is kept on the owner's computer, outside
+  this repository. It loads `lib/mailbox-reader.ts` unchanged, applies every migration to an
+  in-memory database, and lets the reader reach the network only through a guard that passes the
+  token exchange and the GET list and single-message calls and refuses everything else. At 23:05 it
+  passed against a local stand-in mailbox of fifteen synthetic emails: two runs, eleven filed (one
+  of them under Spam), and one sent email, one draft, one list email and one automatic answer left
+  alone. It has not touched the real mailbox. That waits for the owner's approval.
+- **Mailbox recheck, 23:06.** The owner's computer's copy of the contact mailbox had synced at
+  23:05:21. Three emails from outside senders arrived in the previous eight hours: one is on the
+  desk as a request, one is on the desk joined to its conversation, and one is a supplier pitch left
+  in the mailbox. No customer email was waiting unseen.
+- **One old unsent draft retired by a direct database change, 23:10:45.** A reply the AI drafted on
+  Nov 2 for a vendor's marketing pitch (request `ae0752ff`, draft `7550126c`) was still `ready`:
+  staged for a computer's send box, never approved, never sent. The owner's rule since Dec 1 is that
+  no AI-written reply waits in a send queue, and the one-time cleanup in `retireStaleReplyDrafts`
+  only reaches drafts older than its fixed Oct 28 cutoff. The row was set, by its exact id and only
+  if it was still revision 7, `ready`, unapproved and unlocked, to exactly what that cleanup writes:
+  revision 8, `cancelled`, reason `retired_reply_policy_v2`, no ready id. The store now refuses a
+  send of it from any computer and reports it to computers as retired, and the desk shows "Old draft
+  removed" on that conversation. Read back at 23:10: no draft is `ready` (53 sent, 10 waiting for
+  staff, 9 cancelled). This was a direct database write. Change history records it at 23:10:47 as
+  "Unattributed database change", and no actor is claimed for it here. The request itself was not
+  changed and stays in progress for staff.
+
 ## Outstanding gaps
 
 - **Not switched on.** It needs the owner's approval to give the store a key to the contact mailbox.
