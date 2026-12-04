@@ -40,7 +40,7 @@ require.extensions['.ts']=(m,f)=>m._compile(ts.transpileModule(fs.readFileSync(f
   assert.equal(method,'GET','The mailbox is only ever read');assert.equal(init.body,undefined);assert.equal(init.headers.Authorization,'Bearer fixture-access');assert.equal(init.redirect,'manual');
   if(kind==='list'){
    assert.equal(u.searchParams.get('includeSpamTrash'),'true','Spam and Trash are read too');assert.equal(u.searchParams.get('maxResults'),'500');
-   const q=/^after:(\d+) -in:chats -in:drafts$/.exec(u.searchParams.get('q'));assert(q,'The list asks for mail after a moment in time');
+   const q=/^after:(\d+)$/.exec(u.searchParams.get('q'));assert(q,'The list asks for mail after a moment in time, and nothing fancier');
    if(listMode==='down')return json({error:{code:503,status:'UNAVAILABLE'}},503);
    if(listMode==='refused')return json({error:{code:401,status:'UNAUTHENTICATED'}},401);
    const all=[...box.values()].filter(m=>Number(m.internalDate)>=Number(q[1])*1000).sort((a,b)=>Number(b.internalDate)-Number(a.internalDate));

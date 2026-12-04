@@ -290,7 +290,9 @@ async function listMessages(token: string, send: typeof fetch, after: number): P
   const ids: string[] = [], had = new Set<string>();
   let page = '';
   for (let turn = 0; turn < PAGES; turn++) {
-    const query = new URLSearchParams({ q: 'after:' + after + ' -in:chats -in:drafts', maxResults: String(PAGE), includeSpamTrash: 'true' });
+    // The plainest filter there is, and the one the owner's own mail tools already use on this mailbox. Drafts and
+    // chat records it lists are recognised by their label and left alone.
+    const query = new URLSearchParams({ q: 'after:' + after, maxResults: String(PAGE), includeSpamTrash: 'true' });
     if (page) query.set('pageToken', page);
     const got = await read(GMAIL + '?' + query.toString(), token, send);
     if (got.status !== 200 || !got.body || typeof got.body !== 'object') return { ids, error: refused(got) ? 'mailbox_refused' : 'mailbox_unreachable' };
