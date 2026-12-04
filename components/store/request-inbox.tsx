@@ -32,7 +32,7 @@ export type DeskCoa = { sha256: string; productName: string; strength: string; f
 export type RequestForward = { id: string; to: string; by: string; note: string; status: 'sending' | 'unknown' | 'accepted' | 'failed'; created: number };
 export type TeamMember = { email: string; name: string; role: string };
 export type CaseEntry = { requestId: string; issue: string; resolutions: string[]; note: string; updated: number; updatedBy: string; name: string; subject: string };
-export type DeskOptions = { team?: TeamMember[]; links?: { label: string; url: string }[]; coas: DeskCoa[]; codes: { code: string; percentOff: number }[]; rules: { id: string; rule: string; issue?: string | null }[]; learning: { recent: number; unchanged: number }; legacyDrafts?: number; bridgeSeen: number | null };
+export type DeskOptions = { team?: TeamMember[]; links?: { label: string; url: string }[]; coas: DeskCoa[]; codes: { code: string; percentOff: number }[]; rules: { id: string; rule: string; issue?: string | null }[]; learning: { recent: number; unchanged: number }; legacyDrafts?: number; bridgeSeen: number | null; storeSends?: boolean; careName?: string };
 type Props = {
   requests: readonly CustomerRequest[];
   activeTab?: boolean;
@@ -62,13 +62,15 @@ type Props = {
   onRefer?: (input: { id: string; note: string }) => Promise<{ data: Record<string, unknown>; status: string }>;
   onLoadOptions?: () => Promise<DeskOptions>;
   onRetireDrafts?: () => Promise<{ retired: number; changedSinceReview: number; remainingApproved: number; pendingOutcomes: number }>;
-  onSaveRule?: (input: { rule?: string; removeId?: string; issue?: string | null }) => Promise<DeskOptions>;
+  onSaveRule?: (input: { rule?: string; removeId?: string; issue?: string | null; careName?: string }) => Promise<DeskOptions>;
 };
 // coa: undefined = keep what the saved reply uses; null = auto-match the request; '' = none; sha = chosen report.
 type Draft = { purpose: 'checkout_recovery' | 'reply'; body: string; instruction: string; revision: number | null; edited: boolean; error: string; message: string; coa?: string | null; undo?: string; remember: boolean; sourceStatus?: ReplySummary['status'] };
 type Stage = 'todo' | 'sending' | 'waiting' | 'followup' | 'done' | 'spam' | 'deleted' | 'pitch';
 const noReplies: Record<string, ReplySummary> = {};
 const sender = 'contact@trybiomod.com';
+// The name on replies. While the store sends replies itself, it is the name saved for the desk.
+const careNameOf = (options?: DeskOptions | null) => (options?.storeSends && options.careName) || 'Kim C.';
 const DAY = 86400000;
 const text = (value: unknown) => typeof value === 'string' ? value.trim() : '';
 /** Only this server-created form origin has no customer-written message. Keep legacy notes intact. */
@@ -168,6 +170,9 @@ function friendlyReason(reason?: string) {
   if (!reason) return '';
   if (reason === 'request_closed') return 'This draft was set aside because the request was closed (for example, a reply to this customer already answered it). Nothing was sent.';
   if (reason === 'send_blocked') return 'Jarvis stopped that send before anything went out (the request, recipient or report changed). Check the reply and press Send again.';
+  if (reason === 'store_send_refused') return 'The mail service refused this email, so it was not sent. Check the address, then press Send again.';
+  if (reason === 'store_send_unknown') return 'The store could not confirm this email went out. Check before sending it again, so the customer does not get it twice.';
+  if (reason === 'store_mail_unavailable') return 'The store mail service is not available, so nothing was sent. Tell the owner.';
   if (reason === 'bridge_preparation_failed' || /^[a-z0-9]+(?:_[a-z0-9]+)+$/.test(reason)) return 'The AI could not finish this draft. Nothing was sent. Ask again or write the reply yourself.';
   return reason;
 }
@@ -214,6 +219,7 @@ export function RequestInbox({ requests: initialRequests, activeTab = true, auto
   const [listening, setListening] = useState<string | null>(null);
   const [rulesOpen, setRulesOpen] = useState(false);
   const [newRule, setNewRule] = useState('');
+  const [nameEdit, setNameEdit] = useState<{ value: string; busy: boolean; error: string } | null>(null);
   const [now, setNow] = useState(() => Date.now());
   const workDrafts = useRef(new Map<string, RequestWork>());
   const pendingIds = useRef(new Set<string>());
@@ -442,7 +448,7 @@ export function RequestInbox({ requests: initialRequests, activeTab = true, auto
     if (send && !canSend) return;
     pendingIds.current.add(id); if (mode === 'ai') aiPendingIds.current.add(id); setPending(previous => ({ ...previous, [id]: mode === 'ai' ? 'ai' : true }));
     setDraft(id, { error: '', message: '' });
-    const instruction = draft.instruction.trim() || (mode === 'ai' ? 'Write a short, useful email from Kim C. based on the current purchases, latest customer request and previous correspondence. Do not repeat an answered question, old discount or payment request. Mention an attachment only if its original PDF and lot are verified.' : '');
+    const instruction = draft.instruction.trim() || (mode === 'ai' ? 'Write a short, useful email from ' + careNameOf(options) + ' based on the current purchases, latest customer request and previous correspondence. Do not repeat an answered question, old discount or payment request. Mention an attachment only if its original PDF and lot are verified.' : '');
     try {
       if (mode === 'ai' && draft.remember && instruction && onSaveRule) {
         try { const next = await onSaveRule({ rule: instruction }); if (mounted.current) setOptions(next); } catch { /* the draft request still goes ahead */ }
@@ -528,6 +534,15 @@ export function RequestInbox({ requests: initialRequests, activeTab = true, auto
     if (!onSaveRule) return;
     try { const next = await onSaveRule(input); if (mounted.current) { setOptions(next); setNewRule(''); } } catch { /* the rules list stays as loaded */ }
   }
+  // Owner request (Dec 4 2026): the person answering customers puts their own name on replies.
+  async function saveCareName() {
+    if (!onSaveRule || !nameEdit || nameEdit.busy) return;
+    const careName = nameEdit.value.replace(/\s+/g, ' ').trim();
+    if (!careName) { setNameEdit({ ...nameEdit, error: 'Type the name customers should see.' }); return; }
+    setNameEdit({ value: careName, busy: true, error: '' });
+    try { const next = await onSaveRule({ careName }); if (mounted.current) { setOptions(next); setNameEdit(null); } }
+    catch (error) { if (mounted.current) setNameEdit({ value: careName, busy: false, error: error instanceof Error ? error.message : 'That name was not saved.' }); }
+  }
 
   const autoDrafted = useRef(new Set<string>());
   useEffect(() => {
@@ -588,7 +603,10 @@ export function RequestInbox({ requests: initialRequests, activeTab = true, auto
         <button type="submit" className={styles.action} disabled={!newRule.trim()}>Add rule</button>
       </form>
     </div>}
-    {bridgeQuiet && (bridgeStopped
+    {bridgeQuiet && (options?.storeSends
+      // The store sends replies itself, so only incoming customer email still waits on a connected computer.
+      ? bridgeStopped && <p className={styles.alarm} role="alert">{'New customer emails have not come in since ' + when(options.bridgeSeen!) + '. Replies you send still go out. Tell the owner.'}</p>
+      : bridgeStopped
       ? <p className={styles.alarm} role="alert">Jarvis stopped checking in at {when(options!.bridgeSeen!)}. Until it is back, AI drafts, your sends and customers' email replies are on hold. Check that your Mac is awake and Jarvis is running.</p>
       : <p className={styles.warning} role="status">Jarvis last checked in at {when(options!.bridgeSeen!)}. AI drafts and sends wait until your Mac is awake and Jarvis is running.</p>)}
     {onRefreshReplies && <p className={styles.note} role="status">{refreshError || (checkedAt ? 'Updated ' + new Date(checkedAt).toLocaleString() : 'Checking for new requests…')}</p>}
@@ -627,7 +645,15 @@ export function RequestInbox({ requests: initialRequests, activeTab = true, auto
         })}
       </div>
       {/* A plain render function (no hooks), so the open conversation is part of this tree. */}
-      {active ? conversation({ row: active, draft: drafts[active.request.id], automation, options, attachmentRead: attachmentRead?.key === attachmentKey ? attachmentRead : null, onRetryAttachments: () => setAttachmentRetry(v => v + 1), attachmentCheckingAvailable: Boolean(onCheckAttachments), autoDrafting: Boolean(onRefreshReplies), canSend, canDecide, disabled, listening: listening === active.request.id, preparing: Boolean(pending[active.request.id]) && pending[active.request.id] !== 'ai', bodyField, now,
+      {active ? conversation({ row: active, draft: drafts[active.request.id], automation, options,
+        careLink: options?.storeSends && canDecide && onSaveRule && !nameEdit ? <button type="button" className={styles.link} disabled={disabled} onClick={() => setNameEdit({ value: options.careName || '', busy: false, error: '' })}>Change name</button> : undefined,
+        careForm: options?.storeSends && canDecide && onSaveRule && nameEdit ? <div className={styles.ruleForm}>
+          <input value={nameEdit.value} maxLength={40} disabled={nameEdit.busy} autoFocus aria-label="Name customers see on replies" placeholder="Name customers see" onChange={event => setNameEdit({ value: event.target.value, busy: false, error: '' })} onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); void saveCareName(); } }}/>
+          <button type="button" className={styles.action} disabled={nameEdit.busy || !nameEdit.value.trim()} onClick={() => void saveCareName()}>{nameEdit.busy ? 'Saving…' : 'Save name'}</button>
+          <button type="button" className={styles.link} disabled={nameEdit.busy} onClick={() => setNameEdit(null)}>Cancel</button>
+        </div> : undefined,
+        careError: nameEdit?.error || '',
+        attachmentRead: attachmentRead?.key === attachmentKey ? attachmentRead : null, onRetryAttachments: () => setAttachmentRetry(v => v + 1), attachmentCheckingAvailable: Boolean(onCheckAttachments), autoDrafting: Boolean(onRefreshReplies), canSend, canDecide, disabled, listening: listening === active.request.id, preparing: Boolean(pending[active.request.id]) && pending[active.request.id] !== 'ai', bodyField, now,
         workEditor: onSaveWork ? <RequestWorkEditor key={active.request.id} id={active.request.id} work={active.request.work} initialDraft={workDrafts.current.get(active.request.id)} onDraft={draft => { if (draft) workDrafts.current.set(active.request.id, draft); else workDrafts.current.delete(active.request.id); }} team={workTeam} suggestedVendor={looksLikePitch(active.request)} disabled={disabled} onSave={async input => { const work = await onSaveWork(input); setSnapshot(previous => ({ base: initialRequests, requests: (previous?.base === initialRequests ? previous.requests : initialRequests).map(r => r.id === input.id ? { ...r, work } : r), focus: previous?.focus || null })); setWorkRevision(v => v + 1); return work; }}/> : undefined,
         lotEditor: onSetLot ? suggestions => <VialLotEditor key={active.request.id + ':' + text(active.request.data.labelLot)} lot={typeof active.request.data.labelLot === 'string' && active.request.data.labelLot ? active.request.data.labelLot : null} suggestions={suggestions} disabled={disabled} onSave={async labelLot => {
           const id = active.request.id, expectedLot = typeof active.request.data.labelLot === 'string' && active.request.data.labelLot ? active.request.data.labelLot : null;
@@ -663,6 +689,7 @@ export function RequestInbox({ requests: initialRequests, activeTab = true, auto
 
 type ConversationProps = {
   workEditor?: ReactNode;
+  careLink?: ReactNode; careForm?: ReactNode; careError?: string;
   lotEditor?: (suggestions: { lot: string; label: string }[]) => ReactNode;
   row: { request: CustomerRequest; reply?: ReplySummary; stage: Stage; label: string; since: number; when: string; late: boolean };
   draft?: Draft; automation?: CoaAutomationReport | null; options: DeskOptions | null; canSend: boolean; canDecide: boolean; disabled: boolean; listening: boolean; preparing: boolean; now: number;
@@ -729,7 +756,7 @@ export function replyPurchaseNotice(request: CustomerRequest, evidence?: Custome
   return 'Order: None found in the store.';
 }
 
-function conversation({ workEditor, lotEditor, row, draft, automation, options, attachmentRead, onRetryAttachments, attachmentCheckingAvailable, autoDrafting, canSend, canDecide, disabled, listening, preparing, bodyField, now, onClose, onEdit, onDraft, onInsert, onSubmit, onDictate, onStatus, forwards, team, canForward, panel, onPanel, onForward, canRefer, onRefer, activity, siblings, customerEvidence, external, canMarkReplied, markNote, onMarkNote, onMarkReplied, issue, canTag, onIssue, issueNote, onIssueNote }: ConversationProps) {
+function conversation({ workEditor, careLink, careForm, careError, lotEditor, row, draft, automation, options, attachmentRead, onRetryAttachments, attachmentCheckingAvailable, autoDrafting, canSend, canDecide, disabled, listening, preparing, bodyField, now, onClose, onEdit, onDraft, onInsert, onSubmit, onDictate, onStatus, forwards, team, canForward, panel, onPanel, onForward, canRefer, onRefer, activity, siblings, customerEvidence, external, canMarkReplied, markNote, onMarkNote, onMarkReplied, issue, canTag, onIssue, issueNote, onIssueNote }: ConversationProps) {
   const { request, reply } = row;
   const email = text(request.data.email), canReply = usableEmail(request.data.email);
   const name = text(request.data.name) || email || 'Customer';
@@ -822,7 +849,7 @@ function conversation({ workEditor, lotEditor, row, draft, automation, options, 
     : sending ? { tone: 'done', text: 'Sending…', hint: '' }
     : { tone: 'todo', text: 'Owner review required.', hint: issue?.note || 'An owner must review this case before sending.' };
   let status = '';
-  if (sending) status = reply?.status === 'sending' ? 'Sending from ' + sender + '…' : 'Queued to send automatically. No second Send is needed in Jarvis. Your Mac must be awake.';
+  if (sending) status = reply?.status === 'sending' ? 'Sending from ' + sender + '…' : options?.storeSends ? 'Queued. The store sends it within five minutes. Nothing else to press.' : 'Queued to send automatically. No second Send is needed in Jarvis. Your Mac must be awake.';
   else if (preparing) status = 'Saving…';
   else if (ownText) status = 'Your own reply · not sent. The AI draft will not replace it.';
   else if (writing) status = reply?.mode === 'ai' ? 'AI is writing. You do not have to wait: type your own reply now.' : 'Saving the draft…';
@@ -909,7 +936,9 @@ function conversation({ workEditor, lotEditor, row, draft, automation, options, 
     {request.kind === 'stock' && <p className={styles.note}>Check stock under Products before promising a date.</p>}
     {previousCoa?.status === 'accepted' && <p className={styles.note}>An earlier automatic COA email to this customer was accepted by the mail provider.</p>}
     {request.status === 'deleted' ? null : !canReply ? <p className={styles.warning}>No usable email address was saved, so there is no way to reply.</p> : !draft ? null : <div className={styles.composer}>
-      <div className={styles.composeHead}><strong>Reply as Kim C.</strong><span>To {reply?.recipient || email}</span></div>
+      <div className={styles.composeHead}><span><strong>{'Reply as ' + careNameOf(options)}</strong>{careLink ? <> {careLink}</> : null}</span><span>To {reply?.recipient || email}</span></div>
+      {careForm}
+      {careError && <p className={styles.error} role="alert">{careError}</p>}
       {lastReplied && <p className={styles.replied} role="status">
         Last reply: {when(lastReplied.at)}{lastReplied.how ? ' ' + lastReplied.how : ''}.
       </p>}
@@ -954,7 +983,7 @@ function conversation({ workEditor, lotEditor, row, draft, automation, options, 
         <button type="button" className={styles.link} disabled={locked || conflict || busy || !draft.body.trim()} onClick={() => onSubmit('staff')}>Save draft</button>
         {draft.purpose === 'checkout_recovery' && <button type="button" className={styles.link} disabled={locked || conflict || busy} onClick={() => onDraft({ purpose: 'reply', body: '', instruction: '', undo: undefined, edited: true, message: 'New message. Write about the customer’s current question.' })}>Start a new message</button>}
       </div>
-      {issue?.issue === 'owner_review' && <p className={styles.note}>{canSend && canDecide ? 'You are reviewing this as the owner or manager. Approve and send records your approval and sends the reply as Kim C.' : 'Save a draft for the owner or manager. This case requires their approval.'}</p>}
+      {issue?.issue === 'owner_review' && <p className={styles.note}>{canSend && canDecide ? 'You are reviewing this as the owner or manager. Approve and send records your approval and sends the reply as ' + careNameOf(options) + '.' : 'Save a draft for the owner or manager. This case requires their approval.'}</p>}
       {canSend && attachmentsBlocked && <p className={styles.note}>Check or remove the PDF before sending.</p>}
       {conflict && <div className={styles.conflict} role="alert"><p>Someone saved a newer version of this reply. Your text is kept.</p><button type="button" className={styles.action} disabled={locked} onClick={() => onDraft({ ...newDraft(reply), coa: ['sent', 'cancelled'].includes(reply?.status || '') ? '' : draft.coa })}>Use the newer version</button><button type="button" className={styles.action} disabled={locked} onClick={() => onDraft({ revision: reply?.revision ?? null, error: '', message: '' })}>Keep mine</button></div>}
       {draft.error && <p className={styles.error} role="alert">{draft.error}</p>}

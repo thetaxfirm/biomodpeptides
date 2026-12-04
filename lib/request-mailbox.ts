@@ -19,6 +19,29 @@ const owners = (env: Env) => (env.STORE_ADMIN_EMAILS || '').split(',').map(value
 const uuidFrom = (hash: string) => `${hash.slice(0, 8)}-${hash.slice(8, 12)}-${hash.slice(12, 16)}-${hash.slice(16, 20)}-${hash.slice(20, 32)}`;
 /** The customer's own words: the quoted earlier email under a reply is left out. */
 const ownWords = (body: string) => ('\n' + body).split(/\n(?:\s*>|\s*On [^\n]{1,300}\bwrote:|\s*From:\s|-{2,}\s*Original Message)/i)[0].replace(/\n{3,}/g, '\n\n').trim();
+/** A subject line without its reply and forward marks, for comparing an answer with the email it answers. */
+export function subjectKey(value: string) {
+  let subject = value.replace(/\s+/g, ' ').trim().toLowerCase();
+  for (let pass = 0; pass < 10; pass++) {
+    const next = subject.replace(/^(?:re|fwd?|aw|sv|antw|tr|rv)\s*(?:\[\d+\])?\s*:\s*/, '');
+    if (next === subject) break;
+    subject = next;
+  }
+  return subject.slice(0, 120);
+}
+const ANSWER_WINDOW = 30 * 86400000;
+type Mail = { account: string; messageId: string; threadId: string; email: string; message: string; receivedAt: number };
+/** Adds one customer email to a conversation the desk already holds, and an answered request reopens.
+ * One email, one row: both import paths look the email up by its provider identifier before storing it. */
+async function addToConversation(env: Env, db: D1Database, requestId: string, mail: Mail, now: number) {
+  const rowId = await coaHash('mailbox-followup:' + mail.account + ':' + mail.messageId);
+  if (await env.DB.prepare("SELECT 1 FROM request_reply_messages WHERE id=? OR (request_id=? AND direction='incoming' AND provider_message_id=?) LIMIT 1").bind(rowId, requestId, mail.messageId).first()) return false;
+  await db.batch([
+    db.prepare("INSERT OR IGNORE INTO request_reply_messages(id,request_id,direction,body,created,provider_message_id,provider_thread_id,sender,recipient,attachment_hash) VALUES(?,?,'incoming',?,?,?,?,?,?,NULL)").bind(rowId, requestId, mail.message, mail.receivedAt, mail.messageId, mail.threadId || null, mail.email, MAILBOX),
+    ...followupStateStatements(db, requestId, [rowId], now),
+  ]);
+  return true;
+}
 
 export async function recordMailboxInquiries(env: Env, messages: unknown) {
   if (!Array.isArray(messages) || messages.length > 20) fail('Send at most 20 messages.');
@@ -43,14 +66,7 @@ export async function recordMailboxInquiries(env: Env, messages: unknown) {
       if (holders.length) {
         const held = holders.find(holder => holder.email === email);
         if (held) {
-          // One email, one row: both import paths look the email up by its provider identifier before storing it.
-          const rowId = await coaHash('mailbox-followup:' + account + ':' + messageId);
-          if (await env.DB.prepare("SELECT 1 FROM request_reply_messages WHERE id=? OR (request_id=? AND direction='incoming' AND provider_message_id=?) LIMIT 1").bind(rowId, held.id, messageId).first()) continue;
-          const results = await db.batch([
-            db.prepare("INSERT OR IGNORE INTO request_reply_messages(id,request_id,direction,body,created,provider_message_id,provider_thread_id,sender,recipient,attachment_hash) VALUES(?,?,'incoming',?,?,?,?,?,?,NULL)").bind(rowId, held.id, message, raw.receivedAt, messageId, threadId, email, MAILBOX),
-            ...followupStateStatements(db, held.id, [rowId], now),
-          ]);
-          joined += results[0]?.meta?.changes || 0;
+          if (await addToConversation(env, db, held.id, { account: MAILBOX, messageId, threadId, email, message, receivedAt: raw.receivedAt }, now)) joined++;
           continue;
         }
         // Staff and owners writing inside a desk conversation are not customers.
@@ -67,6 +83,18 @@ export async function recordMailboxInquiries(env: Env, messages: unknown) {
         data.mailbox = { ...data.mailbox, messageIds: [...ids, messageId].slice(-50) };
         const result = await db.prepare("UPDATE requests SET data=? WHERE id=? AND data=? AND status IN ('new','in_progress')").bind(JSON.stringify(data), open.id, open.data).run();
         joined += result.meta.changes || 0;
+        continue;
+      }
+    }
+    // An answer to a reply the store sent itself. That reply never passed through a mailbox, so the customer's
+    // answer arrives as a conversation no computer has seen. It belongs to the customer's most recent conversation
+    // the store answered under the same subject. No match: it becomes a request of its own below, so nothing is lost.
+    const key = subjectKey(line(raw.subject, 400));
+    if (key) {
+      const answered = (await env.DB.prepare("SELECT m.request_id id,d.subject subject FROM request_reply_messages m JOIN request_reply_drafts d ON d.request_id=m.request_id JOIN requests r ON r.id=m.request_id WHERE m.direction='outgoing' AND m.recipient=? AND m.ready_id LIKE 'store-%' AND m.created>=? AND m.created<=? AND r.status NOT IN ('spam','deleted') ORDER BY m.created DESC LIMIT 20").bind(email, raw.receivedAt - ANSWER_WINDOW, raw.receivedAt).all<{ id: string; subject: string }>()).results || [];
+      const match = answered.find(row => subjectKey(row.subject) === key);
+      if (match) {
+        if (await addToConversation(env, db, match.id, { account: MAILBOX, messageId, threadId, email, message, receivedAt: raw.receivedAt }, now)) joined++;
         continue;
       }
     }

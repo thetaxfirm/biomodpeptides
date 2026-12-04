@@ -92,7 +92,7 @@ export async function activityFor(env: Env, ids: string[]): Promise<Record<strin
         let changes: any[] = []; try { changes = JSON.parse(e.changes || '[]'); } catch { changes = []; }
         const status = changes.find(c => c?.field === 'Status');
         if (!status || status.after == null) continue;
-        const who = e.actor === 'Jarvis reply bridge' ? 'automatically after the reply was sent' : e.actor && e.actor_type !== 'unknown' ? 'by ' + e.actor : '';
+        const who = e.actor === 'Jarvis reply bridge' || e.actor === 'Store reply sender' ? 'automatically after the reply was sent' : e.actor && e.actor_type !== 'unknown' ? 'by ' + e.actor : '';
         add(e.entity_id, e.occurred_at, `${statusWords[status.after] || 'Status changed to ' + status.after}${who ? ' ' + who : ''}`);
       }
     } catch { /* history unavailable */ }

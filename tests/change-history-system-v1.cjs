@@ -27,6 +27,8 @@ const worker=load('worker.ts',{
  './lib/shared-crm':{publishOnSchedule:async(copy,site,list)=>{assert.equal(site,'trybiomod');assert.equal(typeof list,'function');}},
  './lib/contacts':{contactList:async()=>[]},
  './lib/checkout-expiry':{runCheckoutExpiry:async copy=>{assert.notEqual(copy,env);assert.notEqual(copy.DB,DB);jobs.push('expiry');return{status:'completed',checkedAt:0,due:0,released:0,kept:0,failed:0};}},
+ // The store's own reply sender attributes each write itself (as the reply bridge does), so it gets the shared environment.
+ './lib/request-delivery':{runStaffReplyDelivery:async copy=>{assert.equal(copy,env);assert.equal(copy.DB,DB);jobs.push('replies');return{handled:0,failed:0};}},
 }).default;
 class NextResponse extends Response{}
 const runtime={runtime:()=>env,timestamp:()=>Date.now()};
@@ -47,7 +49,8 @@ async function shippingEvent(signature=true,mode='production'){
   const row=rows().find(r=>r.entity_id===id);assert(row);assert.equal(row.actor,name);assert.equal(row.actor_type,'system');assert.equal(row.source,'system');
  }
  assert.equal(rows().length,baseline+3);assert.equal(sql.prepare('SELECT COUNT(*) n FROM change_context').get().n,0);
- await worker.scheduled({cron:'unrecognized'},env);assert.equal(jobs.length,8,'the eight scheduled jobs ran once; an unrecognized cron runs none');
+ await worker.scheduled({cron:'unrecognized'},env);assert.equal(jobs.length,9,'the nine scheduled jobs ran once; an unrecognized cron runs none');
+ assert(jobs.includes('replies'),'the safety net for store-sent staff replies runs on the five-minute cron');
  assert(jobs.includes('parcels'),'the daily parcel alert runs on the five-minute cron under its own audit identity');
  assert(jobs.includes('tracking'),'the carrier tracking sweep runs on the five-minute cron');
  assert(jobs.includes('labels'),'automatic label purchase runs on the five-minute cron under its own audit identity');

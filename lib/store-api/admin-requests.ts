@@ -4,7 +4,10 @@ import { externalRepliesFor, markReplied } from '@/lib/request-external';
 import { startOrderConversation, saveRequestIssue, setRequestVialLot, issuesFor, caseLog, setOrderHold, startWinBack, winBackPreview } from '@/lib/request-cases';
 import { referToOwner } from '@/lib/request-referral';
 import { forwardRequest, forwardsFor, teamMembers, activityFor } from '@/lib/request-forward';
-import { retireStaleReplyDrafts, replyCustomerContext, summarizeRequestReplies, prepareRequestReply, previewReplyAttachments, replyDeskOptions, saveReplyRule } from '@/lib/request-replies';
+import { retireStaleReplyDrafts, replyCustomerContext, summarizeRequestReplies, prepareRequestReply, previewReplyAttachments, replyDeskOptions, saveReplyRule, storeSendsReplies } from '@/lib/request-replies';
+import { deliverStaffReply, settleStaffReply } from '@/lib/request-delivery';
+import { careNameOf, CUSTOMER_CARE_SETTING } from '@/lib/customer-mail';
+import { decidesForOwner } from '@/lib/staff';
 import { z } from 'zod';
 import { all, one, parse, runtime } from '@/lib/runtime';
 import type { AdminPostContext } from '@/lib/store-api/context';
@@ -33,8 +36,17 @@ export async function adminRequests(context: AdminPostContext) {
     if (action === 'admin-request-reply') {
         const input = z.object({ id: z.string().uuid(), mode: z.enum(['ai', 'staff']), body: z.string().max(12000).optional(), instruction: z.string().max(2000).optional(), expectedRevision: z.number().int().positive().nullable(), coaSha256: z.string().max(330).nullable().optional(), send: z.boolean().optional(), purpose: z.enum(['checkout_recovery', 'reply']).optional() }).parse(b);
         try {
-            const reply = await prepareRequestReply(runtime(), { ...input, requestId: input.id }, actor);
-            return j({ reply, message: input.send ? 'Sending from contact@trybiomod.com through Jarvis.' : input.mode === 'ai' ? 'AI is writing the draft.' : 'Draft saved. Nothing was sent.' });
+            const env = runtime();
+            let reply = await prepareRequestReply(env, { ...input, requestId: input.id }, actor);
+            let message = input.send ? 'Sending from contact@trybiomod.com through Jarvis.' : input.mode === 'ai' ? 'AI is writing the draft.' : 'Draft saved. Nothing was sent.';
+            if (input.mode === 'staff' && await storeSendsReplies(env)) {
+                // The store prepares and sends a staff reply itself, so no computer has to be on. If this pass is
+                // interrupted the reply stays saved and the five-minute run finishes it.
+                const delivery = await deliverStaffReply(env, reply.id).catch(() => null);
+                reply = (await summarizeRequestReplies(env, [input.id]))[input.id] || reply;
+                message = delivery?.message || (input.send ? 'Queued. The store sends it within five minutes.' : 'Draft saved. Nothing was sent.');
+            }
+            return j({ reply, message });
         } catch (error) {
             const status = (error as Error & { status?: number }).status;
             return j({ error: status ? (error as Error).message : 'The reply could not be prepared. Refresh and try again.' }, status || 500);
@@ -97,7 +109,12 @@ export async function adminRequests(context: AdminPostContext) {
     }
     if (action === 'admin-win-back') {
         const input = z.object({ orderId: z.string().min(6).max(80), template: z.string().max(40) }).parse(b);
-        try { return j({ ...(await startWinBack(runtime(), input.orderId, input.template, actor)), message: 'Draft ready in Requests. Nothing was sent.' }); }
+        try {
+            const started = await startWinBack(runtime(), input.orderId, input.template, actor);
+            // While the store prepares staff replies itself, the draft is made ready here. It is never sent from this action.
+            await settleStaffReply(runtime(), started.requestId).catch(() => null);
+            return j({ ...started, message: 'Draft ready in Requests. Nothing was sent.' });
+        }
         catch (error) { const status = (error as Error & { status?: number }).status; return j({ error: status ? (error as Error).message : 'Could not prepare the email.' }, status || 500); }
     }
     if (action === 'admin-win-back-preview') {
@@ -131,8 +148,19 @@ export async function adminRequests(context: AdminPostContext) {
         catch (error) { const status = (error as Error & { status?: number }).status; return j({ error: status ? (error as Error).message : 'Old drafts could not be removed. Refresh and try again.' }, status || 500); }
     }
     if (action === 'admin-reply-rule') {
-        const input = z.object({ rule: z.string().max(500).optional(), removeId: z.string().uuid().optional(), issue: z.string().max(40).nullable().optional() }).parse(b);
-        try { await saveReplyRule(runtime(), input, actor); return j({ ...(await replyDeskOptions(runtime())), links: await publicCoaLinks(), team: await teamMembers(runtime()), message: input.removeId ? 'Rule removed.' : 'Rule saved. The next drafts will follow it.' }); }
+        const input = z.object({ rule: z.string().max(500).optional(), removeId: z.string().uuid().optional(), issue: z.string().max(40).nullable().optional(), careName: z.string().max(80).optional() }).parse(b);
+        try {
+            if (input.careName !== undefined) {
+                // Owner request (Dec 4 2026): the person who answers customers puts their own name on replies.
+                // Only the name changes. Replies still go from the store mailbox.
+                if (!decidesForOwner(actor.role)) return j({ error: 'Only an owner or manager can change the name on replies.' }, 403);
+                const name = careNameOf(input.careName);
+                if (!name) return j({ error: 'Use a short name: letters, spaces, periods, apostrophes or hyphens.' }, 400);
+                await run('INSERT INTO settings(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value', CUSTOMER_CARE_SETTING, JSON.stringify({ name }));
+                return j({ ...(await replyDeskOptions(runtime())), links: await publicCoaLinks(), team: await teamMembers(runtime()), message: 'Replies now go out as ' + name + '.' });
+            }
+            await saveReplyRule(runtime(), input, actor); return j({ ...(await replyDeskOptions(runtime())), links: await publicCoaLinks(), team: await teamMembers(runtime()), message: input.removeId ? 'Rule removed.' : 'Rule saved. The next drafts will follow it.' });
+        }
         catch (error) { const status = (error as Error & { status?: number }).status; return j({ error: status ? (error as Error).message : 'The rule could not be saved.' }, status || 500); }
     }
     if (action === 'admin-coa-process') {

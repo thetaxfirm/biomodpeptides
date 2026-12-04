@@ -1,5 +1,6 @@
 import { storedPromotions } from './promo-codes';
-// Private operational correspondence. These functions never send email.
+// Private operational correspondence. These functions never send email. The one provider call for an approved staff
+// reply made by the store itself lives in request-delivery.ts.
 import { coaEmail, coaHash, coaMessage, exactCoaReport, labelLotMismatch, labelLotOf, hasInvalidLabelLot, lotComparisonKey, resolveLotOriginal, reportForLabelLot, coaReportByHash, readCoaOriginal, verifiedCoaAttachment, isCoaRequest, type OriginalCoaMetadata } from './coa-delivery';
 import { customerContext, orderFollowUp, type CustomerContext } from './customer-context';
 import { loadCoaBatchContext } from './product-batch';
@@ -12,6 +13,7 @@ import { matchedCoaReplyProblem } from './reply-composer';
 import { aiDraftGate, looksLikeSolicitation, type GateResult } from './reply-gate';
 import { can, isStaffRole, decidesForOwner } from './staff';
 import { followupStateStatements, answeredFollowupStateStatements } from './request-followups';
+import { customerCare } from './customer-mail';
 export const REPLY_SENDER = 'contact@trybiomod.com';
 type Env = { DB: D1Database };
 type Actor = { email: string; role: string };
@@ -240,7 +242,7 @@ export async function retireStaleReplyDrafts(env:Env,actor:Actor){
  const remaining=await env.DB.prepare("SELECT SUM(CASE WHEN approved_at IS NOT NULL AND status NOT IN ('sent','cancelled') THEN 1 ELSE 0 END) approved,SUM(CASE WHEN status='sending' OR send_locked_at IS NOT NULL THEN 1 ELSE 0 END) locked FROM request_reply_drafts").first<{approved:number;locked:number}>();
  return {retired,changedSinceReview:before.length-retired,remainingApproved:remaining?.approved||0,pendingOutcomes:remaining?.locked||0};
 }
-export type ReplyDeskOptions={coas:{sha256:string;productName:string;strength:string;form:string;lot:string;reportId:string;current:boolean}[];codes:{code:string;percentOff:number}[];rules:{id:string;rule:string;issue:string|null}[];learning:{recent:number;unchanged:number};legacyDrafts?:number;bridgeSeen:number|null};
+export type ReplyDeskOptions={coas:{sha256:string;productName:string;strength:string;form:string;lot:string;reportId:string;current:boolean}[];codes:{code:string;percentOff:number}[];rules:{id:string;rule:string;issue:string|null}[];learning:{recent:number;unchanged:number};legacyDrafts?:number;bridgeSeen:number|null;storeSends:boolean;careName:string};
 export async function replyDeskOptions(env:Env):Promise<ReplyDeskOptions>{
  const context=await loadCoaBatchContext(env.DB);
  const coas=context.originals.map(r=>({sha256:r.sha256,productName:r.productName,strength:r.strength,form:r.form,lot:r.lot,reportId:r.reportId,current:context.associations.some(a=>a.productId===r.productId&&a.coaAvailable&&a.lot===r.lot)})).sort((a,b)=>a.productName.localeCompare(b.productName)||Number(b.current)-Number(a.current)||a.lot.localeCompare(b.lot));
@@ -248,20 +250,20 @@ export async function replyDeskOptions(env:Env):Promise<ReplyDeskOptions>{
  const recent=(await env.DB.prepare('SELECT changed FROM request_reply_learning ORDER BY created DESC LIMIT 20').all<{changed:number}>()).results;
  const seen=await env.DB.prepare('SELECT seen FROM request_reply_bridge_seen WHERE id=1').first<{seen:number}>();
  const legacy=await env.DB.prepare('SELECT COUNT(*) n FROM request_reply_drafts WHERE '+LEGACY_REPLY_WHERE).bind(LEGACY_REPLY_CUTOFF).first<{n:number}>();
- return {coas,codes:activePromotions(await storedPromotions(env.DB)),rules,legacyDrafts:legacy?.n||0,learning:{recent:recent.length,unchanged:recent.filter(r=>!r.changed).length},bridgeSeen:seen?.seen||null};
+ return {coas,codes:activePromotions(await storedPromotions(env.DB)),rules,legacyDrafts:legacy?.n||0,learning:{recent:recent.length,unchanged:recent.filter(r=>!r.changed).length},bridgeSeen:seen?.seen||null,storeSends:await storeSendsReplies(env),careName:(await customerCare(env)).name};
 }
 export async function saveReplyRule(env:Env,input:{rule?:string;removeId?:string;issue?:string|null},actor:Actor){
  if(!['owner','manager','support'].includes(actor.role))fail('Not permitted.',403);const db=dbFor(env,actor);
  if(input.removeId){await db.prepare('UPDATE request_reply_style SET active=0 WHERE id=?').bind(id(input.removeId)).run();return;}
  const rule=text(input.rule??'',500,true).trim();const issue=input.issue&&isIssue(input.issue)?input.issue:null;await db.prepare('INSERT INTO request_reply_style(id,rule,created_by,created,active,issue) VALUES(?,?,?,?,1,?)').bind(crypto.randomUUID(),rule,actor.email,Date.now(),issue).run();
 }
-export async function handleReplyBridge(env:Env,payload:unknown):Promise<Record<string,any>>{
- const p=object(payload),db=dbFor(env),now=Date.now();
- if(p.action==='claim'){
+type ClaimScope={only?:string;skipStaff?:boolean};
+// One claim for both workers. A computer's bridge takes the oldest waiting draft. The store takes one named staff reply.
+async function claimJob(env:Env,db:ReturnType<typeof dbFor>,now:number,scope:ClaimScope):Promise<Record<string,any>>{
   await db.prepare("UPDATE request_reply_drafts SET status='needs_review',reason='Preparation retry limit reached. Review this draft.',lease_token=NULL,lease_until=NULL,updated=? WHERE status='preparing' AND lease_until<=? AND attempts>=5").bind(now,now).run();
-  await env.DB.prepare('UPDATE request_reply_bridge_seen SET seen=? WHERE id=1 AND seen<?').bind(now,now-30000).run();
+  const only=scope.only?" AND id=? AND mode='staff'":scope.skipStaff?" AND mode!='staff'":'';
   // Owner-approved sends jump the queue; then oldest drafts first.
-  const token=crypto.randomUUID();const row=await db.prepare("UPDATE request_reply_drafts SET status='preparing',lease_token=?,lease_until=?,attempts=attempts+1,updated=? WHERE id=(SELECT id FROM request_reply_drafts WHERE (status='queued' OR (status='preparing' AND lease_until<=?)) AND attempts<5 ORDER BY approved_at IS NULL,updated,id LIMIT 1) AND (status='queued' OR (status='preparing' AND lease_until<=?)) RETURNING *").bind(token,now+LEASE,now,now,now).first<Row>();
+  const token=crypto.randomUUID();const row=await db.prepare("UPDATE request_reply_drafts SET status='preparing',lease_token=?,lease_until=?,attempts=attempts+1,updated=? WHERE id=(SELECT id FROM request_reply_drafts WHERE (status='queued' OR (status='preparing' AND lease_until<=?)) AND attempts<5"+only+" ORDER BY approved_at IS NULL,updated,id LIMIT 1) AND (status='queued' OR (status='preparing' AND lease_until<=?)) RETURNING *").bind(token,now+LEASE,now,now,...(scope.only?[scope.only]:[]),now).first<Row>();
   if(!row)return {job:null};const request=await inquiryFor(env,row.request_id);
   // A request closed in the meantime (archived, spam, deleted) never blocks the queue.
   if(!request||['spam','resolved','deleted'].includes(request.status||'')){await db.prepare("UPDATE request_reply_drafts SET status='cancelled',reason='request_closed',lease_token=NULL,lease_until=NULL,updated=? WHERE id=? AND revision=? AND lease_token=?").bind(Date.now(),row.id,row.revision,token).run();return {job:null};}
@@ -284,7 +286,13 @@ export async function handleReplyBridge(env:Env,payload:unknown):Promise<Record<
     return {job:null};
    }
   }
-  const plan=await currentCoa(env,row);
+  // The store has nobody watching a failed pass, so a refusal while it prepares goes straight back to staff in its own words.
+  let plan:Awaited<ReturnType<typeof currentCoa>>;
+  try{plan=await currentCoa(env,row);}
+  catch(error){
+   if(!scope.only||!(error as {status?:number}).status)throw error;
+   await db.prepare("UPDATE request_reply_drafts SET status='needs_review',reason=?,approved_at=NULL,approved_by=NULL,lease_token=NULL,lease_until=NULL,updated=? WHERE id=? AND revision=? AND status='preparing' AND lease_token=?").bind(String((error as Error).message).slice(0,300),Date.now(),row.id,row.revision,token).run();return {job:null};
+  }
   if(plan.requiresNewReview){await db.prepare("UPDATE request_reply_drafts SET status='needs_review',reason=?,approved_at=NULL,approved_by=NULL,lease_token=NULL,lease_until=NULL,updated=? WHERE id=? AND revision=? AND status='preparing' AND lease_token=?").bind(plan.coa.reason,Date.now(),row.id,row.revision,token).run();return {job:null};}
   const written=await db.prepare("UPDATE request_reply_drafts SET coa_json=?,updated=? WHERE id=? AND revision=? AND status='preparing' AND lease_token=?").bind(JSON.stringify(plan.coa),Date.now(),row.id,row.revision,token).run();if(!written.meta.changes)fail('Draft changed during preparation.');
   // A reply sent by staff (not an owner) is blind-copied to the owner (owner request, Oct 30 2026). Owners are never staff rows.
@@ -292,6 +300,13 @@ export async function handleReplyBridge(env:Env,payload:unknown):Promise<Record<
   const bcc=staffSender?await staffSendBcc(env):null;
   return {job:{id:row.id,requestId:row.request_id,revision:row.revision,leaseToken:token,mode:row.mode,sender:row.sender,recipient:row.recipient,subject:row.subject,instruction:draftInstruction(row),proposedBody:row.proposed_body,request:source(request!),history:(await historyFor(env,request!)).map(({id,direction,body,created})=>({id,direction,body,created})),coa:plan.coa,...('attachment' in plan&&plan.attachment?{attachment:plan.attachment}:{}),...(plan.extras?.length?{extraAttachments:plan.extras}:{}),preparedBy:row.prepared_by,...(bcc?{bcc}:{}),...(gate?{latestIncomingAt:gate.latestIncomingAt,linkedEmails:gate.linkedEmails,linkedOrders:gate.linkedOrders}:{}),...(row.mode==='ai'?{customerHistory:(await customerHistoryFor(env,request!)).map(({id,direction,body,created})=>({id,direction,body,created})),customer:await customerContext(env.DB as any,source(request!).email,source(request!).subject+'\n'+source(request!).message).catch(()=>undefined)}:{}),...(row.approved_at?{approved:{by:row.approved_by||'',at:row.approved_at}}:{}),...(row.mode==='ai'?await (async()=>{const c=await env.DB.prepare('SELECT issue,resolutions,note FROM request_issues WHERE request_id=?').bind(row.request_id).first<{issue:string;resolutions:string;note:string}>().catch(()=>null);let res:string[]=[];try{res=c?JSON.parse(c.resolutions):[];}catch{res=[];}
    return {style:await replyStyle(env,c?.issue||null),codes:activePromotions(await storedPromotions(env.DB)),...(c?{caseInfo:`Issue: ${issueLabel(c.issue)}.${res.length?' Recorded resolution: '+res.map(resolutionLabel).join(', ')+'.':''}${c.note?' Staff note: '+c.note.slice(0,500):''}`}:{})};})():{})}};
+}
+export async function handleReplyBridge(env:Env,payload:unknown,actor?:Actor):Promise<Record<string,any>>{
+ const p=object(payload),db=dbFor(env,actor),now=Date.now();
+ if(p.action==='claim'){
+  await env.DB.prepare('UPDATE request_reply_bridge_seen SET seen=? WHERE id=1 AND seen<?').bind(now,now-30000).run();
+  // While the store sends staff replies itself, a computer's bridge prepares AI drafts only.
+  return claimJob(env,db,now,{skipStaff:await storeSendsReplies(env)});
  }
  if(p.action==='retired_drafts')return {drafts:(await env.DB.prepare("SELECT id,revision FROM request_reply_drafts WHERE status='cancelled' AND reason='retired_reply_policy_v2' ORDER BY updated DESC LIMIT 200").all<{id:string;revision:number}>()).results};
  if(p.action==='open_requests')return {requests:await openRequestsForBridge(env)};
@@ -374,6 +389,48 @@ const OWNER_BCC='ash@biomodcompounds.com';
 async function staffSendBcc(env:Env):Promise<string>{
  try{const row=await env.DB.prepare("SELECT value FROM settings WHERE key='reply_staff_send_v1'").first<{value:string}>();const v=row?JSON.parse(row.value)?.bcc:null;return coaEmail(v)||OWNER_BCC;}
  catch{return OWNER_BCC;}
+}
+
+// Store delivery (owner request, Dec 4 2026): the store sends an approved staff reply itself, so no computer has to be
+// on. settings.reply_delivery_v1.mode 'store' turns it on; a missing or unreadable setting keeps the computer bridge.
+// The helpers below only read and move the saved reply. The provider call is in request-delivery.ts.
+export const REPLY_DELIVERY_SETTING='reply_delivery_v1';
+export const STORE_SENDER:Actor={email:'Store reply sender',role:'system'};
+export const STORE_READY='store-';
+export async function storeSendsReplies(env:Env):Promise<boolean>{
+ try{const row=await env.DB.prepare('SELECT value FROM settings WHERE key=?').bind(REPLY_DELIVERY_SETTING).first<{value:string}>();return Boolean(row&&JSON.parse(row.value)?.mode==='store');}
+ catch{return false;}
+}
+export type StoredReply=Row;
+export const storedReply=(env:Env,jobId:string)=>rowFor(env,id(jobId));
+/** The store prepares one named staff reply. It never takes an AI draft. */
+export const claimStaffReply=(env:Env,jobId:string)=>claimJob(env,dbFor(env,STORE_SENDER),Date.now(),{only:id(jobId)});
+export type StoreSendJob={request:ReturnType<typeof source>;coa:ReplyCoa;attachments:{filename:string;sha256:string;base64:string}[];bcc:string|null};
+/** What the provider call needs, rebuilt from the saved reply. Null when the request is gone or a saved report can no longer be verified. Never sends. */
+export async function storeSendJob(env:Env,row:Row):Promise<StoreSendJob|null>{
+ const request=await inquiryFor(env,row.request_id);if(!request)return null;
+ const coa=storedCoa(row),attachments:StoreSendJob['attachments']=[];
+ if(coa.state==='matched'){
+  const plan=await coaFor(env,request,row.id,row.coa_choice??null),wanted=[coa.sha256||'',...(coa.extras||[]).map(e=>e.sha256||'')],found=plan.coa.state==='matched'&&plan.attachment?[plan.attachment,...(plan.extras||[])]:[];
+  if(found.length!==wanted.length||found.some((a,i)=>a.sha256!==wanted[i]))return null;
+  attachments.push(...found);
+ }
+ // A reply sent by staff (not an owner) is blind-copied to the owner, exactly as a computer's bridge does it.
+ const staffSender=row.approved_by?await env.DB.prepare('SELECT 1 x FROM staff WHERE email=?').bind(String(row.approved_by).toLowerCase()).first():null;
+ return {request:source(request),coa,attachments,bcc:staffSender?await staffSendBcc(env):null};
+}
+type StoreStep={id:string;revision:number;readyId:string;reason:string};
+/** A refusal while the store prepares a reply: staff see why, and any approval is withdrawn. */
+export async function refuseStorePreparation(env:Env,input:{id:string;revision:number;leaseToken:string;reason:string}){
+ const r=await dbFor(env,STORE_SENDER).prepare("UPDATE request_reply_drafts SET status='needs_review',reason=?,approved_at=NULL,approved_by=NULL,lease_token=NULL,lease_until=NULL,updated=? WHERE id=? AND revision=? AND status='preparing' AND lease_token=?").bind(input.reason.slice(0,300),Date.now(),input.id,input.revision,input.leaseToken).run();return r.meta.changes>0;
+}
+/** The store refused an approved send before any provider call. The approval is withdrawn and staff see why. */
+export async function stopStoreSend(env:Env,input:StoreStep){
+ const r=await dbFor(env,STORE_SENDER).prepare("UPDATE request_reply_drafts SET approved_at=NULL,approved_by=NULL,reason=?,updated=? WHERE id=? AND revision=? AND ready_id=? AND status='ready' AND send_locked_at IS NULL AND ready_id LIKE 'store-%'").bind(input.reason.slice(0,300),Date.now(),input.id,input.revision,input.readyId).run();return r.meta.changes>0;
+}
+/** A store send that ended without a provider receipt goes back to staff with the reason. Only ever touches a reply the store itself locked. */
+export async function releaseStoreSend(env:Env,input:StoreStep){
+ const r=await dbFor(env,STORE_SENDER).prepare("UPDATE request_reply_drafts SET status='needs_review',reason=?,approved_at=NULL,approved_by=NULL,send_locked_at=NULL,send_body_hash=NULL,updated=? WHERE id=? AND revision=? AND ready_id=? AND status='sending' AND ready_id LIKE 'store-%' AND provider_message_id IS NULL").bind(input.reason.slice(0,300),Date.now(),input.id,input.revision,input.readyId).run();return r.meta.changes>0;
 }
 /** Owner pause (Oct 30 2026): AI drafts were wrong too often. While settings.reply_ai_v1.paused is true no AI draft is
  * prepared, automatically or from the desk; staff-written replies and sending are unaffected. A failed read counts as paused. */

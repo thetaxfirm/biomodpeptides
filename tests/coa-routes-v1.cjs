@@ -73,7 +73,15 @@ const dependencies = {
       if(scenario.prepareFailure)throw Object.assign(Error('Reply revision changed.'),{status:409});
       return {id:requestId,revision:1,status:'queued'};
     },
+    // Off unless a scenario turns it on: the store sending staff replies itself is one saved setting.
+    storeSendsReplies: async receivedEnv=>{assert.deepEqual(receivedEnv,env);return Boolean(scenario.storeSends);},
   }),
+  // The store's own sender. Recorded only: the real one is exercised by request-delivery-v1 with a stand-in provider.
+  '@/lib/request-delivery': {
+    deliverStaffReply: async(receivedEnv,jobId)=>{checkedAdmin();assert.deepEqual(receivedEnv,env);note('deliver-reply',jobId);if(scenario.deliveryFailure)throw Error('PRIVATE_DELIVERY_FAILURE');return {state:'sent',message:'Sent to requester@example.invalid.'};},
+    settleStaffReply: async()=>{note('settle-reply');return null;},
+  },
+  '@/lib/customer-mail': require('../lib/customer-mail.ts'),
   '@/lib/change-history': { withAuditDb: (db, actor) => { assert.equal(db, env.DB); assert(['staff','system'].includes(actor.actorType)); return db; }, recordChange: async (db, event) => { checkedAdmin(); assert.equal(db,env.DB); assert.equal(event.status,'attempted'); assert.equal(event.action,'coa.process_requested'); }, auditRun: forbidden('unrelated admin audit write') },
   '@/lib/checkout-recovery': { recoveryAdminStatus: async()=>{checkedAdmin();return {enabled:false,jobs:[]};} },
   '@/lib/auth': {
@@ -285,7 +293,21 @@ async function request(action, data, headers = {}) {
     result=await request('admin-request-reply',{id:requestId,mode:'staff',body:'Reply fixture.',expectedRevision:null,recipient:'intruder@example.invalid',sender:'forged@example.invalid',actor:'forged'});
     assert.equal(result.status,prepareFailure?409:200);assert.equal(called('prepare-reply').length,1);assert.equal(called('process-coa').length,0);
     if(!prepareFailure)assert.equal(result.body.reply.status,'queued');
+    // With the setting off, a staff reply waits for a computer's bridge exactly as before.
+    assert.equal(called('deliver-reply').length,0);if(!prepareFailure)assert.equal(result.body.message,'Draft saved. Nothing was sent.');
   }
+  // With the setting on, the same action hands the saved reply to the store's sender and reports what it says.
+  // A sender that fails must not fail the action: the reply is saved and the five-minute run picks it up.
+  for(const deliveryFailure of [false,true])for(const send of [false,true]){
+    reset({storeSends:true,deliveryFailure});saved.set(requestId,{id:requestId,kind:'contact',created:now,data:JSON.stringify(contact)});
+    result=await request('admin-request-reply',{id:requestId,mode:'staff',body:'Reply fixture.',expectedRevision:null,...(send?{send:true}:{})});
+    assert.equal(result.status,200);assert.equal(called('prepare-reply').length,1);assert.deepEqual(called('deliver-reply').map(call=>call.value),[requestId]);
+    assert.equal(result.body.reply.status,'queued');assert.equal(result.body.message,deliveryFailure?(send?'Queued. The store sends it within five minutes.':'Draft saved. Nothing was sent.'):'Sent to requester@example.invalid.');
+    assert(!JSON.stringify(result.body).includes('PRIVATE_DELIVERY_FAILURE'));assert.equal(called('process-coa').length,0);
+  }
+  // A failed save never reaches the sender.
+  reset({storeSends:true,prepareFailure:true});saved.set(requestId,{id:requestId,kind:'contact',created:now,data:JSON.stringify(contact)});
+  result=await request('admin-request-reply',{id:requestId,mode:'staff',body:'Reply fixture.',expectedRevision:null,send:true});assert.equal(result.status,409);assert.equal(called('deliver-reply').length,0);
   // Attachment checks use normal staff authorization and same-origin protection, with no draft/send side effect.
   const previewInput={id:requestId,expectedRevision:null,coaSha256:''};
   for(const role of ['signedout','customer']){reset({role,attachmentCheck:true});result=await request('admin-reply-attachments',previewInput);assert.equal(result.status,400);assert.equal(called('preview-attachments').length,0);}

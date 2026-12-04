@@ -77,7 +77,7 @@ export function Admin({ initialTab = 'overview', initialRequest, initialProduct 
         templates: async (id: string) => (await api('admin-win-back-preview', { id })).templates as { id: string; label: string; why: string; body: string }[],
         attachments: async (input: AttachmentCheckInput) => await api('admin-reply-attachments', input) as AttachmentCheck,
         options: async () => await api('admin-reply-desk', {}) as DeskOptions,
-        rule: async (input: { rule?: string; removeId?: string }) => await api('admin-reply-rule', input) as DeskOptions,
+        rule: async (input: { rule?: string; removeId?: string; issue?: string | null; careName?: string }) => await api('admin-reply-rule', input) as DeskOptions,
     }).current;
     // Counts accepted snapshots so the order queue reloads after every refresh or saved action.
     const loadCount = useRef(0);
