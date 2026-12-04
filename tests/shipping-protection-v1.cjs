@@ -264,6 +264,15 @@ assert.match(shipRoute,/WHERE id=\? AND coalesce\(json_extract\(data,'\$\.shipme
   assert.doesNotMatch(push.body.text,/#TTTTTTTT/,'the phone never gets the list');
   assert.equal(both.filter(c=>String(c.url).includes('api.resend.com')).length,1,'and the email is still sent once');
 
+  // Owner rule (Dec 4 2026): active managers and fulfillment staff get the list too, added to the owner's
+  // list and never replacing it. Support staff, removed staff and a repeated address are left out.
+  sql.exec("CREATE TABLE staff(email TEXT PRIMARY KEY,name TEXT,role TEXT,active INTEGER,created INTEGER,updated INTEGER,updated_by TEXT)");
+  for(const [email,role,active] of [['manager@example.invalid','manager',1],['packer@example.invalid','fulfillment',1],['helper@example.invalid','support',1],['gone@example.invalid','manager',0],['staff@example.invalid','manager',1]])sql.prepare('INSERT INTO staff VALUES(?,?,?,?,1,1,?)').run(email,'Fixture',role,active,'fixture');
+  sql.prepare("DELETE FROM settings WHERE key='parcel_alert_digest_v1'").run();
+  const team=[];const teamFetch=async(url,init)=>{team.push({url,body:JSON.parse(init.body)});return new Response('{}',{status:200});};
+  const r3=await alerts.runParcelAlerts(mailEnv,now+180000,{fetch:teamFetch});assert.equal(r3.sent,true);
+  assert.deepEqual(team.find(c=>String(c.url).includes('api.resend.com')).body.to,['staff@example.invalid','manager@example.invalid','packer@example.invalid'],'the shipping team is added to the owner list');
+
   assert.equal((await alerts.runParcelAlerts({DB:{prepare(){throw Error('down');}}},now)).reason,'failed','a broken database never fails the schedule');
   console.log('PASS: owner-set insurance and signature thresholds (unset keeps today\'s behaviour), goods value, insurance on the buy, unscanned 24h, unreadable-at-the-provider and stuck 4-day staff flags hidden from customers, Dropped off handoff without status change or email, hand-marked delivery refused on tracked parcels, one daily digest naming only orders that have not moved in four days plus parcels the carrier is returning, a single line of it pushed to the chat, and dismissing a carrier flag (and only a carrier flag, and only while the carrier says the same thing). Synthetic only.');
 })().catch(e=>{console.error(e);process.exit(1);});

@@ -6,14 +6,16 @@ import { withAuditDb } from './change-history';
 import { enqueueRequestAlert, processCoaOutbox, type CoaEnvironment } from './coa-outbox';
 import { looksLikePitchText } from './request-issues';
 import { looksLikeSolicitation } from './reply-gate';
+import { followupStateStatements } from './request-followups';
 
-type Env = { DB: D1Database };
+type Env = { DB: D1Database; STORE_ADMIN_EMAILS?: string };
 const fail = (message: string, status = 400): never => { throw Object.assign(new Error(message), { status }); };
 const MAILBOX = 'contact@trybiomod.com';
 const OWN = new Set([MAILBOX, 'research@biomodpeptides.com']);
 const MESSAGE_MAX = 5000, WINDOW = 14 * 86400000;
 const clean = (value: unknown, max: number) => typeof value === 'string' ? value.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, ' ').trim().slice(0, max) : '';
 const line = (value: unknown, max: number) => clean(value, max).replace(/\s+/g, ' ');
+const owners = (env: Env) => (env.STORE_ADMIN_EMAILS || '').split(',').map(value => value.trim().toLowerCase()).filter(Boolean);
 const uuidFrom = (hash: string) => `${hash.slice(0, 8)}-${hash.slice(8, 12)}-${hash.slice(12, 16)}-${hash.slice(16, 20)}-${hash.slice(20, 32)}`;
 /** The customer's own words: the quoted earlier email under a reply is left out. */
 const ownWords = (body: string) => ('\n' + body).split(/\n(?:\s*>|\s*On [^\n]{1,300}\bwrote:|\s*From:\s|-{2,}\s*Original Message)/i)[0].replace(/\n{3,}/g, '\n\n').trim();
@@ -34,8 +36,27 @@ export async function recordMailboxInquiries(env: Env, messages: unknown) {
     const id = uuidFrom(await coaHash('mailbox-inquiry:' + account + ':' + messageId));
     if (await env.DB.prepare('SELECT 1 FROM requests WHERE id=?').bind(id).first()) continue;
     if (threadId) {
-      // A conversation the desk already holds is updated by the follow-up import, never opened twice.
-      if (await env.DB.prepare('SELECT 1 FROM request_reply_drafts WHERE provider_thread_id=? UNION ALL SELECT 1 FROM request_reply_messages WHERE provider_thread_id=? LIMIT 1').bind(threadId, threadId).first()) continue;
+      // A conversation the desk already holds takes the email itself, exactly as the follow-up import does: it is
+      // added to that conversation and an answered request reopens. Owner rule (Dec 4 2026): no customer email may
+      // wait on one particular computer. Before this, only the Mac that had sent the answer could import a reply.
+      const holders = (await env.DB.prepare("SELECT r.id,lower(trim(COALESCE(json_extract(CASE WHEN json_valid(r.data) THEN r.data ELSE '{}' END,'$.email'),''))) email FROM requests r WHERE r.id IN (SELECT request_id FROM request_reply_drafts WHERE provider_thread_id=? UNION SELECT request_id FROM request_reply_messages WHERE provider_thread_id=?) ORDER BY r.created DESC LIMIT 20").bind(threadId, threadId).all<{ id: string; email: string }>()).results || [];
+      if (holders.length) {
+        const held = holders.find(holder => holder.email === email);
+        if (held) {
+          // One email, one row: both import paths look the email up by its provider identifier before storing it.
+          const rowId = await coaHash('mailbox-followup:' + account + ':' + messageId);
+          if (await env.DB.prepare("SELECT 1 FROM request_reply_messages WHERE id=? OR (request_id=? AND direction='incoming' AND provider_message_id=?) LIMIT 1").bind(rowId, held.id, messageId).first()) continue;
+          const results = await db.batch([
+            db.prepare("INSERT OR IGNORE INTO request_reply_messages(id,request_id,direction,body,created,provider_message_id,provider_thread_id,sender,recipient,attachment_hash) VALUES(?,?,'incoming',?,?,?,?,?,?,NULL)").bind(rowId, held.id, message, raw.receivedAt, messageId, threadId, email, MAILBOX),
+            ...followupStateStatements(db, held.id, [rowId], now),
+          ]);
+          joined += results[0]?.meta?.changes || 0;
+          continue;
+        }
+        // Staff and owners writing inside a desk conversation are not customers.
+        if (owners(env).includes(email) || await env.DB.prepare('SELECT 1 FROM staff WHERE email=?').bind(email).first()) continue;
+        // Anyone else in that conversation falls through and gets a request of their own, so nothing is lost.
+      }
       // A second email in the same conversation joins the request that is still waiting for an answer.
       const open = await env.DB.prepare("SELECT id,data FROM requests WHERE kind='contact' AND status IN ('new','in_progress') AND json_extract(data,'$.mailbox.threadId')=? AND lower(trim(json_extract(data,'$.email')))=? ORDER BY created DESC LIMIT 1").bind(threadId, email).first<{ id: string; data: string }>();
       if (open) {

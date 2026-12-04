@@ -10,7 +10,7 @@
 // Whichever stage it is stuck at, the clock is the same, so there is one number to remember. The
 // admin queue keeps its own finer-grained flags; those are there to be looked at, not to interrupt.
 import { unreadableParcel, flagDismissed, carrierWords, type FulfillmentOrder } from './fulfillment';
-import { orderAlertRecipients } from './order-summary';
+import { cleanRecipients, orderAlertRecipients } from './order-summary';
 import { sendTelegramText } from './telegram';
 
 type Environment = { DB: D1Database } & Record<string, any>;
@@ -120,6 +120,18 @@ export function parcelAlertText(alerts: ParcelAlert[], now = Date.now()): string
 /** The phone version: one line, because the list belongs in the email. */
 export const parcelAlertPush = (alerts: ParcelAlert[]): string => headline(alerts) + '\n' + ADMIN;
 
+/**
+ * Owner rule (Dec 4 2026): the people who ship and answer customers get this list too. A parcel that was
+ * coming back sat for two weeks because the list reached one inbox only. Active managers and fulfillment
+ * staff are added to the owner's list; a staff read that fails never stops the digest.
+ */
+async function shippingTeam(env: Environment): Promise<string[]> {
+    try {
+        const rows = (await env.DB.prepare("SELECT email FROM staff WHERE active=1 AND role IN ('manager','fulfillment') ORDER BY email LIMIT 10").all<{ email: string }>()).results || [];
+        return cleanRecipients(rows.map(row => row.email).join(','));
+    } catch { return []; }
+}
+
 // A digest problem never fails the shared 5-minute schedule.
 export async function runParcelAlerts(env: Environment, now = Date.now(), deps: { fetch?: typeof fetch } = {}) {
     try { return await digest(env, now, deps); } catch { return { sent: false, reason: 'failed' }; }
@@ -137,7 +149,7 @@ async function digest(env: Environment, now: number, deps: { fetch?: typeof fetc
     // is not the digest: it never decides whether the email is sent, and it never fails the run.
     let pushed = 0;
     try { pushed = await sendTelegramText(env as never, parcelAlertPush(alerts), deps); } catch { /* the email is the record */ }
-    const to = await orderAlertRecipients(env);
+    const to = [...new Set([...await orderAlertRecipients(env), ...await shippingTeam(env)])].slice(0, 20);
     const from = String(env.ORDER_EMAIL_FROM || 'BIOMOD Orders <contact@trybiomod.com>');
     if (!to.length || !String(env.RESEND_API_KEY || '').trim()) return { sent: false, reason: 'mail_unconfigured', pushed, count: alerts.length };
     const response = await (deps.fetch || fetch)('https://api.resend.com/emails', {
