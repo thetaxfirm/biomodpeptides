@@ -273,6 +273,27 @@ assert.match(shipRoute,/WHERE id=\? AND coalesce\(json_extract\(data,'\$\.shipme
   const r3=await alerts.runParcelAlerts(mailEnv,now+180000,{fetch:teamFetch});assert.equal(r3.sent,true);
   assert.deepEqual(team.find(c=>String(c.url).includes('api.resend.com')).body.to,['staff@example.invalid','manager@example.invalid','packer@example.invalid'],'the shipping team is added to the owner list');
 
+  // Owner rule (Dec 4 2026): no order may fall out of sight. The sixty-day window retires only a parcel
+  // the carrier lost track of. A paid order nobody bought postage for, and an order on hold, stay on the
+  // list however old they are. Test and archived orders stay out at any age.
+  const D=24*H;
+  addAt('11111111-old-unshipped','paid',{address:addr,paidAt:now-70*D},now-70*D);
+  addAt('22222222-old-hold','shipped',{address:addr,shipment:{status:'pre_transit',tracking:'TI'},hold:{issue:'out_of_stock',at:now-65*D}},now-69*D);
+  addAt('33333333-old-parcel','shipped',{address:addr,shipment:{status:'in_transit',tracking:'TJ',checkedAt:now-66*D},labelCreatedAt:now-68*D},now-70*D);
+  addAt('44444444-old-test','paid',{address:addr,internalTest:true,paidAt:now-70*D},now-70*D);
+  addAt('55555555-old-archived','paid',{address:addr,archivedAt:now-30*D,paidAt:now-70*D},now-70*D);
+  addAt('66666666-old-hand-shipped','shipped',{address:addr,paidAt:now-70*D},now-70*D);
+  const old=await alerts.parcelAlerts({DB},now);const oldIds=old.map(a=>a.id.slice(0,8));
+  assert(oldIds.includes('11111111'),'a paid order with no postage never ages out of the list');
+  assert(oldIds.includes('22222222'),'an order on hold never ages out of the list');
+  assert(!oldIds.includes('33333333'),'a parcel the carrier lost track of is retired after sixty days');
+  assert(!oldIds.includes('44444444')&&!oldIds.includes('55555555'),'test and archived orders stay out at any age');
+  assert(!oldIds.includes('66666666'),'an old order marked shipped by hand is not brought back');
+  assert.deepEqual(oldIds.slice(0,2),['11111111','22222222'],'the longest wait is named first');
+  assert.match(old.find(a=>a.id.startsWith('2')).why,/on hold: out of stock/);
+  assert.match(alerts.parcelAlertText(old,now),/#11111111.*no postage bought yet\. .*Stalled 70d\./);
+  assert.equal(old.length,found.length+2,'nothing else joins or leaves the list');
+
   assert.equal((await alerts.runParcelAlerts({DB:{prepare(){throw Error('down');}}},now)).reason,'failed','a broken database never fails the schedule');
   console.log('PASS: owner-set insurance and signature thresholds (unset keeps today\'s behaviour), goods value, insurance on the buy, unscanned 24h, unreadable-at-the-provider and stuck 4-day staff flags hidden from customers, Dropped off handoff without status change or email, hand-marked delivery refused on tracked parcels, one daily digest naming only orders that have not moved in four days plus parcels the carrier is returning, a single line of it pushed to the chat, and dismissing a carrier flag (and only a carrier flag, and only while the carrier says the same thing). Synthetic only.');
 })().catch(e=>{console.error(e);process.exit(1);});

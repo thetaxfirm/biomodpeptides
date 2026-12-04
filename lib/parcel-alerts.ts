@@ -58,13 +58,20 @@ export function stalledReason(data: Record<string, any>, unreadable: boolean): s
 /**
  * Orders that need a person, oldest first. Archived and internal-test orders are left out, and so is
  * anything already delivered: a delivered parcel has finished moving on purpose.
+ *
+ * The sixty-day window retires only a parcel the carrier lost track of. An order that was paid and
+ * never had postage bought, and an order a person or the label step put on hold, are the store's own
+ * unfinished work: they stay on the list however old they are, until someone ships, refunds, clears
+ * or archives them (owner, Dec 4 2026: no order may fall out of sight).
  */
 export async function parcelAlerts(env: Environment, now = Date.now()): Promise<ParcelAlert[]> {
     const horizon = now - 60 * DAY;
     const rows = (await env.DB.prepare(`SELECT id,status,data,created FROM orders
         WHERE status IN ('paid','labeling','shipped')
           AND json_extract(data,'$.internalTest') IS NULL AND json_extract(data,'$.archivedAt') IS NULL
-          AND (coalesce(json_extract(data,'$.labelCreatedAt'),0) > ? OR created > ?)`)
+          AND (coalesce(json_extract(data,'$.labelCreatedAt'),0) > ? OR created > ?
+            OR (status IN ('paid','labeling') AND json_extract(data,'$.shipment') IS NULL)
+            OR json_extract(data,'$.hold') IS NOT NULL)`)
         .bind(horizon, horizon).all<{ id: string; status: string; data: string; created: number }>()).results || [];
     const out: ParcelAlert[] = [];
     for (const row of rows) {
