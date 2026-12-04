@@ -4,7 +4,8 @@ Author: Claude (working for the owner, in the owner's session). Owner instructio
 *"no need for my computer to be on"* and *"we cant have peoples orders falling through cracks."*
 
 This is Release 3 of the same day's work. Releases 1 and 2 are recorded in
-`docs/reply-desk-own-mail-release-2026-12-04-v1.md`. Release 3 is the commit that adds this file.
+`docs/reply-desk-own-mail-release-2026-12-04-v1.md`. Release 3 is the commit that adds this file
+(`c4b62f0`) and one small follow-up the same hour (`828d3b6`).
 
 **It deploys switched off.** Nothing reads the mailbox until the owner approves giving the store its
 own key to that one mailbox. Until then a connected computer still brings new customer email to the
@@ -51,7 +52,9 @@ pruned.
 **How a run goes.**
 
 1. List what arrived since the bookmark, minus six hours of overlap, Spam and Trash included, up to
-   ten pages.
+   ten pages. The list call asks only for mail received after that moment (`after:<seconds>`), the
+   same filter the owner's own mail tools already use on this mailbox. Drafts and chat records it
+   lists are recognised by their label in step 3.
 2. Read what it has not handled yet: at most twelve per run, four at a time, fewest tries first and
    then oldest first.
 3. Decide what each email is and file it (table below). Remember its identifier.
@@ -137,7 +140,8 @@ release gate), `tests/request-mailbox-v1.cjs`, `tests/request-desk-v1.cjs`,
   recovery; one unreadable email with its pauses; usage limits; a message deleted between list and
   read; paging, the twelve-per-run cap and oldest-first order; more mail than one check can list;
   switching off and on again; a switch-on moment that has not come yet; that every provider call was
-  a read; hostile HTML within a time bound.
+  a read; hostile HTML within a time bound. The mailbox stand-in refuses a list call that asks for
+  anything other than mail after a moment in time.
 - The same test was run against thirteen deliberate breakages of the reader (for example: Spam and
   Trash not read, a partial read counted as full, a customer hidden by the spam folder, the bookmark
   moving while mail waits). It failed on each one.
@@ -169,7 +173,38 @@ three secrets. Requests already filed are unaffected.
 
 ## Deployment and observed result
 
-Recorded after the deployment (see the end of this file).
+All times UTC, Dec 4 2026.
+
+- **Source.** Commit `c4b62f0` on shared `main`, 22:36:51. Follow-up `828d3b6`, 22:46:05: the list
+  call asks only for mail received after a moment in time, and the test's stand-in refuses anything
+  else. Nothing else changed.
+- **Gate.** `npm run check:release` before each push: "Release checks passed: TypeScript and 175
+  isolated suites." GitHub `release-check`: success at 22:39:51 (`c4b62f0`) and 22:49:42
+  (`828d3b6`).
+- **Deployment.** Workers Builds success at 22:40:44 and 22:50:00. The provider recorded the two
+  Worker versions and deployments at 22:40:39 and 22:49:55. The first build applied migration 0047
+  before it deployed.
+- **Live checks.** Home page 200 at 22:40:45 and 22:50:02. At 22:44:09 the live database had the two
+  new tables and the index, both tables empty.
+- **Switched off, confirmed.** `mailbox_read_v1` is not set. At 22:46:44 the Worker held twelve
+  secrets and none of the three mailbox secrets (names listed only). `reply_delivery_v1` is still
+  `{"mode":"store"}`, `customer_care_v1` is unchanged and `reply_ai_v1` is still paused.
+- **Scheduled runs on the new versions.** The provider's runtime record shows the five-minute run
+  executing on the first version at 22:45:39 and on the follow-up at 22:50:39. At 22:54:35 both
+  reader tables were still empty: with the switch off the reader read nothing and wrote nothing.
+- **Change history.** `node scripts/change-history-import-v1.mjs --remote` ran at 22:53. Both source
+  commits, their checks, both Worker versions and both deployments are in change history (read from
+  the database). The Changes page itself was not opened: no administrator session was available.
+  The provider audit-log source reports unavailable with the current login.
+- **Mailbox audit, 22:47 to 22:56.** Read on the owner's computer from its own copy of the contact
+  mailbox, Spam and Trash included, for the previous fourteen days (newest email 21:02). Of the 75
+  emails whose sender is neither the store nor a no-reply address, 18 are on the desk, 5 were
+  answered straight from the mailbox, and 52 are sales pitches from suppliers and vendors (every
+  subject line read). No customer email was found waiting unseen. No address or text was copied out
+  of that computer.
+
+Not observed: the desk screen (no administrator session), and any real mailbox read by the store.
+The reader's first real run happens at switch-on.
 
 ## Outstanding gaps
 
@@ -188,6 +223,17 @@ Recorded after the deployment (see the end of this file).
   never reaches back.
 - **Automatic mail from other companies is left in the mailbox** (delivery reports, no-reply
   notices, list mail from non-customers). It is not shown on the desk.
+- **Sales pitches will show on the desk under Spam.** A computer's bridge chose which email to bring
+  in and left supplier and vendor pitches in the mailbox. The store's reader brings in every email a
+  person may have written, so that a new customer is never left out. The mailbox door's existing
+  pitch check files a pitch under Spam with no staff alert, and so does the provider's spam folder
+  for a stranger. In the fourteen days audited above that would have been 52 emails, about four a
+  day, 39 of them from the provider's spam folder. A pitch the door's check does not recognise
+  arrives as a normal request and staff mark it Spam.
+- **Before switch-on, one rehearsal on real mail.** After the owner's approval and before the switch
+  is set, the reader should be run once on the owner's computer against the real mailbox with an
+  in-memory database, printing outcome counts only, so its first meeting with the provider's real
+  answers is not on the live desk.
 - **A reply with the customer's words between quoted lines** keeps only the words before the first
   quote.
 - **Attachments are named, not copied.** Staff open the mailbox to see them.
