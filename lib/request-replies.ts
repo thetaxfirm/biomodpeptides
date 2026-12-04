@@ -14,6 +14,7 @@ import { aiDraftGate, looksLikeSolicitation, type GateResult } from './reply-gat
 import { can, isStaffRole, decidesForOwner } from './staff';
 import { followupStateStatements, answeredFollowupStateStatements } from './request-followups';
 import { customerCare } from './customer-mail';
+import { mailboxReaderStatus } from './mailbox-reader';
 export const REPLY_SENDER = 'contact@trybiomod.com';
 type Env = { DB: D1Database };
 type Actor = { email: string; role: string };
@@ -242,7 +243,9 @@ export async function retireStaleReplyDrafts(env:Env,actor:Actor){
  const remaining=await env.DB.prepare("SELECT SUM(CASE WHEN approved_at IS NOT NULL AND status NOT IN ('sent','cancelled') THEN 1 ELSE 0 END) approved,SUM(CASE WHEN status='sending' OR send_locked_at IS NOT NULL THEN 1 ELSE 0 END) locked FROM request_reply_drafts").first<{approved:number;locked:number}>();
  return {retired,changedSinceReview:before.length-retired,remainingApproved:remaining?.approved||0,pendingOutcomes:remaining?.locked||0};
 }
-export type ReplyDeskOptions={coas:{sha256:string;productName:string;strength:string;form:string;lot:string;reportId:string;current:boolean}[];codes:{code:string;percentOff:number}[];rules:{id:string;rule:string;issue:string|null}[];learning:{recent:number;unchanged:number};legacyDrafts?:number;bridgeSeen:number|null;storeSends:boolean;careName:string};
+export type ReplyDeskOptions={coas:{sha256:string;productName:string;strength:string;form:string;lot:string;reportId:string;current:boolean}[];codes:{code:string;percentOff:number}[];rules:{id:string;rule:string;issue:string|null}[];learning:{recent:number;unchanged:number};legacyDrafts?:number;bridgeSeen:number|null;storeSends:boolean;careName:string;
+ /** The store reads the contact mailbox itself: when it last read it in full, and how many emails it could not bring in. */
+ mailReads:boolean;mailChecked:number|null;mailStuck:number};
 export async function replyDeskOptions(env:Env):Promise<ReplyDeskOptions>{
  const context=await loadCoaBatchContext(env.DB);
  const coas=context.originals.map(r=>({sha256:r.sha256,productName:r.productName,strength:r.strength,form:r.form,lot:r.lot,reportId:r.reportId,current:context.associations.some(a=>a.productId===r.productId&&a.coaAvailable&&a.lot===r.lot)})).sort((a,b)=>a.productName.localeCompare(b.productName)||Number(b.current)-Number(a.current)||a.lot.localeCompare(b.lot));
@@ -250,7 +253,8 @@ export async function replyDeskOptions(env:Env):Promise<ReplyDeskOptions>{
  const recent=(await env.DB.prepare('SELECT changed FROM request_reply_learning ORDER BY created DESC LIMIT 20').all<{changed:number}>()).results;
  const seen=await env.DB.prepare('SELECT seen FROM request_reply_bridge_seen WHERE id=1').first<{seen:number}>();
  const legacy=await env.DB.prepare('SELECT COUNT(*) n FROM request_reply_drafts WHERE '+LEGACY_REPLY_WHERE).bind(LEGACY_REPLY_CUTOFF).first<{n:number}>();
- return {coas,codes:activePromotions(await storedPromotions(env.DB)),rules,legacyDrafts:legacy?.n||0,learning:{recent:recent.length,unchanged:recent.filter(r=>!r.changed).length},bridgeSeen:seen?.seen||null,storeSends:await storeSendsReplies(env),careName:(await customerCare(env)).name};
+ const mail=await mailboxReaderStatus(env);
+ return {coas,codes:activePromotions(await storedPromotions(env.DB)),rules,legacyDrafts:legacy?.n||0,learning:{recent:recent.length,unchanged:recent.filter(r=>!r.changed).length},bridgeSeen:seen?.seen||null,storeSends:await storeSendsReplies(env),careName:(await customerCare(env)).name,mailReads:mail.reads,mailChecked:mail.checked,mailStuck:mail.stuck};
 }
 export async function saveReplyRule(env:Env,input:{rule?:string;removeId?:string;issue?:string|null},actor:Actor){
  if(!['owner','manager','support'].includes(actor.role))fail('Not permitted.',403);const db=dbFor(env,actor);

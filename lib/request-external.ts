@@ -1,4 +1,5 @@
-// Replies made outside the reply desk: a connected mailbox (found by Jarvis) or a staff note (phone, text).
+// Replies made outside the reply desk: a connected mailbox (found by Jarvis or by the store's own mailbox reader)
+// or a staff note (phone, text).
 // They mark a request as answered so nobody replies twice. Never sends anything.
 import { coaEmail, coaHash } from './coa-delivery';
 import { withAuditDb } from './change-history';
@@ -63,7 +64,9 @@ export async function openRequestsForBridge(env: Env) {
   const rows = (await env.DB.prepare("SELECT id,data,created FROM requests WHERE kind IN ('contact','affiliate','stock') AND status NOT IN ('spam','deleted') AND created>? ORDER BY created DESC LIMIT 300").bind(Date.now() - 60 * 86400000).all<{ id: string; data: string; created: number }>()).results;
   return rows.flatMap(r => { let d: any = {}; try { d = JSON.parse(r.data); } catch { d = {}; } const email = coaEmail(d.email); return email ? [{ id: r.id, email, subject: typeof d.subject === 'string' ? d.subject : '', created: r.created }] : []; });
 }
-export async function recordMailboxReplies(env: Env, replies: unknown) {
+/** `actor` is who the change history names for the write. The saved marker that makes a mailbox answer count as
+ * verified stays the same whichever reader found it. */
+export async function recordMailboxReplies(env: Env, replies: unknown, actor: string = VERIFIED_MAILBOX) {
   if (!Array.isArray(replies) || replies.length > 50) fail('Send at most 50 replies.', 400);
   let saved = 0;
   for (const raw of replies as any[]) {
@@ -84,7 +87,7 @@ export async function recordMailboxReplies(env: Env, replies: unknown) {
     const id = await coaHash('mailbox:' + raw.account + ':' + raw.messageId + ':' + raw.requestId);
     const existing = await env.DB.prepare('SELECT request_id,source,account,message_id,sent_at FROM request_external_replies WHERE id=?').bind(id).first<{request_id:string;source:string;account:string;message_id:string;sent_at:number}>();
     if (existing && (existing.request_id !== raw.requestId || existing.source !== 'mailbox' || coaEmail(existing.account) !== coaEmail(raw.account) || existing.message_id !== raw.messageId || existing.sent_at !== raw.sentAt)) fail('This mailbox receipt conflicts with the saved message.');
-    const now = Date.now(), db = withAuditDb(env.DB, {source:'system',actor:'Jarvis exact conversation check',actorType:'system'});
+    const now = Date.now(), db = withAuditDb(env.DB, {source:'system',actor,actorType:'system'});
     const result = await db.batch([
       ...answeredStateStatements(db, raw.requestId, id, raw.sentAt, now, matchedInquiry),
       db.prepare("INSERT OR IGNORE INTO request_external_replies(id,request_id,source,account,message_id,sent_at,body,preview,recorded_by,created) VALUES(?,?,'mailbox',?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET recorded_by=excluded.recorded_by WHERE request_external_replies.recorded_by!=excluded.recorded_by").bind(id, raw.requestId, coaEmail(raw.account), raw.messageId, raw.sentAt, raw.body.slice(0, 20000), raw.preview ? 1 : 0, VERIFIED_MAILBOX, now),

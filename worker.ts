@@ -15,6 +15,7 @@ import { contactList } from './lib/contacts';
 import { syncRuntimeHistory } from './lib/change-history-sync';
 import { syncProviderHistory, PROVIDER_HISTORY_CRON } from './lib/provider-history-sync';
 import { runStaffReplyDelivery } from './lib/request-delivery';
+import { runMailboxReader } from './lib/mailbox-reader';
 
 type TrafficWorkerEnvironment = CoaEnvironment;
 
@@ -50,7 +51,10 @@ export default {
         publishOnSchedule(env as never, 'trybiomod', contactList), syncRuntimeHistory(env),
         // Safety net for staff replies the store sends itself: finishes a reply still waiting or a send whose answer
         // never came back. Does nothing unless the store is set to send replies. Attributes its own writes. Never throws.
-        runStaffReplyDelivery(env)]);
+        runStaffReplyDelivery(env),
+        // The store reads its own contact mailbox, so a customer email reaches the reply desk with no computer on. It only
+        // reads, does nothing unless settings.mailbox_read_v1.mode is 'store', and attributes its own writes. Never throws.
+        runMailboxReader(env)]);
       if(results.some(result=>result.status==='rejected'))throw new Error('One or more scheduled correspondence tasks failed.');
     }
   },

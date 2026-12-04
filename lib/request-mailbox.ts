@@ -1,5 +1,7 @@
 // Owner rule (Dec 1 2026): every customer question reaches the reply desk. Email sent straight to the store
-// mailbox, or in reply to an automatic store email, is entered here as a desk request by the mailbox bridge.
+// mailbox, or in reply to an automatic store email, is entered here as a desk request. Two readers bring it in: a
+// computer's mailbox bridge, and since Dec 4 2026 the store itself (lib/mailbox-reader.ts). Both use this one door,
+// so an email either of them has already filed is never filed twice.
 // Saves requests and queues the staff alert. Never emails the customer.
 import { coaEmail, coaHash } from './coa-delivery';
 import { withAuditDb } from './change-history';
@@ -10,15 +12,18 @@ import { followupStateStatements } from './request-followups';
 
 type Env = { DB: D1Database; STORE_ADMIN_EMAILS?: string };
 const fail = (message: string, status = 400): never => { throw Object.assign(new Error(message), { status }); };
-const MAILBOX = 'contact@trybiomod.com';
-const OWN = new Set([MAILBOX, 'research@biomodpeptides.com']);
-const MESSAGE_MAX = 5000, WINDOW = 14 * 86400000;
+export const MAILBOX = 'contact@trybiomod.com';
+/** The store's own sending addresses: mail from them is never a customer question. */
+export const OWN_ADDRESSES: ReadonlySet<string> = new Set([MAILBOX, 'research@biomodpeptides.com']);
+const OWN = OWN_ADDRESSES;
+export const MESSAGE_MAX = 5000;
+const WINDOW = 14 * 86400000;
 const clean = (value: unknown, max: number) => typeof value === 'string' ? value.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, ' ').trim().slice(0, max) : '';
 const line = (value: unknown, max: number) => clean(value, max).replace(/\s+/g, ' ');
 const owners = (env: Env) => (env.STORE_ADMIN_EMAILS || '').split(',').map(value => value.trim().toLowerCase()).filter(Boolean);
 const uuidFrom = (hash: string) => `${hash.slice(0, 8)}-${hash.slice(8, 12)}-${hash.slice(12, 16)}-${hash.slice(16, 20)}-${hash.slice(20, 32)}`;
 /** The customer's own words: the quoted earlier email under a reply is left out. */
-const ownWords = (body: string) => ('\n' + body).split(/\n(?:\s*>|\s*On [^\n]{1,300}\bwrote:|\s*From:\s|-{2,}\s*Original Message)/i)[0].replace(/\n{3,}/g, '\n\n').trim();
+export const ownWords = (body: string) => ('\n' + body).split(/\n(?:\s*>|\s*On [^\n]{1,300}\bwrote:|\s*From:\s|-{2,}\s*Original Message)/i)[0].replace(/\n{3,}/g, '\n\n').trim();
 /** A subject line without its reply and forward marks, for comparing an answer with the email it answers. */
 export function subjectKey(value: string) {
   let subject = value.replace(/\s+/g, ' ').trim().toLowerCase();
@@ -43,9 +48,14 @@ async function addToConversation(env: Env, db: D1Database, requestId: string, ma
   return true;
 }
 
-export async function recordMailboxInquiries(env: Env, messages: unknown) {
+/** Set only by the store's own reader, never from a bridge request.
+ * actor: who the change history names. spam: the mailbox provider filed it as spam and the sender is not a known
+ * customer, so a new request is filed under Spam and alerts nobody. prepared: the text is already the sender's own
+ * words, so it is stored as given. */
+export type MailboxImportOptions = { actor?: string; spam?: boolean; prepared?: boolean };
+export async function recordMailboxInquiries(env: Env, messages: unknown, options: MailboxImportOptions = {}) {
   if (!Array.isArray(messages) || messages.length > 20) fail('Send at most 20 messages.');
-  const now = Date.now(), db = withAuditDb(env.DB, { source: 'system', actor: 'Jarvis mailbox import', actorType: 'system' });
+  const now = Date.now(), db = withAuditDb(env.DB, { source: 'system', actor: options.actor || 'Jarvis mailbox import', actorType: 'system' });
   let saved = 0, joined = 0;
   for (const raw of messages as any[]) {
     const account = coaEmail(raw?.account), email = coaEmail(raw?.from), messageId = typeof raw?.messageId === 'string' ? raw.messageId : '';
@@ -53,12 +63,16 @@ export async function recordMailboxInquiries(env: Env, messages: unknown) {
     if (!raw || typeof raw !== 'object' || account !== MAILBOX || !messageId || messageId.length > 300 || !Number.isSafeInteger(raw.receivedAt) || typeof raw.body !== 'string') fail('Invalid message.');
     // Our own mail, undeliverable senders and anything outside the recent window are not customer questions.
     if (!email || OWN.has(email) || raw.receivedAt < now - WINDOW || raw.receivedAt > now + 300000) continue;
-    const message = ownWords(clean(raw.body, 20000)).slice(0, MESSAGE_MAX);
+    const message = (options.prepared ? clean(raw.body, 20000) : ownWords(clean(raw.body, 20000))).slice(0, MESSAGE_MAX);
     if (!message) continue;
     const subject = line(raw.subject, 150) || 'Email to ' + MAILBOX, name = line(raw.name, 100) || email;
     const id = uuidFrom(await coaHash('mailbox-inquiry:' + account + ':' + messageId));
     if (await env.DB.prepare('SELECT 1 FROM requests WHERE id=?').bind(id).first()) continue;
     if (threadId) {
+      // One email, one place. An email already added to a request stays there for good, whatever happened to that
+      // request since. Without this, a second reader meeting the same email after the request was answered would
+      // show the customer's old words again as a new question.
+      if (await env.DB.prepare("SELECT 1 FROM requests WHERE kind='contact' AND json_extract(CASE WHEN json_valid(data) THEN data ELSE '{}' END,'$.mailbox.threadId')=? AND EXISTS(SELECT 1 FROM json_each(CASE WHEN json_valid(data) THEN data ELSE '{}' END,'$.mailbox.messageIds') WHERE value=?) LIMIT 1").bind(threadId, messageId).first()) continue;
       // A conversation the desk already holds takes the email itself, exactly as the follow-up import does: it is
       // added to that conversation and an answered request reopens. Owner rule (Dec 4 2026): no customer email may
       // wait on one particular computer. Before this, only the Mac that had sent the answer could import a reply.
@@ -98,7 +112,7 @@ export async function recordMailboxInquiries(env: Env, messages: unknown) {
         continue;
       }
     }
-    const spam = looksLikePitchText(subject, message) || looksLikeSolicitation(subject, message);
+    const spam = Boolean(options.spam) || looksLikePitchText(subject, message) || looksLikeSolicitation(subject, message);
     const data = { name, email, subject, message, origin: 'mailbox', receivedAt: raw.receivedAt, mailbox: { account, ...(threadId ? { threadId } : {}), messageIds: [messageId] } };
     const result = await db.prepare('INSERT OR IGNORE INTO requests(id,owner,kind,data,status,created) VALUES(?,?,?,?,?,?)').bind(id, null, 'contact', JSON.stringify(data), spam ? 'spam' : 'new', now).run();
     if (!result.meta.changes) continue;

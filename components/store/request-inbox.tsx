@@ -32,7 +32,7 @@ export type DeskCoa = { sha256: string; productName: string; strength: string; f
 export type RequestForward = { id: string; to: string; by: string; note: string; status: 'sending' | 'unknown' | 'accepted' | 'failed'; created: number };
 export type TeamMember = { email: string; name: string; role: string };
 export type CaseEntry = { requestId: string; issue: string; resolutions: string[]; note: string; updated: number; updatedBy: string; name: string; subject: string };
-export type DeskOptions = { team?: TeamMember[]; links?: { label: string; url: string }[]; coas: DeskCoa[]; codes: { code: string; percentOff: number }[]; rules: { id: string; rule: string; issue?: string | null }[]; learning: { recent: number; unchanged: number }; legacyDrafts?: number; bridgeSeen: number | null; storeSends?: boolean; careName?: string };
+export type DeskOptions = { team?: TeamMember[]; links?: { label: string; url: string }[]; coas: DeskCoa[]; codes: { code: string; percentOff: number }[]; rules: { id: string; rule: string; issue?: string | null }[]; learning: { recent: number; unchanged: number }; legacyDrafts?: number; bridgeSeen: number | null; storeSends?: boolean; careName?: string; mailReads?: boolean; mailChecked?: number | null; mailStuck?: number };
 type Props = {
   requests: readonly CustomerRequest[];
   activeTab?: boolean;
@@ -564,6 +564,12 @@ export function RequestInbox({ requests: initialRequests, activeTab = true, auto
   const bridgeQuiet = options?.bridgeSeen != null && now - options.bridgeSeen > 3 * 60000;
   // Jarvis heals a stuck pass within minutes; 15 minutes of silence means it needs a person (Oct 14 2026).
   const bridgeStopped = options?.bridgeSeen != null && now - options.bridgeSeen > 15 * 60000;
+  // The store reads the contact mailbox itself every five minutes. Twenty minutes without a full read needs a person.
+  const mailReads = Boolean(options?.mailReads);
+  const mailLate = mailReads && options?.mailChecked != null && now - options.mailChecked > 20 * 60000;
+  const mailStuck = mailReads ? Math.max(0, Math.trunc(options?.mailStuck || 0)) : 0;
+  // Once the store both sends the replies and reads the mailbox, no computer is involved and its check-ins say nothing.
+  const bridgeMatters = !(options?.storeSends && mailReads);
   const active = rows.find(row => row.request.id === selected) || null;
   const siblings = active ? (family[emailKey(active.request)] || []).filter(r => r.id !== active.request.id && r.status !== 'deleted') : [];
   return <section className={styles.inbox} aria-labelledby="request-inbox-title" aria-busy={busy || refreshing}>
@@ -603,7 +609,9 @@ export function RequestInbox({ requests: initialRequests, activeTab = true, auto
         <button type="submit" className={styles.action} disabled={!newRule.trim()}>Add rule</button>
       </form>
     </div>}
-    {bridgeQuiet && (options?.storeSends
+    {mailLate && <p className={styles.alarm} role="alert">{'New customer emails have not been checked since ' + when(options!.mailChecked!) + '.' + (options?.storeSends ? ' Replies you send still go out.' : '') + ' Tell the owner.'}</p>}
+    {mailStuck > 0 && <p className={styles.alarm} role="alert">{(mailStuck === 1 ? '1 email' : mailStuck + ' emails') + ' in the store mailbox could not be brought in. Tell the owner.'}</p>}
+    {bridgeMatters && bridgeQuiet && (options?.storeSends
       // The store sends replies itself, so only incoming customer email still waits on a connected computer.
       ? bridgeStopped && <p className={styles.alarm} role="alert">{'New customer emails have not come in since ' + when(options.bridgeSeen!) + '. Replies you send still go out. Tell the owner.'}</p>
       : bridgeStopped

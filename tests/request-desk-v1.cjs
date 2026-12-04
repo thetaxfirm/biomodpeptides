@@ -415,6 +415,28 @@ async function main(){
   liveHost.props={...liveHost.props,activeTab:true};liveHost.render();await flush(liveHost);assert.equal(optionCalls,4);assert.equal(field(liveHost,'replyBody').props.value,'My unsaved reply stays here');
   optionGate=deferred();const detachedOptions=nextTick();liveHost.unmount();const optionWrites=liveHost.writes;optionGate.resolve({...options,bridgeSeen:Date.now()});optionGate=null;await detachedOptions;for(let i=0;i<4;i++)await Promise.resolve();assert.equal(liveHost.writes,optionWrites,'Late options never update an unmounted inbox');assert.equal(scheduled.size,0);liveHost=null;
 
+  // The store reads its own mailbox and sends the replies itself: a computer's check-ins say nothing any more, and the
+  // desk says so plainly when the store's own reading is late or one email could not be brought in.
+  const mailRequest=request('mail-reader');
+  const mountMail=async extra=>{const host=mount({...readonlyProps,requests:[mailRequest],requestReplies:{},onLoadOptions:async()=>({...options,bridgeSeen:now-60*60000,storeSends:true,careName:'Bryan',...extra})});await flush(host);return host;};
+  const closeMail=()=>{liveHost.unmount();assert.equal(scheduled.size,0);liveHost=null;};
+  liveHost=await mountMail({mailReads:true,mailChecked:Date.now()-60000,mailStuck:0});let mailText=text(liveHost.tree);
+  assert(!mailText.includes('have not come in since'),'A computer that stopped checking in an hour ago is not an alarm once the store reads the mailbox');
+  assert(!mailText.includes('have not been checked since'));assert(!mailText.includes('could not be brought in'));assert(!mailText.includes('Jarvis'));closeMail();
+  liveHost=await mountMail({mailReads:true,mailChecked:Date.now()-25*60000,mailStuck:2});mailText=text(liveHost.tree);
+  assert(mailText.includes('New customer emails have not been checked since '),'Twenty minutes without a full read of the mailbox is shown');
+  assert(mailText.includes('Replies you send still go out. Tell the owner.'));assert(mailText.includes('2 emails in the store mailbox could not be brought in. Tell the owner.'));
+  assert(!mailText.includes('have not come in since'));assert(!mailText.includes('Jarvis'));closeMail();
+  liveHost=await mountMail({mailReads:true,mailChecked:Date.now()-60000,mailStuck:1});mailText=text(liveHost.tree);
+  assert(mailText.includes('1 email in the store mailbox could not be brought in. Tell the owner.'));assert(!mailText.includes('have not been checked since'));closeMail();
+  // Reading the mailbox while a computer still sends the replies: the late notice makes no promise about sending,
+  // and the computer's own check-in notice stays.
+  liveHost=await mountMail({storeSends:false,mailReads:true,mailChecked:Date.now()-25*60000,mailStuck:0});mailText=text(liveHost.tree);
+  assert(/New customer emails have not been checked since [^.]+\. Tell the owner\./.test(mailText));assert(!mailText.includes('Replies you send still go out.'));assert(mailText.includes('Jarvis stopped checking in'));closeMail();
+  // Until the store reads the mailbox, new customer email still depends on a connected computer, and a leftover count is not shown.
+  liveHost=await mountMail({mailReads:false,mailChecked:null,mailStuck:5});mailText=text(liveHost.tree);
+  assert(mailText.includes('New customer emails have not come in since '));assert(!mailText.includes('could not be brought in'));assert(!mailText.includes('have not been checked since'));closeMail();
+
   // Audit records remain inside the collapsed internal details, after the real reply workflow.
   liveHost=mount({...readonlyProps,requests:[coaEvidenceRequest],onRefreshReplies:async()=>({replies:{},customerContext:{requestId:coaEvidenceRequest.id,context:evidence}})});openRow(liveHost,coaEvidenceRequest.id);await nextTick();await flush(liveHost);
   const internalHistory=nodes(liveHost.tree).find(n=>n.type==='details'&&text(n.props.children[0])==='Internal details & actions');

@@ -97,6 +97,13 @@ export const changeHistorySync=sqliteTable('change_history_sync',{
 export const providerHistoryPoll=sqliteTable('provider_history_poll',{
  source:text('source').primaryKey(),checkpoint:text('checkpoint').notNull().default('{}'),leaseId:text('lease_id').notNull(),leaseUntil:integer('lease_until').notNull().default(0),nextAttemptAt:integer('next_attempt_at').notNull().default(0),updated:integer('updated').notNull(),
 },t=>[check('provider_history_checkpoint_json',sql`json_valid(${t.checkpoint})`)]);
+// The store's own mailbox reader (0047): run state and handled message identifiers only. Outside the change history.
+export const mailboxReaderState=sqliteTable('mailbox_reader_state',{
+ id:integer('id').primaryKey(),started:integer('started').notNull(),since:integer('since').notNull(),checked:integer('checked'),attempted:integer('attempted'),alerted:integer('alerted'),error:text('error'),summary:text('summary').notNull().default('{}'),
+},t=>[check('mailbox_reader_state_singleton',sql`${t.id}=1`),check('mailbox_reader_state_summary_json',sql`json_valid(${t.summary})`)]);
+export const mailboxReaderSeen=sqliteTable('mailbox_reader_seen',{
+ messageId:text('message_id').primaryKey(),received:integer('received').notNull(),outcome:text('outcome').notNull(),attempts:integer('attempts').notNull().default(0),updated:integer('updated').notNull(),
+},t=>[index('mailbox_reader_seen_received').on(t.received)]);
 // A singleton row exists only inside each audit transaction, never across network calls.
 export const changeContext=sqliteTable('change_context',{
  id:integer('id').primaryKey(),actor:text('actor').notNull(),actorType:text('actor_type').notNull(),source:text('source').notNull(),action:text('action'),summary:text('summary'),

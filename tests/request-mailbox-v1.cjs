@@ -30,6 +30,10 @@ const replies=require('../lib/request-replies.ts');
  // Once that request is answered, a later email in the same conversation opens a new request.
  sql.prepare("UPDATE requests SET status='resolved'").run();
  r=await send([mail({messageId:'m3',body:'One more question about storage.'})]);assert.equal(r.saved,1);assert.equal(all().length,2);assert.equal(sends.length,2);
+ // An email already filed in one request is never copied into a newer request of the same conversation, so a second
+ // reader that meets it again (a computer's bridge, or the store's own mailbox reader) changes nothing.
+ r=await send([mail({messageId:'m2',body:'Any update?'})]);assert.deepEqual(r,{ok:true,saved:0,joined:0});assert.equal(all().length,2);
+ assert.deepEqual(all().find(q=>q.data.mailbox.messageIds.includes('m3')).data,{...all().find(q=>q.data.mailbox.messageIds.includes('m3')).data,message:'One more question about storage.',mailbox:{account:'contact@trybiomod.com',threadId:'t1',messageIds:['m3']}});assert.equal(sends.length,2);
  // A conversation the desk already holds takes the customer's email itself: it joins that conversation with only
  // the customer's own words and the answered request reopens. No computer has to hold the sent copy.
  const held=all()[0],DRAFT='00000000-0000-4000-8000-0000000000d1';assert.equal(held.status,'resolved');

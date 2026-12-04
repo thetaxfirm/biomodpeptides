@@ -1,0 +1,199 @@
+# The store reads its own mailbox release — 2026-12-04
+
+Author: Claude (working for the owner, in the owner's session). Owner instruction, Dec 4 2026:
+*"no need for my computer to be on"* and *"we cant have peoples orders falling through cracks."*
+
+This is Release 3 of the same day's work. Releases 1 and 2 are recorded in
+`docs/reply-desk-own-mail-release-2026-12-04-v1.md`. Release 3 is the commit that adds this file.
+
+**It deploys switched off.** Nothing reads the mailbox until the owner approves giving the store its
+own key to that one mailbox. Until then a connected computer still brings new customer email to the
+desk, exactly as before this release.
+
+## What was wrong
+
+After Release 2 a staff reply no longer needs a computer. A new customer email still did: only a
+computer's mailbox bridge brought email from the contact mailbox to the reply desk. With that
+computer asleep, a customer's email sat in the mailbox and the desk showed nothing. One email on
+Dec 3 took about four and a half hours to reach the desk for that reason.
+
+## What changed
+
+### The reader (`lib/mailbox-reader.ts`, new)
+
+Every five minutes (`worker.ts`, the tenth job on the five-minute schedule) the store may read its
+own contact mailbox and file what it finds through the two doors a computer's bridge already uses:
+
+- A customer's email goes through `recordMailboxInquiries` (`lib/request-mailbox.ts`): it becomes a
+  desk request, or joins the conversation it belongs to, and staff get the usual alert.
+- A reply a person sent straight from the mailbox is offered to `recordMailboxReplies`
+  (`lib/request-external.ts`), whose own check decides whether it answers a request.
+
+The reader decides nothing about a request's state itself and writes no customer-facing email.
+Change history records what it files as **Store mailbox reader** (system).
+
+**It only reads.** The key is used for one token exchange and for GET requests to the mailbox
+provider's message list and single-message endpoints. It never sends, labels, moves or deletes mail.
+The test asserts this over every call made.
+
+**The switch.** D1 `settings.mailbox_read_v1` = `{"mode":"store","since":<milliseconds>}` turns it
+on. Missing, unreadable or any other mode means off: one settings read per run and nothing else.
+`since` is the moment it was turned on. Mail received before it is left to whoever read the mailbox
+until then, so switching on never sweeps old mail onto the desk. A `since` that has not come yet is
+treated as "now".
+
+**What it keeps** (`drizzle/0047_mailbox_reader.sql`, `db/schema.ts`): one row of run state
+(`mailbox_reader_state`) and the identifiers of messages it has handled with an outcome word
+(`mailbox_reader_seen`). No addresses, no subjects, no message text. Both tables are rewritten every
+few minutes, so they stay outside change history on purpose. Rows older than the read window are
+pruned.
+
+**How a run goes.**
+
+1. List what arrived since the bookmark, minus six hours of overlap, Spam and Trash included, up to
+   ten pages.
+2. Read what it has not handled yet: at most twelve per run, four at a time, fewest tries first and
+   then oldest first.
+3. Decide what each email is and file it (table below). Remember its identifier.
+4. Move the bookmark only when the whole list was seen and nothing in it is still waiting. An email
+   that could not be read is tried again; nothing is skipped.
+
+| The email | What happens |
+| --- | --- |
+| Received before the switch was turned on | Left alone |
+| A draft, or a chat record | Left alone |
+| Sent from the mailbox by a person | Offered as an answer to that customer's open requests; the desk's own check decides |
+| Sent from the mailbox automatically (an automatic answer) | Left alone; it can never close a request |
+| From the store's own addresses or domain | Left alone |
+| An automatic answer or a delivery report | Left alone |
+| List or marketing mail, or a no-reply sender | Left alone, unless the sender is already a customer |
+| In the provider's spam folder, from a stranger | Filed under Spam on the desk, no staff alert |
+| In the provider's spam folder, from a customer | Filed as a normal request, or joins the open conversation |
+| No readable sender address | Left alone |
+| Anything else | Filed as a desk request with the sender's own words |
+
+"Already a customer" means the address has an order, or a request nobody marked spam or deleted.
+
+**What the desk shows for the text.** The sender's own words without the earlier mail quoted under
+them. A reply typed below the quote and a forwarded email keep their text. An HTML-only email is
+turned into plain lines. An email with no words of its own says so, and files that came with it are
+named ("Open the email in the store mailbox to see them"); attachments themselves are not copied.
+
+**Two readers side by side.** Both doors recognise an email the other reader already brought in:
+the request identifier is derived from the mailbox and the message identifier, and
+`lib/request-mailbox.ts` now also refuses to copy an email into a newer request of the same
+conversation when an earlier request already holds it. A computer's bridge and the store's reader
+can therefore both run during the changeover and nothing is filed twice.
+
+**When it cannot read.** A refused or missing key, a provider that does not answer and a usage limit
+are retried on the next run. The run does not count as a full read, the bookmark does not move, and
+a usage limit does not count as a failed try for any email. After thirty minutes without a full read
+the owner's alert channel gets one message (no addresses, no key); it is not repeated during the
+same outage. A single email the provider will not hand over is retried without holding up the
+others, shows on the desk after three tries, and is then tried less often.
+
+### The desk (`lib/request-replies.ts`, `components/store/request-inbox.tsx`)
+
+Desk options carry `mailReads`, `mailChecked` and `mailStuck`. While the store reads the mailbox:
+
+- "New customer emails have not been checked since ... Tell the owner." appears after twenty minutes
+  without a full read.
+- "N emails in the store mailbox could not be brought in. Tell the owner." appears while any email
+  has failed three times.
+- Once the store both sends the replies and reads the mailbox, a computer's check-ins no longer
+  matter and its notices are not shown.
+
+With the switch off every word on the desk is as it was.
+
+### Small changes to the doors
+
+- `lib/request-mailbox.ts`: exports the mailbox address, the own-address list, the message size and
+  the quote-stripping helper; takes the actor name, a spam mark and a "text already prepared" mark
+  from the caller; and has the one-email-one-place guard described above. The bridge's calls are
+  unchanged.
+- `lib/request-external.ts`: takes the actor name for change history from the caller. The bridge's
+  calls are unchanged.
+
+## Files
+
+`lib/mailbox-reader.ts` (new), `drizzle/0047_mailbox_reader.sql` (new), `db/schema.ts`,
+`lib/request-mailbox.ts`, `lib/request-external.ts`, `lib/request-replies.ts`,
+`components/store/request-inbox.tsx`, `worker.ts`, `tests/mailbox-reader-v1.cjs` (new, added to the
+release gate), `tests/request-mailbox-v1.cjs`, `tests/request-desk-v1.cjs`,
+`tests/change-history-system-v1.cjs` (knows the tenth scheduled job), `scripts/release-check.mjs`.
+
+## Tests run
+
+- `npm run check:release`: TypeScript and every isolated suite (result line under "Deployment and
+  observed result").
+- New `tests/mailbox-reader-v1.cjs`: in-memory database with every migration, a recorded stand-in
+  for the mailbox provider and one for the mail provider, synthetic addresses, no network. It
+  covers: off by default and off on an unreadable switch; no key; one attributed request with the
+  sender's own words and one staff alert; nothing read or filed twice, by this reader, by a
+  computer's bridge afterwards, or by this reader after its own notes are wiped; a second email
+  joining its conversation; every row of the table above; HTML-only mail, a Latin-1 body, files
+  only, a reply under the quote and a forward; a reply sent from the mailbox resolving its request
+  with the same row a bridge would write; every key and provider failure, the single owner alert and
+  recovery; one unreadable email with its pauses; usage limits; a message deleted between list and
+  read; paging, the twelve-per-run cap and oldest-first order; more mail than one check can list;
+  switching off and on again; a switch-on moment that has not come yet; that every provider call was
+  a read; hostile HTML within a time bound.
+- The same test was run against thirteen deliberate breakages of the reader (for example: Spam and
+  Trash not read, a partial read counted as full, a customer hidden by the spam folder, the bookmark
+  moving while mail waits). It failed on each one.
+- `tests/request-mailbox-v1.cjs`: an email already filed is not copied into a newer request of the
+  same conversation.
+- `tests/request-desk-v1.cjs`: the two new notices, and a computer's notices hidden only when the
+  store both sends and reads.
+- `tests/change-history-system-v1.cjs`: the reader runs once on the five-minute schedule with the
+  shared environment.
+
+No real mailbox was read, no real provider was called and no request was invented in the live store.
+
+## Runtime settings
+
+Secrets, set on the store's Worker only after the owner's approval. Names only; values are never
+written here or in the repository:
+
+- `MAILBOX_GOOGLE_CLIENT_ID`
+- `MAILBOX_GOOGLE_CLIENT_SECRET`
+- `MAILBOX_GOOGLE_REFRESH_TOKEN`
+
+Nonsecret, D1 `settings`:
+
+- `mailbox_read_v1` = `{"mode":"store","since":<milliseconds at switch-on>}`. Not set by this
+  release.
+
+To switch it off again, delete `mailbox_read_v1`. To remove the store's access entirely, delete the
+three secrets. Requests already filed are unaffected.
+
+## Deployment and observed result
+
+Recorded after the deployment (see the end of this file).
+
+## Outstanding gaps
+
+- **Not switched on.** It needs the owner's approval to give the store a key to the contact mailbox.
+  Until then a connected computer still brings new customer email to the desk.
+- **The key planned for it is broader than reading.** The existing sign-in for that mailbox also
+  allows sending and changing mail. The store's code only reads with it (asserted in the test), but
+  the key itself is not read-only. A read-only key would need a new sign-in by the owner.
+- **The provider project and its usage limits are shared** with the owner's other tools that read
+  the same mailbox. The reader's normal cost is one list call every five minutes.
+- **Not verified against the live provider.** The reader has only run against a stand-in built from
+  the provider's documented behaviour. Its first real run happens at switch-on and must be watched.
+- **A reply sent straight from the mailbox before the desk has the customer's email** does not mark
+  that request answered later. Staff resolve it by hand.
+- **Mail that arrives while the switch is off** is left to the other reader. Turning the switch on
+  never reaches back.
+- **Automatic mail from other companies is left in the mailbox** (delivery reports, no-reply
+  notices, list mail from non-customers). It is not shown on the desk.
+- **A reply with the customer's words between quoted lines** keeps only the words before the first
+  quote.
+- **Attachments are named, not copied.** Staff open the mailbox to see them.
+- **Bounces are not shown on the desk**, a store-sent reply still starts a new conversation in the
+  customer's mail app, and automatic store mail still signs with the standing default name. These
+  are unchanged from Release 2.
+- **Scheduled-run budget.** The reader shares one scheduled run with nine other jobs. A normal run
+  is about five database queries and two provider calls; a backlog run is capped at twelve emails.
+  The platform's per-run limits were not measured under a backlog.
