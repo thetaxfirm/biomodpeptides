@@ -1,11 +1,11 @@
 import Link from 'next/link';
-import { type Product } from '@/lib/catalog';
-import { eligibleDiscovery, otherVialSizes } from '@/lib/product-discovery';
+import { products as catalogProducts, type Product } from '@/lib/catalog';
+import { eligibleDiscovery, otherVialSizes, productHeading, sizedVial } from '@/lib/product-discovery';
 import { packContents, packUnitLimit } from '@/lib/packs';
 import { batchFor, batchPath } from '@/lib/testing';
 import { CoaPopup } from './batch-record';
 import { productQuestions } from '@/lib/product-questions';
-import { compoundAt, compoundForProduct, comparisonsFor, publishedCompound, pubchemUrl, referenceDataFor, referenceListFor } from '@/lib/compound-reference';
+import { compoundAt, compoundForProduct, comparisonsFor, publishedCompound, pubchemUrl, referenceDataFor, referenceListFor, sameCompoundProducts } from '@/lib/compound-reference';
 import { productLabel } from '@/lib/product-questions';
 import { collectionsFor } from '@/lib/collections';
 import styles from './product-research-details.module.css';
@@ -219,6 +219,8 @@ export function ProductResearchDetails({ product }: { product: Product }) {
   const compound = compoundForProduct(product.slug);
   const reference = referenceDataFor(product);
   const listedCompounds = referenceListFor(product);
+  const alsoListing = sameCompoundProducts(product.slug).map(x => ({ compound: x.compound,
+    products: x.products.map(slug => catalogProducts.find(p => p.slug === slug)).filter((p): p is Product => Boolean(p && eligibleDiscovery(p))) })).filter(x => x.products.length > 0);
   return <><section className={styles.questions} aria-labelledby="product-questions-heading">
     <h2 id="product-questions-heading">Product questions</h2>
     <div className={styles.answers}>
@@ -226,6 +228,7 @@ export function ProductResearchDetails({ product }: { product: Product }) {
         <h3>{item.question}</h3>
         {item.answer.map(paragraph => <p key={paragraph}>{paragraph}</p>)}
         {item.id === 'buy' && <p><Link href="/shop">Browse all research compounds</Link>{collectionsFor(product.slug).map(c => <span key={c.slug}>, or the <Link href={'/collections/' + c.slug}>{c.name.toLowerCase()} collection</Link></span>)}.</p>}
+        {item.id === 'buy' && alsoListing.map(x => <p key={x.compound.slug} data-same-compound={x.compound.slug}>Other Biomod products that list {x.compound.name}: {x.products.map((p, i) => <span key={p.slug}>{i > 0 && ', '}<Link href={'/product/' + p.slug}>{productHeading(p)}{sizedVial(p) ? ' vial' : ''}</Link></span>)}. Each is a separate product with its own contents and batch record.</p>)}
         {item.id === 'documentation' && compound && publishedCompound(compound) && <p><Link href={'/compounds/' + compound.slug}>{compound.name} reference data: CAS, formula, molecular weight{compound.sequence ? ' and sequence' : ''}</Link>.</p>}
         {item.id === 'documentation' && compound && publishedCompound(compound) && comparisonsFor(compound.slug).map(x => <p key={x.slug}><Link href={'/compare/' + x.slug}>{compoundAt(x.a)!.name} vs {compoundAt(x.b)!.name}: sequence and reference data side by side</Link>.</p>)}
         {item.id === 'documentation' && <p><CoaPopup product={product} label="Read this product's batch record and COA" className={styles.inlineCoa}/>. <Link href="/quality-standard#read-the-results">Understand purity and measured content</Link>.</p>}

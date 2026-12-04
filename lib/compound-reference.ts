@@ -131,6 +131,12 @@ export const referenceListFor = (product: { slug: string; casNumber?: string }):
   const rows = listed.map(cas => compounds.find(c => c.cas === cas && c.products.includes(product.slug) && publishedCompound(c)));
   return rows.every(Boolean) ? rows as Compound[] : [];
 };
+// Other published products that list a compound this product lists, per compound. A link between
+// separate products, never a statement that their contents are equivalent.
+export const sameCompoundProducts = (productSlug: string) => !published(productSlug) ? [] : compounds
+  .filter(c => c.products.includes(productSlug) && publishedCompound(c))
+  .map(c => ({ compound: c, products: c.products.filter(slug => slug !== productSlug && published(slug)) }))
+  .filter(x => x.products.length > 0);
 export const pubchemUrl = (c: Compound) => 'https://pubchem.ncbi.nlm.nih.gov/compound/' + c.cid;
 export const comparisonsFor = (slug: string) => comparisons.filter(c => (c.a === slug || c.b === slug) && publishedComparison(c));
 
