@@ -20,3 +20,9 @@ Layout, links, copy, the copper offer bar and menu are unchanged.
 - Local preview at 800, 1600 and 375 px wide: plum band and picture, no brown, three product links present.
 
 Deployment and live result are recorded below after publishing.
+
+## Deployment and observed result
+
+- Source commit `d801bdd` on shared main; Cloudflare Workers Builds deployed version `7e6c7498` at 2026-12-07 04:03 UTC.
+- Live `https://trybiomod.com/?measurement=off`: hero band computes to `rgb(43, 16, 48)`, the picture loads from `/brand/biomod-research-by-design-plum-v40.webp` at 2172 px wide, and the three product links point to `/softgels`, `/shop` and `/collections/research-sprays`.
+- Gap: the change-history importer was not run for this release.
