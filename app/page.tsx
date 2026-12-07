@@ -20,7 +20,7 @@ export async function generateMetadata({searchParams}: Props){return routeMetada
 export default async function Home({searchParams}: Props){const data=queryParams(await searchParams).size?null:await routeStructuredData('/',await requestSEO());return <main id="main-content" data-traffic-path="/">{data&&<script type="application/ld+json" dangerouslySetInnerHTML={{__html:jsonLd(data)}}/>}
   <section className="home-hero" aria-labelledby="home-hero-title">
     <div className="home-hero-stage"><div className="home-hero-canvas">
-      <img src="/brand/biomod-research-by-design-v38.webp" alt="Biomod. Research, by design. An AZURE softgel bottle, a BPC-157 10 mg vial and a FORGE spray bottle on a dark bronze surface." width={2172} height={724} fetchPriority="high"/>
+      <img src="/brand/biomod-research-by-design-plum-v40.webp" alt="Biomod. Research, by design. An AZURE softgel bottle, a BPC-157 10 mg vial and a FORGE spray bottle on a plum surface." width={2172} height={724} fetchPriority="high"/>
       <a className="home-hero-spot spot-softgels" href="/softgels"><span>Softgels</span></a>
       <a className="home-hero-spot spot-vials" href="/shop"><span>Vials</span></a>
       <a className="home-hero-spot spot-sprays" href="/collections/research-sprays"><span>Sprays</span></a>

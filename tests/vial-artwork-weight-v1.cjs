@@ -24,7 +24,7 @@ const LIMIT = 150 * 1024;
     }
   }
   // The homepage hero is the largest contentful paint.
-  const hero = '/brand/biomod-research-by-design-v38.webp';
+  const hero = '/brand/biomod-research-by-design-plum-v40.webp';
   assert(fs.readFileSync(path.join(root, 'app/page.tsx'), 'utf8').includes(hero), 'app/page.tsx uses the WebP hero');
   const heroFile = path.join(root, 'public', hero);
   assert(fs.statSync(heroFile).size <= 250 * 1024, 'Hero is at most 250 KB');
