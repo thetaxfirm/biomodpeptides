@@ -73,26 +73,26 @@ export const pageLastmod: Record<string, string> = {
   // (BPC-157), October 29 (name-variant answers on ten vial pages) and November 4 (Semax, Selank,
   // Tesamorelin descriptions).
   '/product/aod-9604-10mg': '2026-12-04',
-  '/product/softgel-chisel-aod-9604': '2026-12-04',
+  '/product/softgel-chisel-aod-9604': '2026-12-06',
   '/product/bpc-157-10mg': '2026-12-04',
-  '/product/forge-bpc-157-spray': '2026-12-04',
+  '/product/forge-bpc-157-spray': '2026-12-06',
   '/product/cjc-1295-no-dac-10mg': '2026-12-04',
   '/product/dsip-10mg': '2026-11-28',
   '/product/epitalon-50mg': '2026-12-04',
   '/product/ghk-cu-50mg': '2026-12-04',
-  '/product/glow-spray': '2026-12-04',
-  '/product/glutathione-reduced-l-glutathione': '2026-11-28',
+  '/product/glow-spray': '2026-12-06',
+  '/product/glutathione-reduced-l-glutathione': '2026-12-06',
   '/product/kisspeptin-10mg': '2026-11-28',
   '/product/kpv-10mg': '2026-12-04',
   '/product/mots-c-10mg': '2026-12-04',
   '/product/mots-c-40mg': '2026-12-04',
   '/product/nad-500mg': '2026-12-04',
-  '/product/flux-nad-spray': '2026-12-04',
+  '/product/flux-nad-spray': '2026-12-06',
   '/product/pt-141-10mg': '2026-12-04',
   '/product/selank': '2026-12-04',
-  '/product/equil-selank-spray': '2026-12-04',
+  '/product/equil-selank-spray': '2026-12-06',
   '/product/semax': '2026-12-04',
-  '/product/apex-semax-spray': '2026-12-04',
+  '/product/apex-semax-spray': '2026-12-06',
   '/product/ss-31-10mg': '2026-12-04',
   '/product/ss-31-50mg': '2026-12-04',
   '/product/tesamorelin-10mg': '2026-11-28',
@@ -104,9 +104,9 @@ export const pageLastmod: Record<string, string> = {
   '/compounds/melanotan-ii': '2026-11-29',
   '/compounds/o-304': '2026-11-29',
   '/compounds/tesofensine': '2026-11-29',
-  '/product/solara-melanotan-ii-spray': '2026-11-29',
-  '/product/softgel-sculptor-atx-304': '2026-11-29',
-  '/product/softgel-eraser-tesofensine': '2026-11-29',
+  '/product/solara-melanotan-ii-spray': '2026-12-06',
+  '/product/softgel-sculptor-atx-304': '2026-12-06',
+  '/product/softgel-eraser-tesofensine': '2026-12-06',
   // November 30: Dihexa, Ipamorelin, J-147 and Pinealon gained compound reference pages (values from
   // PubChem by CAS number). Run & Gun, the KLOW spray and the NEXUS and DELTA softgels show a
   // reference table with one row per listed compound, the reference index lists the four new
@@ -124,13 +124,17 @@ export const pageLastmod: Record<string, string> = {
   '/compounds/j-147': '2026-11-30',
   '/compounds/pinealon': '2026-11-30',
   '/product/run-gun-10mg': '2026-12-04',
-  '/product/klow-spray': '2026-12-04',
-  '/product/softgel-nexus-dihexa-j-147': '2026-11-30',
-  '/product/softgel-delta-pinealon-epithalon': '2026-12-04',
+  '/product/klow-spray': '2026-12-06',
+  '/product/softgel-nexus-dihexa-j-147': '2026-12-06',
+  '/product/softgel-delta-pinealon-epithalon': '2026-12-06',
   // December 4, 2026: 25 product pages gained an "Other Biomod products that list <compound>" line
   // linking the other published products of the same compound (dates above set to this day).
-  '/product/softgel-bionic-bpc-157-arginate-kpv-vitamin-e': '2026-12-04',
-  '/product/ignite-pt-141-oxy-spray': '2026-12-04',
+  '/product/softgel-bionic-bpc-157-arginate-kpv-vitamin-e': '2026-12-06',
+  '/product/ignite-pt-141-oxy-spray': '2026-12-06',
+  // December 6, 2026: the product questions and batch note on the 14 spray and softgel pages say
+  // "bottle" where they said "vial" (dates above set to this day, with Glutathione, whose contents
+  // sentence lost a repeated "/ vial"); Acetic Acid Solution 1% no longer describes packs it does not have.
+  '/product/acetic-acid-solution-1': '2026-12-06',
 };
 
 const later = (a: string, b: string) => (a > b ? a : b);

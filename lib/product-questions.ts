@@ -1,5 +1,5 @@
 import { type Product } from './catalog';
-import { packContents, packSizes, supportsPacks } from './packs';
+import { containerWord, packContents, packSizes, supportsPacks } from './packs';
 import { batchFor, batchStatus, coaRequestNoticeFor } from './testing';
 import { productNameVariants } from './product-names';
 
@@ -20,9 +20,10 @@ const capitalized = (text: string) => text.charAt(0).toUpperCase() + text.slice(
 export function productQuestions(product: Product): ProductQuestion[] {
   const packOptions = packSizes.slice(0, -1).join(', ') + ' or ' + packSizes.at(-1);
   const multiPacks = packSizes.slice(1, -1).join(', ') + ' or ' + packSizes.at(-1);
+  const unit = containerWord(product);
   const status = batchStatus(batchFor(product.id, product));
   const documentation = status === 'on-request' ? coaRequestNoticeFor(batchFor(product.id, product)) : status === 'matched'
-    ? 'The laboratory\'s original report for the lot printed on the vial label is published with this product. Open it for the full methods and results.'
+    ? 'The laboratory\'s original report for the lot printed on the ' + unit + ' label is published with this product. Open it for the full methods and results.'
     : 'The lab report for this lot is being updated. Contact BIOMOD anytime for the latest documentation.';
   const nameQuestions: ProductQuestion[] = product.slug === 'bpc-157-10mg' ? [
     { id: 'name-variants', question: 'Are BPC157, BPC 157 and BPC-157 the same product name?', answer: [
@@ -53,13 +54,16 @@ export function productQuestions(product: Product): ProductQuestion[] {
   return [
     { id: 'buy', question: `How do I buy ${productLabel(product)}?`, answer: [
       supportsPacks(product)
-        ? `Choose a single vial or a ${multiPacks}-pack on this page and add it to your cart, then check out.`
+        ? `Choose a single ${unit} or a ${multiPacks}-pack on this page and add it to your cart, then check out.`
         : 'Choose a quantity on this page and add it to your cart, then check out.',
       'Orders ship within the United States to adults age 21 and older purchasing for laboratory research. Available shipping services and charges are shown at checkout before payment.',
     ] },
-    { id: 'contents', question: 'What is included in a single vial or pack?', answer: [
-      `The listed contents for one ${product.name} vial are ${packContents(product) || 'not provided'}.${product.sku ? ` SKU: ${product.sku}.` : ''}`,
-      `Pack sizes of ${packOptions} count complete vials. The listed contents apply to each vial. Availability and quantity limits apply.`,
+    supportsPacks(product) ? { id: 'contents', question: `What is included in a single ${unit} or pack?`, answer: [
+      `The listed contents for one ${product.name} ${unit} are ${packContents(product).replace(/\s*\/\s*(vial|bottle)$/i, '') || 'shown on this page'}.${product.sku ? ` SKU: ${product.sku}.` : ''}`,
+      `Pack sizes of ${packOptions} count complete ${unit}s. The listed contents apply to each ${unit}. Availability and quantity limits apply.`,
+    ] } : { id: 'contents', question: 'What is included in one order?', answer: [
+      `Each unit ordered is one ${product.name}${packContents(product) ? ` with listed contents of ${packContents(product)}` : ''}.${product.sku ? ` SKU: ${product.sku}.` : ''}`,
+      'Availability and quantity limits apply.',
     ] },
     { id: 'documentation', question: 'What documentation is available for this product?', answer: [documentation] },
     ...nameQuestions,

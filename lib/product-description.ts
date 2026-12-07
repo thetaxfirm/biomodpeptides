@@ -1,5 +1,5 @@
 import { type Product, compound, cas, productFormat } from './catalog';
-import { packContents, packSizes, supportsPacks, packUnit } from './packs';
+import { packContents, packSizes, supportsPacks, packUnit, containerWord } from './packs';
 import { batchFor, batchStatus, matchingCertificateFor, reportedResult, coaRequestNoticeFor } from './testing';
 import { productLabel } from './product-questions';
 
@@ -30,7 +30,7 @@ export function productDescription(product: Product): string[] {
     : doc && lot ? `The batch record published with this product covers lot ${lot}.`
       + (reportDate ? ` The laboratory report dated ${reportDate}` : ' The laboratory report')
       + ([reported('purity') ? ` lists purity of ${reported('purity')}` : '', reported('assay') ? ` measured content of ${reported('assay')}` : ''].filter(Boolean).join(' and') || ' is published with this product')
-      + '. Match the lot on your vial label to the record before relying on it.'
+      + `. Match the lot on your ${containerWord(product)} label to the record before relying on it.`
     : lot ? `The lab report for lot ${lot} is being updated. Contact BIOMOD anytime for the latest documentation.`
     : 'The lab report for this lot is being updated. Contact BIOMOD anytime for the latest documentation.';
 

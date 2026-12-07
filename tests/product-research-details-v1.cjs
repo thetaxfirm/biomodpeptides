@@ -17,7 +17,7 @@ for (const extension of ['.ts', '.tsx']) require.extensions[extension] = (module
 require.extensions['.css'] = module => { module.exports = new Proxy({ __esModule: true }, { get: (target, key) => key === '__esModule' ? true : key === 'default' ? new Proxy({}, { get: (_, name) => String(name) }) : String(key) }); };
 
 const { products, money } = require('../lib/catalog.ts');
-const { packContents, packSizes } = require('../lib/packs.ts');
+const { packContents, packSizes, supportsPacks, containerWord } = require('../lib/packs.ts');
 const { eligibleDiscovery } = require('../lib/product-discovery.ts');
 const { productQuestions } = require('../lib/product-questions.ts');
 const { productReviewBlocks } = require('../lib/seo-policy.ts');
@@ -68,9 +68,11 @@ for (const product of products) {
   // One heading per question, counted from the questions themselves: adding a product question is a
   // normal editorial change, while a question that renders without a heading is a real regression.
   assert.equal((html.match(/<h3\b/g) || []).length, productQuestions(product).length, product.slug + ': every question gets a heading');
-  assert(html.includes(escape(product.name)) && html.includes(escape(packContents(product))));
+  assert(html.includes(escape(product.name)) && html.includes(escape(packContents(product).replace(/\s*\/\s*(vial|bottle)$/i, ''))));
   if (product.sku) assert(html.includes(escape(product.sku)));
-  assert(asText(html).includes('Pack sizes of ' + packSizes.slice(0, -1).join(', ') + ' or ' + packSizes.at(-1) + ' count complete vials.'));
+  // Packs count the container the product ships in (see tests/container-wording-v1.cjs); a product sold
+  // one at a time makes no pack statement.
+  assert.equal(asText(html).includes('Pack sizes of ' + packSizes.slice(0, -1).join(', ') + ' or ' + packSizes.at(-1) + ' count complete ' + containerWord(product) + 's.'), supportsPacks(product), product.slug + ': pack statement');
   // The batch link points at this product's own record once it has one, and falls back to the filtered
   // testing page until then. Either way it must reach this product's documentation, never a generic page.
   const record = batchFor(product.id, product);
