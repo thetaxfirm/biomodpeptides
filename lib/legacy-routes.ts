@@ -239,6 +239,20 @@ export const legacyRoutes: Record<string, string> = {
   'es/tag/unregulated-peptides': '/choosing-a-research-supplier',
   'es/tag/lipolysis': '/',
   'es/tag/terzepatide': '/',
+  // Old-domain URLs Bing listed on December 7, 2026 (Yahoo site:biomodpeptides.com) that still ended in
+  // a 404. Spanish shop and softgel pages go to their English equivalents, the chromatography tag to
+  // batch documents, lab topics to the COA standard, Las Vegas store tags to the store or about page.
+  'es/shop': '/shop',
+  'es/product-category/research-peptides': '/shop',
+  'es/softgels': '/softgels',
+  'es/peptide-softgels-las-vegas-biomod-storefront': '/softgels',
+  'research-grade-peptide-standards-quality-purity': '/quality-standard',
+  'es/research-peptide-supplier-las-vegas-analytical-standards-procurement': '/choosing-a-research-supplier',
+  'es/tag/chromatography': '/testing',
+  'es/tag/peptide-lab': '/quality-standard',
+  'es/tag/research-peptides-las-vegas-nevada': '/about',
+  'es/tag/las-vegas-peptide-dispensary': '/locations',
+  'es/tag/laboratory-supplies': '/about',
 };
 
 // Addresses the catch-all page answers with a permanent redirect: the table above, and the two

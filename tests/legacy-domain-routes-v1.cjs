@@ -200,6 +200,18 @@ const mappings = {
   '/es/tag/unregulated-peptides': '/choosing-a-research-supplier',
   '/es/tag/lipolysis': '/',
   '/es/tag/terzepatide': '/',
+  // Listed by Bing (via Yahoo) on December 7, 2026 and still ending in a 404.
+  '/es/shop': '/shop',
+  '/es/product-category/research-peptides': '/shop',
+  '/es/softgels': '/softgels',
+  '/es/peptide-softgels-las-vegas-biomod-storefront': '/softgels',
+  '/research-grade-peptide-standards-quality-purity': '/quality-standard',
+  '/es/research-peptide-supplier-las-vegas-analytical-standards-procurement': '/choosing-a-research-supplier',
+  '/es/tag/chromatography': '/testing',
+  '/es/tag/peptide-lab': '/quality-standard',
+  '/es/tag/research-peptides-las-vegas-nevada': '/about',
+  '/es/tag/las-vegas-peptide-dispensary': '/locations',
+  '/es/tag/laboratory-supplies': '/about',
 };
 
 (async () => {
@@ -240,7 +252,7 @@ const mappings = {
       await assert.rejects(handler(props(form)), error => error.digest === 'NEXT_REDIRECT;replace;/sitemap.xml;308;', form + ' must permanently redirect');
     }
   }
-  for (const unknown of ['/research-peptides/series-d/extra', '/research-peptides/series', '/tag/lab-supplier/extra', '/tag/nevada', '/es/tag/neuroscience/extra', '/es/tag/lipo', '/dsip-peptide-vendor', '/tag/tb500/extra', '/tag/tb-500', '/tag/peptide', '/tag/budget', '/es/tag/supplier', '/es/tag/biochemistry/extra', '/tag/lab-supply/extra', '/tag/lab', '/category/news/extra', '/category', '/feed/extra', '/sitemap_index', '/post-sitemap.xml', '/product-tag/not-a-tag', '/product-tag/blends/extra', '/tag/not-a-tag', '/tag/reproducibility/extra', '/research-peptides', '/research-peptides/not-a-category', '/tag/nevada-research-supply/extra', '/tag/peptides/extra', '/peptide-softgel-starter-kit', '/signup/extra', '/sign-up', '/research-peptides/all-research-peptides/extra', '/tag/las-vegas-peptides/extra', '/tag/softgels/extra', '/es/tag/not-a-tag', '/es/tag/nrs-332/extra', '/tag/peptide-basics', '/microbiology-research-peptide-reagents']) {
+  for (const unknown of ['/research-peptides/series-d/extra', '/research-peptides/series', '/tag/lab-supplier/extra', '/tag/nevada', '/es/tag/neuroscience/extra', '/es/tag/lipo', '/dsip-peptide-vendor', '/tag/tb500/extra', '/tag/tb-500', '/tag/peptide', '/tag/budget', '/es/tag/supplier', '/es/tag/biochemistry/extra', '/tag/lab-supply/extra', '/tag/lab', '/category/news/extra', '/category', '/feed/extra', '/sitemap_index', '/post-sitemap.xml', '/product-tag/not-a-tag', '/product-tag/blends/extra', '/tag/not-a-tag', '/tag/reproducibility/extra', '/research-peptides', '/research-peptides/not-a-category', '/tag/nevada-research-supply/extra', '/tag/peptides/extra', '/peptide-softgel-starter-kit', '/signup/extra', '/sign-up', '/research-peptides/all-research-peptides/extra', '/tag/las-vegas-peptides/extra', '/tag/softgels/extra', '/es/tag/not-a-tag', '/es/tag/nrs-332/extra', '/tag/peptide-basics', '/microbiology-research-peptide-reagents', '/es/shop/extra', '/es/softgels/extra', '/es/tag/chromatography/extra', '/es/tag/laboratory', '/research-grade-peptide-standards']) {
     for (const handler of [generateMetadata, Page]) {
       await assert.rejects(handler(props(unknown)), error => error.digest === 'NEXT_HTTP_ERROR_FALLBACK;404', unknown + ' must remain a genuine 404');
     }
