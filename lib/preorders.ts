@@ -16,3 +16,12 @@ export function mixesPreorder(lines: { id: number }[], products: Pick<Product, '
 export function hasPreorder(items: { product?: Pick<Product, 'activePreorder'> }[] = []) {
     return items.some(item => Boolean(item.product?.activePreorder));
 }
+/**
+ * A shared preorder notice above a collection speaks for every product that can be ordered there.
+ * Once any of them sells from stock, the collection shows no shared notice; each product still on
+ * preorder keeps the notice on its own card. Returns the product whose terms the shared notice shows.
+ */
+export function collectionPreorder<T extends Pick<Product, 'activePreorder' | 'inStock' | 'purchasable'>>(items: T[]): T | undefined {
+    const open = items.filter(p => p.inStock && p.purchasable);
+    return open.length > 0 && open.every(p => p.activePreorder) ? open[0] : undefined;
+}
