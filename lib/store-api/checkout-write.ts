@@ -12,6 +12,7 @@ import type { StorePostContext } from '@/lib/store-api/context';
 import { j, str } from '@/lib/store-api/shared';
 import { cartImports, requireShopper, shopperCart, currentPromoCode } from '@/lib/store-api/shopper';
 import { captureContact } from '@/lib/store-api/contact-capture';
+import { bestEffortCampaignRecord, recordCampaignConversion, recordNewEmailCampaign } from '@/lib/campaign-conversions';
 
 export async function checkoutWrite(context: StorePostContext) {
     const { req, action, b, s } = context;
@@ -37,8 +38,13 @@ export async function checkoutWrite(context: StorePostContext) {
         await rateLimit('checkout-contact:' + (req.headers.get('cf-connecting-ip') || s.id), 10);
         if (!validateLines(parse(s.cart, [])).length) throw new Error('Your cart is empty.');
         const contact = await saveCheckoutContact(database(), s.id, { email: b.email, phone: b.phone, emailOptIn: b.emailOptIn, textConsent: b.textConsent }, timestamp(), uid());
+        if (b.marketingAttribution) await bestEffortCampaignRecord(() => recordCampaignConversion(database(), 'checkout_contact', s.id, b.marketingAttribution));
         // The list and the shared contact book are secondary: a failure there must not stop checkout.
-        if (contact.emailOptIn) await subscribeFromCheckout(database(), contact.email, timestamp(), crypto.randomUUID()).catch(() => false);
+        if (contact.emailOptIn) {
+            const signupAt = timestamp();
+            const subscribed = await subscribeFromCheckout(database(), contact.email, signupAt, crypto.randomUUID()).catch(() => false);
+            if (subscribed && b.marketingAttribution) await bestEffortCampaignRecord(() => recordNewEmailCampaign(database(), contact.email, b.marketingAttribution, signupAt));
+        }
         await captureContact({ email: contact.email, owner: null, phone: contact.phone, source: 'order' });
         return j({ contact });
     }

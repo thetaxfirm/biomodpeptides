@@ -1,3 +1,4 @@
+import { validCampaignAttribution } from './campaign-attribution';
 import { paymentCheck } from './payment-check';
 import { savedBatch } from './batch-snapshot';
 import { withAuditDb, auditRun, type AuditActor } from './change-history';
@@ -190,7 +191,8 @@ export async function checkout(owner: string, lines: CartLine[], body: Record<st
     const { shippingOptions: _unselectedOptions, ...selectedQuote } = q;
     // The USPS result for this exact address travels with the order, so fulfillment knows whether to trust it.
     const addressCheck = savedAddressCheck(quoted.addressCheck);
-    const saved = { ...selectedQuote, ...(addressCheck ? { addressCheck } : {}), ...(guest ? guest.extra : {}), email, fingerprint, environment: paymentEnvironment(runtime()), campaignId, campaignLimit: campaign?.maxPerCustomer || null, unitCount: lines.reduce((s, l) => s + l.quantity, 0) };
+    const marketingAttribution = body.marketingAttribution ? validCampaignAttribution(body.marketingAttribution, timestamp()) : null;
+    const saved = { ...selectedQuote, ...(addressCheck ? { addressCheck } : {}), ...(guest ? guest.extra : {}), ...(marketingAttribution ? { marketingAttribution } : {}), email, fingerprint, environment: paymentEnvironment(runtime()), campaignId, campaignLimit: campaign?.maxPerCustomer || null, unitCount: lines.reduce((s, l) => s + l.quantity, 0) };
     const id = uid();
     const db=withAuditDb(database(), auditActor);
     try { await db.batch([

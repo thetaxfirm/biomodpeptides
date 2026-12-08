@@ -11,8 +11,9 @@ import { toast, Toaster } from 'sonner';
 import { mixesPreorder, preorderSeparateMessage } from '@/lib/preorders';
 import { measureShoppingStage, watchShoppingView, validShoppingQuote, validShoppingHandoff, type MeasureShopping } from '@/lib/shopping-measurement';
 import type { ShoppingStage } from '@/lib/shopping-metrics';
+import { browserCampaignVisit, campaignRequestBody } from '@/lib/campaign-attribution';
 const initialConfig: StoreConfig = { packDiscounts: { ...packDiscounts }, shippingCents: null, freeShippingAt: 20000, shippingOptions: normalizeShippingOptions(), presalesEnabled: false, rewardsEnabled: false, affiliateEnabled: false };
-export async function api(action: string, body?: unknown) { const r = await fetch('/api/store/' + action, { method: body ? 'POST' : 'GET', headers: body ? { 'Content-Type': 'application/json' } : undefined, body: body ? JSON.stringify(body) : undefined }); const d = await r.json() as any; if (!r.ok)
+export async function api(action: string, body?: unknown) { body = campaignRequestBody(action, body); const r = await fetch('/api/store/' + action, { method: body ? 'POST' : 'GET', headers: body ? { 'Content-Type': 'application/json' } : undefined, body: body ? JSON.stringify(body) : undefined }); const d = await r.json() as any; if (!r.ok)
     throw Object.assign(new Error(d.error || 'Please try again.'), { data: d, status: r.status }); return d; }
 type Store = {
     products: Product[];
@@ -67,6 +68,7 @@ const Context = createContext<{
 export function StoreProvider({ children, initialCatalog = initialProducts, shoppingMeasurementEnabled = false }: {
     children: ReactNode; initialCatalog?: Product[]; shoppingMeasurementEnabled?: boolean;
 }) {
+    useEffect(() => { browserCampaignVisit(); }, []);
     const [store, setStore] = useState({ ...defaults, products: initialCatalog });
     const [ready, setReady] = useState(false);
     const [loadError, setLoadError] = useState('');

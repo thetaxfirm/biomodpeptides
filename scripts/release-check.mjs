@@ -9,6 +9,7 @@ if (major < 22 || (major === 22 && minor < 13)) {
   process.exit(1);
 }
 const tests = [
+  "campaign-attribution-v1.cjs", "campaign-conversions-v1.cjs", "campaign-report-v1.cjs", "campaign-routes-v1.cjs",
   "heat-image-captions-v1.cjs",
   "admin-fulfillment-safety-v1.cjs", "admin-contact-integrity-v1.cjs", "admin-customer-ledger-v1.cjs", "admin-request-queue-v1.cjs", "change-history-sync-v1.cjs", "provider-history-sync-v1.cjs", "admin-section-reads-v1.cjs", "store-api-dispatch-v1.cjs", "admin-finance-v1.cjs",
   "report-window-v1.cjs", "report-cohorts-v1.cjs", "traffic-calendar-report-v1.cjs", "traffic-calendar-storage-v1.cjs", "traffic-calendar-worker-v1.mjs",

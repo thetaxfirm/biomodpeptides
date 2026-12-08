@@ -1,0 +1,23 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),ts=require('typescript'),{DatabaseSync}=require('node:sqlite');
+require.extensions['.ts']=(m,file)=>m._compile(ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{target:9,module:1}}).outputText,file);
+const {recordCampaignConversion,recordNewEmailCampaign}=require('../lib/campaign-conversions.ts');
+const sqlite=new DatabaseSync(':memory:');sqlite.exec(fs.readFileSync('drizzle/0048_campaign_attribution.sql','utf8'));
+sqlite.exec('CREATE TABLE email_signups(email TEXT PRIMARY KEY,created INTEGER)');
+const db={prepare(sql){let args=[];return {bind(...values){args=values;return this},async run(){return {meta:{changes:sqlite.prepare(sql).run(...args).changes}}},async first(){return sqlite.prepare(sql).get(...args)||null},async all(){return {results:sqlite.prepare(sql).all(...args)}}}}};
+const now=Date.UTC(2026,11,8),tags={source:'linkedin',medium:'organic_social',campaign:'dec2026_audience_to_inquiry',content:'bm01_lot_before_label',landedAt:now};
+(async()=>{
+ await recordCampaignConversion(db,'contact','fixture-request',tags,now);
+ await recordCampaignConversion(db,'contact','fixture-request',{...tags,source:'facebook'},now);
+ assert.equal(sqlite.prepare('SELECT count(*) n FROM campaign_conversion_attribution').get().n,1,'retry cannot move or duplicate attribution');
+ assert.equal(sqlite.prepare('SELECT source FROM campaign_conversion_attribution').get().source,'linkedin');
+ await recordCampaignConversion(db,'contact','fixture-other',{...tags,content:'person@example.invalid'},now);
+ assert.equal(sqlite.prepare('SELECT count(*) n FROM campaign_conversion_attribution').get().n,1);
+ sqlite.prepare('INSERT INTO email_signups VALUES(?,?)').run('fixture@example.invalid',now-1);
+ await recordNewEmailCampaign(db,'fixture@example.invalid',tags,now);
+ assert.equal(sqlite.prepare('SELECT count(*) n FROM campaign_conversion_attribution').get().n,1,'existing email is not a new signup');
+ sqlite.prepare('UPDATE email_signups SET created=?').run(now);
+ await recordNewEmailCampaign(db,'fixture@example.invalid',tags,now);
+ assert.equal(sqlite.prepare('SELECT count(*) n FROM campaign_conversion_attribution').get().n,2);
+ assert(!JSON.stringify(sqlite.prepare('SELECT * FROM campaign_conversion_attribution').all()).includes('@'),'no email retained in attribution table');
+ sqlite.close();console.log('PASS: isolated conversion persistence, deduplication, new-signup semantics and rejection of unapproved identifiers.');
+})().catch(e=>{console.error(e);process.exitCode=1});

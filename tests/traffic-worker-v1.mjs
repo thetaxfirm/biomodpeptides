@@ -107,6 +107,10 @@ try {
   assert.equal(shoppingReport.status, 403); assert.equal(shoppingReport.headers.get('set-cookie'), null); assert.equal(await shoppingTotal(), 6);
   const rejected = await mf.dispatchFetch(origin + '/api/metrics', { method: 'POST', headers: { ...headers, origin: 'https://unrelated.invalid' }, body: payload });
   assert.equal(rejected.status, 403); assert.equal(await total(), 4);
+  const campaignDenied = await mf.dispatchFetch(origin + '/api/metrics/campaign-report?days=invalid');
+  assert.equal(campaignDenied.status,403,'Campaign report authenticates before validating dates');
+  assert.equal(campaignDenied.headers.get('cache-control'),'no-store');
+  assert.deepEqual(await campaignDenied.json(),{error:'Report access required.'});
   const report = await mf.dispatchFetch(origin + '/api/metrics/report?days=invalid');
   assert.equal(report.status, 403, 'Anonymous authorization failure precedes invalid query validation in actual route');
   assert.equal(report.headers.get('set-cookie'), null); assert.equal(await total(), 4);

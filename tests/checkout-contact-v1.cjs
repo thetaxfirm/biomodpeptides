@@ -145,7 +145,7 @@ const signup = email => sql.prepare('SELECT * FROM email_signups WHERE email=?')
   const api = read('lib/store-api/checkout-write.ts');
   const handler = api.slice(api.indexOf("action === 'checkout-contact'"), api.indexOf("action === 'guest-start'"));
   assert(handler.includes('if (await customer()) return') && handler.includes("rateLimit('checkout-contact:'") && handler.includes("throw new Error('Your cart is empty.')"));
-  assert(handler.includes('saveCheckoutContact(') && handler.includes('if (contact.emailOptIn) await subscribeFromCheckout(') && handler.includes("captureContact({ email: contact.email, owner: null, phone: contact.phone, source: 'order' })"));
+  assert(handler.includes('saveCheckoutContact(') && /if \(contact.emailOptIn\) \{[\s\S]*?await subscribeFromCheckout\(/.test(handler) && handler.includes("captureContact({ email: contact.email, owner: null, phone: contact.phone, source: 'order' })"));
   assert(!/sendText|twilio|resend|fetch\(/i.test(handler + read('lib/checkout-contact.ts')), 'saving a contact sends nothing');
   assert(read('lib/store-api/state-read.ts').includes('contact: u ? null : await readCheckoutContact(database(), s.id)'), 'only a visitor who is not signed in gets the saved contact back');
   // Staff can see and download the list; the privacy policy says what is kept.

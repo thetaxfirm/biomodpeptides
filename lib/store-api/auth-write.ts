@@ -8,6 +8,7 @@ import type { StorePostContext } from '@/lib/store-api/context';
 import { j, str } from '@/lib/store-api/shared';
 import { cartImports } from '@/lib/store-api/shopper';
 import { captureContact } from '@/lib/store-api/contact-capture';
+import { bestEffortCampaignRecord, recordCampaignConversion } from '@/lib/campaign-conversions';
 
 export async function authWrite(context: StorePostContext) {
     const { req, action, b, secure, s } = context;
@@ -42,6 +43,7 @@ export async function authWrite(context: StorePostContext) {
             throw new Error('Passwords do not match.');
         // Supabase sends the verification email; unverified members cannot sign in (see customer() in lib/auth.ts).
         const d = await authCall('signup?redirect_to=' + encodeURIComponent(req.nextUrl.origin + '/login'), { email, password, data: { name, company, phone, business_type: businessType } });
+        if (b.marketingAttribution) await bestEffortCampaignRecord(() => recordCampaignConversion(database(), 'registration_request', email.trim().toLowerCase(), b.marketingAttribution));
         await captureContact({ email, owner: typeof d?.user?.id === 'string' ? d.user.id : typeof d?.id === 'string' ? d.id : null, name, phone, source: 'account' });
         (await cookies()).set(AUTH_RETURN_COOKIE, safeAuthReturn(b.returnTo), { httpOnly: true, secure, sameSite: 'lax', path: '/', maxAge: AUTH_RETURN_MAX_AGE });
         return j({ message: 'Almost done. Check your email and click the link to verify your membership, then sign in.', verificationRequired: true });

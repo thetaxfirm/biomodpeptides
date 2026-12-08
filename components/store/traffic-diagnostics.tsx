@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { ReportPeriodControls, useReportPeriod } from './report-period';
 import { ShoppingDiagnostics } from './shopping-diagnostics';
+import { CampaignDiagnostics } from './campaign-diagnostics';
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@/components/ui/table';
 import type { TrafficReport, TrafficPageGroup, TrafficSourceGroup } from '@/lib/traffic-metrics';
 import styles from './traffic-diagnostics.module.css';
@@ -92,5 +93,5 @@ export function TrafficDiagnostics() {
         <ul className={styles.limitations}>{visible.limitations.map(item => <li key={item}>{item}</li>)}</ul>
       </section>
     </>}
-  </section><ShoppingDiagnostics/></>;
+  </section><ShoppingDiagnostics/><CampaignDiagnostics/></>;
 }

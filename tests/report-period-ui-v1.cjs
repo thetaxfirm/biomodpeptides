@@ -53,6 +53,17 @@ const original={window:global.window,localStorage:global.localStorage,fetch:glob
  pending[0].resolve(overview);await flush();host.render();assert(text(host.tree).includes('Three current orders'));
  setField(host,'Sales comparison period','custom');setField(host,'First date','2026-03-08');setField(host,'Last date','2026-03-08');button(host,'Apply dates and time zone').props.onClick();host.render();assert.equal(pending[1].action,'admin-overview?timeZone=UTC&from=2026-03-08&to=2026-03-08');assert(!text(host.tree).includes('Three current orders'),'old current-work response is hidden while refreshing');
  pending[1].resolve({...overview,sales:[...overview.sales,{...overview.sales[0],label:'2026-03-08 through 2026-03-08 (UTC)'}]});await flush();host.render();assert(text(host.tree).includes('Three current orders'));assert(text(host.tree).includes('2026-03-08 through 2026-03-08 (UTC)'));assert(text(host.tree).includes('Needs attention always shows current work'));host.unmount();
+ // Campaign outcomes use a clearly provisional Pacific period and never export stale/error totals.
+ requests=[];const {CampaignDiagnostics}=load('components/store/campaign-diagnostics.tsx');host=mount(CampaignDiagnostics);
+ assert.equal(requests[0].url,'/api/metrics/campaign-report?days=14&timeZone=America%2FLos_Angeles');
+ assert.equal(button(host,'Download aggregate data').props.disabled,true);
+ const campaign={asOf:sample.asOf,window:{...sample.window,timeZone:'America/Los_Angeles'},coverageStartedAt:sample.asOf,conversions:[{kind:'contact',content:'bm01_lot_before_label',source:'linkedin',medium:'organic_social',records:3}],orders:[],limitations:['Fixture aggregate limit']};
+ requests[0].resolve({ok:true,json:async()=>campaign});await flush();host.render();assert(text(host.tree).includes('Saved inquiries'));assert(text(host.tree).includes('Today is provisional'));assert.equal(button(host,'Download aggregate data').props.disabled,false);
+ const previousDocument=global.document;let clicked=false,link;
+ global.document={createElement:()=>link={click(){clicked=true}}};button(host,'Download aggregate data').props.onClick();assert(clicked);assert.match(link.download,/biomod-campaign-aggregates.*json$/);global.document=previousDocument;
+ setField(host,'Campaign period','1');assert.equal(requests[0].options.signal.aborted,true);assert(!text(host.tree).includes('Saved inquiries'));assert.equal(button(host,'Download aggregate data').props.disabled,true);
+ requests[1].resolve({ok:false});await flush();host.render();assert(text(host.tree).includes('unavailable data is not zero'));assert.equal(button(host,'Download aggregate data').props.disabled,true);
+ button(host,'Refresh campaign totals').props.onClick();host.render();assert.equal(requests.length,3);requests[2].resolve({ok:true,json:async()=>({...campaign,conversions:[]})});await flush();host.render();assert(text(host.tree).includes('does not establish zero leads'));host.unmount();
  // The shared preference is browser-only and clearing it returns all reports to UTC.
  stored.set('biomod-report-time-zone','Invalid/Zone');host=mount(()=>React.createElement(period.ReportPeriodControls,{control:period.useReportPeriod()}));assert.equal(host.tree.props.control.selection.timeZone,'UTC');host.unmount();
  console.log('PASS: actual report controls validate applied custom dates/time zones, share a browser-only preference, never fetch partial drafts, keep Sales/Finance on one query, reject late responses and disable stale/error CSVs. No real network.');

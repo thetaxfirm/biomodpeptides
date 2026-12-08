@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 
 import { j } from '@/lib/store-api/shared';
+import { validCampaignAttribution } from '@/lib/campaign-attribution';
 
 /** Preserve the existing streamed byte limit and JSON validation before opening a session. */
 export async function readWriteBody(req: NextRequest): Promise<{ body: Record<string, any> } | { response: NextResponse }> {
@@ -31,5 +32,11 @@ export async function readWriteBody(req: NextRequest): Promise<{ body: Record<st
     const b = JSON.parse(raw);
     if (!b || typeof b !== 'object' || Array.isArray(b) || !req.headers.get('content-type')?.includes('application/json'))
         return { response: j({ error: 'A JSON object is required.' }, 400) };
+    if (b.marketingAttribution !== undefined) {
+        const attribution = req.headers.get('sec-gpc') === '1' || req.headers.get('dnt') === '1'
+            ? null : validCampaignAttribution(b.marketingAttribution);
+        delete b.marketingAttribution;
+        if (attribution) b.marketingAttribution = attribution;
+    }
     return { body: b };
 }

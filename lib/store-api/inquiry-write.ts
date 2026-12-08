@@ -16,6 +16,7 @@ import type { StorePostContext } from '@/lib/store-api/context';
 import { j, str } from '@/lib/store-api/shared';
 import { currentPromoCode } from '@/lib/store-api/shopper';
 import { captureContact } from '@/lib/store-api/contact-capture';
+import { bestEffortCampaignRecord, recordCampaignConversion, recordNewEmailCampaign } from '@/lib/campaign-conversions';
 
 function scheduleInquiryDelivery(env: ReturnType<typeof runtime>, requestId: string, kind: 'contact' | 'affiliate') {
     try {
@@ -43,6 +44,7 @@ export async function inquiryWrite(context: StorePostContext) {
         const u = await customer();
         const id = uid();
         await run('INSERT INTO requests(id,owner,kind,data,created) VALUES(?,?,?,?,?)', id, u?.id || null, 'contact', JSON.stringify(data), timestamp());
+        if (b.marketingAttribution) await bestEffortCampaignRecord(() => recordCampaignConversion(database(), 'contact', id, b.marketingAttribution));
         await captureContact({ email: data.email, owner: u?.id || null, name: data.name, source: 'contact_form' });
         // The saved inquiry remains successful if mail setup or enqueueing is unavailable.
         await Promise.allSettled([enqueueCoaRequest(runtime(), id), enqueueRequestAlert(runtime(), id)]);
@@ -62,7 +64,9 @@ export async function inquiryWrite(context: StorePostContext) {
     if (action === 'affiliate') return j({ error: 'Please reload the affiliate program to review the current agreement before applying.' }, 409);
     if (action === 'email-offer') {
         await rateLimit('email-offer:' + (req.headers.get('cf-connecting-ip') || s.id), 5);
-        const result = await emailOfferSignup(database(), { email: b.email, consent: b.consent, path: b.path, trap: b.company }, timestamp(), crypto.randomUUID());
+        const signupAt = timestamp();
+        const result = await emailOfferSignup(database(), { email: b.email, consent: b.consent, path: b.path, trap: b.company }, signupAt, crypto.randomUUID());
+        if (result.saved && b.marketingAttribution) await bestEffortCampaignRecord(() => recordNewEmailCampaign(database(), result.email, b.marketingAttribution, signupAt));
         // Checkout starts with this email filled in. Losing that convenience must not fail the sign-up.
         if (result.saved) await rememberPopupEmail(database(), s.id, result.email, timestamp(), uid()).catch(() => undefined);
         return j({ saved: true });
