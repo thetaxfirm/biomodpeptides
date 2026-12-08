@@ -88,10 +88,10 @@ const published = slug => publication.productSlugs.includes(slug) && !productRev
   for (const c of collections) assert.equal(index.includes('href="/collections/' + c.slug + '"'), publishedCollection(c), 'index lists ' + c.slug + ' only while public');
   assert(sitemap.includes('/collections') && mayIndex('/collections', new URLSearchParams(), config), '/collections indexed');
   assert(productLinks(index).every(published), 'index links only published products');
-  // The spray collection shows the eight published sprays and none of the held ones.
+  // The spray collection shows all ten sprays (ZENITH and NOCTIS joined Dec 7 2026 once their bottle totals were confirmed).
   const sprays = collections.find(c => c.slug === 'research-sprays');
-  assert.equal(publishedProducts(sprays).length, 8);
-  assert(!publishedProducts(sprays).some(slug => /noctis|zenith/.test(slug)), 'held sprays stay out');
+  assert.equal(publishedProducts(sprays).length, 10);
+  assert(['noctis-blend-spray', 'zenith-semax-selank-spray'].every(slug => publishedProducts(sprays).includes(slug)), 'ZENITH and NOCTIS are listed');
   assert.deepEqual(collectionsFor('forge-bpc-157-spray').map(c => c.slug), ['research-sprays']);
 
   // Product pages lead to their collections; held products lead nowhere.

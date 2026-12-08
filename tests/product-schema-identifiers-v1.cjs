@@ -21,7 +21,7 @@ const reviewed = publication.productSlugs.map(slug => {
   assert(product, 'Every publication-listed product has a catalog record');
   return product;
 });
-assert.equal(reviewed.length, 35, 'The release audit covers all 35 current eligible products');
+assert.equal(reviewed.length, 37, 'The release audit covers all 37 current eligible products');
 let snapshot = { verified: true, products: products.map(product => ({ ...product })) };
 const originalLoad = Module._load, originalFetch = global.fetch;
 global.fetch = async () => { throw new Error('Network forbidden in schema tests'); };
@@ -96,7 +96,7 @@ function noInventedIdentifiers(node) {
       noInventedIdentifiers(data);
       assert.deepEqual(JSON.parse(jsonLd(data)), data, product.slug + ': Serialized graph preserves omitted identifiers');
     }
-    assert.equal(assigned, 34);
+    assert.equal(assigned, 36);
     assert.equal(missing, 1);
 
     const eligiblePreorder = snapshot.products.find(product => product.id === reviewed[0].id);

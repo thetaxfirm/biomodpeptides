@@ -39,8 +39,8 @@ export const collections: Collection[] = [
     intro: 'Vials that combine two or more compounds. Each product page lists every compound in the vial, the lot printed on its label and the laboratory report for that lot.',
     products: ['run-gun-10mg', 'wolverine-10mg', 'wolverine-20mg', 'klow-80mg', 'glow-70mg'] },
   { slug: 'research-sprays', name: 'Research Sprays', title: 'Research Compound Sprays',
-    description: 'Biomod research compounds in spray bottles: Semax, Selank, BPC-157, NAD+, GHK-Cu, PT-141 and Melanotan II, with total content per bottle.',
-    intro: 'Research compounds supplied as a solution in a spray bottle instead of a lyophilized vial. Each product page lists the compound, the total content per bottle and the available batch record. APEX is Semax, EQUIL is Selank, FORGE is BPC-157, FLUX is NAD+, GLOW is GHK-Cu, SOLARA is Melanotan II, IGNITE combines PT-141 with oxytocin, and KLOW combines GHK-Cu, BPC-157 and KPV.',
+    description: 'Biomod research compounds in spray bottles: Semax, Selank, BPC-157, NAD+, GHK-Cu, PT-141, Melanotan II and blends, with total content per bottle.',
+    intro: 'Research compounds supplied as a solution in a spray bottle instead of a lyophilized vial. Each product page lists the compound, the total content per bottle and the available batch record. APEX is Semax, EQUIL is Selank, FORGE is BPC-157, FLUX is NAD+, GLOW is GHK-Cu, SOLARA is Melanotan II, IGNITE combines PT-141 with oxytocin, KLOW combines GHK-Cu, BPC-157 and KPV, ZENITH combines Semax and Selank, and NOCTIS combines Pinealon, Selank, DSIP, oxytocin and melatonin.',
     products: ['apex-semax-spray', 'equil-selank-spray', 'forge-bpc-157-spray', 'flux-nad-spray', 'glow-spray', 'ignite-pt-141-oxy-spray', 'klow-spray', 'solara-melanotan-ii-spray', 'noctis-blend-spray', 'zenith-semax-selank-spray'], byFormat: true },
 ];
 

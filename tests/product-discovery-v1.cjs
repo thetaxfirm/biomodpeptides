@@ -25,7 +25,7 @@ const { Header, nav } = require('../components/store/header.tsx');
 const { StoreProvider } = require('../components/store/provider.tsx');
 const before = JSON.stringify(products);
 const reviewed = publication.productSlugs.filter(slug => !productReviewBlocks[slug]).sort();
-assert.equal(reviewed.length, 35, 'GHK-Cu, CJC-1295 No DAC and Run & Gun (Nov 2 2026) join the 17 reviewed targets; 8 sprays, 6 softgels and the acetic acid solution follow (Nov 14 2026)');
+assert.equal(reviewed.length, 37, 'GHK-Cu, CJC-1295 No DAC and Run & Gun (Nov 2 2026) join the 17 reviewed targets; 8 sprays, 6 softgels and the acetic acid solution follow (Nov 14 2026); ZENITH and NOCTIS follow (Dec 7 2026)');
 const vials = products.filter(product => product.categories.some(category => category.slug === 'research-compounds'));
 const ordered = orderHomeVials(products);
 assert.equal(products.length, 52, 'SS-31 50 mg and the unavailable Wolverine 20 mg have independent catalog records');
@@ -213,7 +213,7 @@ pageModule._compile(ts.transpileModule(fs.readFileSync(pageFilename, 'utf8'), {
   assert(featured.includes('thymosin-alpha-1-10mg'), 'The current 17th eligible vial is linked in the actual initial homepage');
   // Every reviewed softgel and spray keeps a crawlable home page link: two cards per
   // format and the rest as plain links, with no held product among them.
-  for (const [category, label, count] of [['softgels', 'More softgels', 6], ['spray-products', 'More sprays', 8]]) {
+  for (const [category, label, count] of [['softgels', 'More softgels', 6], ['spray-products', 'More sprays', 10]]) {
     const members = products.filter(product => product.categories.some(item => item.slug === category) && eligibleDiscovery(product));
     assert.equal(members.length, count, category + ': reviewed members');
     for (const product of members) assert(featured.includes(product.slug), product.slug + ' keeps an initial homepage link');

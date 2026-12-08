@@ -40,7 +40,7 @@ assert.deepEqual(vials, sitemapVials, 'The linked set is exactly the sitemap pro
 // so these plain links are how the shop, the guides and the vial pages lead to them.
 const sitemapOthers = sitemapPaths(config).filter(p => p.startsWith('/product/')).map(p => p.slice(9)).filter(slug => !isVial(slug)).sort();
 const others = products.filter(p => !p.categories.some(c => c.slug === 'research-compounds') && eligibleDiscovery(p)).map(p => p.slug).sort();
-assert.equal(others.length, 15);
+assert.equal(others.length, 17);
 assert.deepEqual(others, sitemapOthers, 'The other-format linked set is exactly the rest of the sitemap product set');
 const otherHeading = 'Research sprays, softgels and lab supplies';
 

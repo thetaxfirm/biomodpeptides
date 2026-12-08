@@ -45,8 +45,6 @@ export const productReviewBlocks: Record<string, string> = {
   ...Object.fromEntries(products.filter(p => /heat/i.test(p.slug)).map(p => [p.slug, 'Public compound identity must be disclosed accurately before organic product promotion.'])),
   'softgel-methylene-blue-usp': 'Package image states dietary supplement and cognitive support; classification and marketing must be reconciled with the research-only site policy.',
   'softgel-lumen-ghk-cu-ahk-cu-astaxanthin-vitamin-e': 'Astaxanthin specification conflict requires resolution.',
-  'noctis-blend-spray': '110 mg / 111 mg container specification conflict requires resolution.',
-  'zenith-semax-selank-spray': '100 mg / 20 mg source specification conflict requires resolution.',
 };
 type Env = Record<string, string | undefined>;
 export function seoConfig(env: Env = {}) {

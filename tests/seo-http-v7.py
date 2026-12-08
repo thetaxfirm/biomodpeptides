@@ -37,6 +37,6 @@ status,headers,body=get('/sitemap.xml');assert status==200;assert len(ET.fromstr
 status,headers,body=get('/api/store/state');state=json.loads(body)
 assert len(state['products'])==50
 assert all('Purity:' not in p['description'] and 'cognitive support' not in p['description'].lower() for p in state['products'])
-for slug in ['noctis-blend-spray','zenith-semax-selank-spray']:
- assert 'pending confirmation' in next(p for p in state['products'] if p['slug']==slug)['sizes'][0]
+for slug,size in [('noctis-blend-spray','111mg / bottle'),('zenith-semax-selank-spray','100mg / bottle')]:
+ assert next(p for p in state['products'] if p['slug']==slug)['sizes'][0]==size
 print('PASS: route-specific titles and canonical URLs, preview noindex metadata and headers, factual descriptions, private routes, true 404s, robots policy, empty preview sitemap and cleaned public catalog data')
