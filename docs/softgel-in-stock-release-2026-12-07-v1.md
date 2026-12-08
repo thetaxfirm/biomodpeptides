@@ -55,3 +55,12 @@ The Preorders page (`/presales`) lists only products that are still preorders an
 - No softgel has a COA linked; the admin Products screen shows "COA not attached" for all eight.
 - Cart, checkout totals and the admin Products screen were not exercised on the live site (no purchase, no sign-in). They read the same merged catalog as the pages checked, which `preorder-pricing-v1.cjs` and the new suite cover.
 - CHISEL, NEXUS and the ten sprays remain on preorder with a past estimate and still show "Awaiting confirmed dispatch date". Each needs an owner decision: a current estimate, or a release like this one.
+
+## Deployment and observed result
+
+- Source commit `738dc68` on `main`, pushed 2026-12-08T05:32:31Z. GitHub "Website consistency" check: success.
+- Cloudflare Worker `biomod-peptides` version `5309e697-10f9-402e-b92f-d61bd408a33a`, deployed 2026-12-08T05:35:53Z (previous version `0e65f039-9ce2-4c86-9f40-07fe4eb9cc0b`).
+- Live after deployment (read-only, `?measurement=off`, desktop and 375 px wide): the `/softgels` hero shows no preorder notice. The collection lists AZURE $110.00, BIONIC $189.00, DELTA $179.00, ERASER $179.00, LUMEN $227.00 and SCULPTOR $239.00 with Add to cart, and CHISEL and NEXUS each with their own preorder notice. No console errors and no horizontal overflow.
+- `/shop?category=softgels`: the collection intro shows no preorder notice; two notices remain on the page, on the CHISEL and NEXUS cards.
+- `/presales` lists CHISEL, NEXUS and the ten sprays only. LUMEN product page: $227.00, "In stock", Add to cart.
+- `node scripts/change-history-import-v1.mjs --remote`: imported, 18 new provider evidence records, existing records preserved. Cloudflare account audit logs remain unavailable with the current login (known gap).
