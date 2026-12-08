@@ -16,8 +16,10 @@ export const legacyRoutes: Record<string, string> = {
   'es/locations': '/about',
   'es/product/kisspeptin-10mg': '/product/kisspeptin-10mg',
   'es/product/tesamorelin-10mg': '/product/tesamorelin-10mg',
-  'es/product/ghk-cu-50mg': '/shop',
-  'es/product/softgel-eraser-tesofensine': '/softgels',
+  // GHK-Cu 50mg and ERASER were on hold in October; both sell again, so their old Spanish
+  // product pages go to the product itself (December 8, 2026).
+  'es/product/ghk-cu-50mg': '/product/ghk-cu-50mg',
+  'es/product/softgel-eraser-tesofensine': '/product/softgel-eraser-tesofensine',
   'es/tag/biochemical-sourcing': '/choosing-a-research-supplier',
   'es/tag/biosafety': '/quality-standard',
   'es/tag/desert-biology': '/',

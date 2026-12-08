@@ -216,6 +216,17 @@ const mappings = {
 
 (async () => {
   const sitemap = sitemapPaths(config);
+  // An old product address whose product sells again must land on that product, not on a list page.
+  // Held products are absent from the sitemap, so they keep their general destination.
+  for (const [key, destination] of Object.entries(legacyRoutes)) {
+    const match = key.match(/^(?:es\/)?product\/([^/]+)$/);
+    if (!match || !sitemap.includes('/product/' + match[1])) continue;
+    assert.equal(destination, '/product/' + match[1], '/' + key + ' must go to its own live product page');
+    for (const handler of [generateMetadata, Page]) {
+      await assert.rejects(handler(props('/' + key)), error => error.digest === `NEXT_REDIRECT;replace;/product/${match[1]};308;`, '/' + key + ' must permanently redirect to its product');
+    }
+  }
+  for (const slug of ['ghk-cu-50mg', 'softgel-eraser-tesofensine']) assert.equal(legacyRoutes['es/product/' + slug], '/product/' + slug, slug + ' sells again');
   for (const [source, destination] of Object.entries(mappings)) {
     assert.equal(legacyRoutes[source.slice(1)], destination);
     assert(!legacyRoutes[destination.slice(1)], destination + ' must not chain into another alias');
