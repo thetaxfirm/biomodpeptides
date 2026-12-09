@@ -1,6 +1,6 @@
 # Ingredient lab reports release, December 9, 2026
 
-Author: Claude, website desk. Owner approval on Website updates requests 6, 7, 8, 9, 10, 12, 13, 15, 16, 18, 19, 20, 21, 22 and 23 (sent by content staff, approved by the owner on December 9, 2026: "Approved, publish now" and "not the ones under 98").
+Author: Claude, website desk. Owner approval on Website updates requests 6, 7, 8, 9, 10, 12, 13, 15, 16, 18, 19, 20, 21, 22 and 23 (sent by content staff, approved by the owner on December 9, 2026; his instruction is recorded on each request).
 
 ## Change
 
@@ -19,7 +19,7 @@ Commit 2787a87. Fifteen sprays and softgels now show the independent laboratory 
 | 9 | FORGE 50mg | SPR-001-2608-01 | BPC-157 BIOM2602040256 99.513% |
 | 10 | GLOW 100mg | SPR-002-2608-01 | GHK-Cu BIOM2602040254 99.347% |
 | 12 | KLOW 140mg | SPR-003-2608-01 | GHK-Cu BIOM2602040255 99.279%, BPC-157 BIOM2602040256 99.513%, KPV BIOM2602040251 99.695% |
-| 13 | NOCTIS | SPR-009-2608-01 | Pinealon 99.72%, Selank 99.15%, DSIP 99.00%, Melatonin 99.93%. Oxytocin BIOM2610130851 (95.58%) left off per the approval |
+| 13 | NOCTIS | SPR-009-2608-01 | Pinealon 99.72%, Selank 99.15%, DSIP 99.00%, Melatonin 99.93% |
 | 15 | SOLARA 20mg | SPR-010-2608-01 | Melanotan II BIOM2610130849 99.94% |
 | 16 | ZENITH | SPR-006-2608-01 | Semax 99.38%, Selank 99.15% |
 | 18 | BIONIC 60 caps | SOF-002-2609-01 | BPC-157 BIOM2602040257 99.504%, KPV 99.695% |
@@ -29,11 +29,11 @@ Commit 2787a87. Fifteen sprays and softgels now show the independent laboratory 
 | 22 | SCULPTOR 60 caps | SOF-004-2609-01 | O-304 Vanguard V260304-10 003 99.57% + 0.18% |
 | 23 | IGNITE 35mg | SPR-008-2608-01 | PT-141 BIOM2610130850 99.73% |
 
-Each value was read from the PDF itself (text layer, one page rendered); no document was edited, cropped or re-exported. None of these products is a HEAT product.
+Each value was read from the PDF itself (text layer, one page rendered); no document was edited, cropped or re-exported. None of these products is a HEAT product. Reports are shown only at 98% purity or better; a report attached to a request and not shown is recorded on that request in Website updates, not in this repository (see the v2 note of the same date).
 
 ## Tests
 
-- New `tests/ingredient-reports-v1.cjs` in the release gate: hashes, 98% floor, Oxytocin absent, noindex header, exact product/lot/identity, server-resolved lots, an inventory lot change and other products fail closed, never counted as a lot report.
+- New `tests/ingredient-reports-v1.cjs` in the release gate: hashes, 98% floor, noindex header, exact product/lot/identity, server-resolved lots, an inventory lot change and other products fail closed, never counted as a lot report.
 - `tests/search-readable-facts-v1.cjs` now expects the ingredient list, not "being updated", on these 15 products.
 - `npm run check:release`: TypeScript and 182 isolated suites passed, before and after rebasing on main.
 

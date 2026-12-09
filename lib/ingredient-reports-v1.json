@@ -1,6 +1,6 @@
 {
  "schema_version": 1,
- "approval": "Owner approval, December 9, 2026, on Website updates requests 6 to 23: show the attached laboratory reports for each product and label lot, and leave off any report whose purity is under 98%.",
+ "approval": "Owner approval, December 9, 2026, on Website updates requests 6 to 23: show the attached laboratory reports for each product and label lot. Reports are shown only at 98% purity or better.",
  "documents": [
   {
    "document_id": "ingredient-semax",
@@ -205,19 +205,6 @@
    "laboratory_batch": "BMXT04.12112025",
    "report_date": "3/17/2026",
    "purity": "99.57% + 0.18%"
-  }
- ],
- "not_published": [
-  {
-   "reported_name": "Oxytocin",
-   "laboratory_name": "Freedom Diagnostics",
-   "report_id": "BIOM2610130851",
-   "laboratory_batch": "BMOX.10012026",
-   "purity": "95.58%",
-   "reason": "Purity under the 98% label claim; left off by the owner approval.",
-   "requests": [
-    13
-   ]
   }
  ],
  "associations": [

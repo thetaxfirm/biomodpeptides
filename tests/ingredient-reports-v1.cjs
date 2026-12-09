@@ -8,7 +8,7 @@ const {products}=require('../lib/catalog.ts'),testing=require('../lib/testing.ts
 const data=require('../lib/ingredient-reports-v1.json');
 const sql=new DatabaseSync(':memory:');sql.exec('CREATE TABLE product_overrides(id INTEGER PRIMARY KEY,data TEXT); CREATE TABLE coa_original_reports(sha256 TEXT PRIMARY KEY,data TEXT,enabled INTEGER);');
 const db={prepare(query){const statement=(values=[])=>({bind:(...v)=>statement(v),first:async()=>sql.prepare(query).get(...values)||null,all:async()=>({results:sql.prepare(query).all(...values)}),run:async()=>({meta:sql.prepare(query).run(...values)})});return statement();}};
-// Request number -> product id, label lot and the reports shown (Oxytocin, 95.58%, is left off).
+// Request number -> product id, label lot and the reports shown.
 const expected={6:[770,'SPR-004-2608-01',['semax']],7:[771,'SPR-005-2608-01',['selank']],8:[772,'SPR-007-2608-01',['nad']],9:[773,'SPR-001-2608-01',['bpc256']],10:[4357,'SPR-002-2608-01',['ghk254']],
  12:[768,'SPR-003-2608-01',['ghk255','bpc256','kpv']],13:[775,'SPR-009-2608-01',['pinealon','selank','dsip','melatonin']],15:[774,'SPR-010-2608-01',['mt2']],16:[769,'SPR-006-2608-01',['semax','selank']],
  18:[776,'SOF-002-2609-01',['bpc257','kpv']],19:[781,'SOF-007-2609-01',['pinealon','epitalon']],20:[852,'SOF-001-2609-01',['tesofensine']],21:[777,'SOF-003-2609-01',['ahkcu','ghk254']],22:[778,'SOF-004-2609-01',['o304']],23:[767,'SPR-008-2608-01',['pt141']]};
@@ -19,7 +19,11 @@ const expected={6:[770,'SPR-004-2608-01',['semax']],7:[771,'SPR-005-2608-01',['s
   assert(Number(d.purity.match(/[\d.]+/)[0])>=98,d.filename+' meets the 98% label claim');
  }
  assert.deepEqual(fs.readdirSync(path.join(root,'public/certificates/ingredients')).sort(),data.documents.map(d=>d.filename).sort(),'every hosted ingredient file is recorded');
- assert(!JSON.stringify(data.documents).includes('BIOM2610130851'),'the Oxytocin report (95.58%) is not published');
+ // lib/testing.ts imports this file and client components import lib/testing.ts, so the whole file is in the scripts every
+ // visitor loads. It lists only the reports that are shown. A report attached to a request and not shown is recorded on
+ // that request in Website updates, never here.
+ assert.deepEqual(Object.keys(data).sort(),['approval','associations','documents','recorded_on','schema_version'],'the shipped record holds the shown reports only');
+ for(const purity of JSON.stringify(data).match(/"purity":"[^"]*"/g)||[])assert(Number(purity.match(/[\d.]+/)[0])>=98,'every purity in the shipped record meets the 98% label claim');
  assert(/^\/certificates\/ingredients\/\*\n\s+X-Robots-Tag: noindex, nofollow/m.test(fs.readFileSync(path.join(root,'public/_headers'),'utf8')),'ingredient reports stay out of search');
  assert.equal(data.associations.length,Object.keys(expected).length);
  const resolved=await batch.resolveProductBatches(db,products);
