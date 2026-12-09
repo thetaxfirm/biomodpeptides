@@ -40,3 +40,7 @@
   Link: <https://trybiomod.com/certificates/SS-31_10-mg.pdf>; rel="canonical"
 /certificates/Thymosin-Alpha-1_10-mg.pdf
   Link: <https://trybiomod.com/certificates/Thymosin-Alpha-1_10-mg.pdf>; rel="canonical"
+# Owner-approved ingredient reports (lib/ingredient-reports-v1.json). They print the laboratory's own
+# batch, not the product lot, so they stay readable but out of search.
+/certificates/ingredients/*
+  X-Robots-Tag: noindex, nofollow

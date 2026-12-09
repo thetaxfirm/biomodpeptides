@@ -19,7 +19,7 @@ for (const extension of ['.ts', '.tsx']) {
 require.extensions['.css'] = module => { module.exports = new Proxy({ __esModule: true }, { get: (target, key) => key === '__esModule' ? true : key === 'default' ? new Proxy({}, { get: (_, name) => String(name) }) : String(key) }); };
 const { products, compound, productFormat, cas, specificationNote } = require('../lib/catalog.ts');
 const { packContents } = require('../lib/packs.ts');
-const { batchRecords, batchStatus, certificateFor, matchingCertificateFor, reportedResult, coaOnRequest, coaRequestNotice } = require('../lib/testing.ts');
+const { batchRecords, batchStatus, certificateFor, matchingCertificateFor, reportedResult, coaOnRequest, coaRequestNotice, ingredientReportsFor } = require('../lib/testing.ts');
 const { ProductPage } = require('../components/store/catalog.tsx');
 const { BatchDetails, CertificateButton } = require('../components/store/batch-record.tsx');
 const { StoreProvider } = require('../components/store/provider.tsx');
@@ -63,7 +63,13 @@ for (const record of batchRecords) {
       assert(!html.includes('The available certificate identifies a different lot.'), 'No removed mismatch paragraph');
     }
     assert(!direct.includes('Open original PDF'), record.product_slug + ': missing document has no PDF link');
-    assert(html.includes('The lab report for this lot is being updated.'), record.product_slug + ': missing document remains explicit');
+    const ingredientReports = ingredientReportsFor(record);
+    if (ingredientReports.length) {
+      // Owner-approved ingredient reports (Dec 9 2026) list each original PDF, labelled as an ingredient report with the lab's own batch.
+      assert(html.includes('Independent laboratory reports on the ingredient') && !html.includes('Read original certificate'), record.product_slug + ': ingredient reports are not presented as the lot report');
+      for (const d of ingredientReports) assert(html.includes('href="' + escaped(d.url) + '"') && html.includes(escaped(d.laboratory_batch)), record.product_slug + ': ' + d.report_id + ' links its original PDF and shows its lab batch');
+      counts.ingredients = (counts.ingredients || 0) + 1;
+    } else assert(html.includes('The lab report for this lot is being updated.'), record.product_slug + ': missing document remains explicit');
     continue;
   }
   assert(direct.includes('href="' + escaped(certificate.url) + '"'), record.product_slug + ': actual original PDF URL is available without opening a dialog');

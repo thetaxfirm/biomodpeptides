@@ -1,0 +1,385 @@
+{
+ "schema_version": 1,
+ "approval": "Owner approval, December 9, 2026, on Website updates requests 6 to 23: show the attached laboratory reports for each product and label lot, and leave off any report whose purity is under 98%.",
+ "documents": [
+  {
+   "document_id": "ingredient-semax",
+   "filename": "semax-freedom-biom2610130847.pdf",
+   "url": "https://trybiomod.com/certificates/ingredients/semax-freedom-biom2610130847.pdf",
+   "sha256": "03718faaaf28f1c6441d1d451c86f0a6a665348ef5ead5e93c253483456d600a",
+   "laboratory_name": "Freedom Diagnostics",
+   "reported_name": "Semax",
+   "report_id": "BIOM2610130847",
+   "laboratory_batch": "BMSX.10012026",
+   "report_date": "10/15/2026",
+   "purity": "99.38%"
+  },
+  {
+   "document_id": "ingredient-selank",
+   "filename": "selank-freedom-biom2610130848.pdf",
+   "url": "https://trybiomod.com/certificates/ingredients/selank-freedom-biom2610130848.pdf",
+   "sha256": "b72b6492f68e11aefb64cb30b978a2e8fb25a08929027ca59b2613c5c184e834",
+   "laboratory_name": "Freedom Diagnostics",
+   "reported_name": "Selank",
+   "report_id": "BIOM2610130848",
+   "laboratory_batch": "BMSK.10012026",
+   "report_date": "10/15/2026",
+   "purity": "99.15%"
+  },
+  {
+   "document_id": "ingredient-mt2",
+   "filename": "melanotan-ii-freedom-biom2610130849.pdf",
+   "url": "https://trybiomod.com/certificates/ingredients/melanotan-ii-freedom-biom2610130849.pdf",
+   "sha256": "46aea47b7b10331fa128525b722941eb4bff42e706d1112b4c1519d28a697525",
+   "laboratory_name": "Freedom Diagnostics",
+   "reported_name": "Melanotan II",
+   "report_id": "BIOM2610130849",
+   "laboratory_batch": "BMM2.10012026",
+   "report_date": "10/15/2026",
+   "purity": "99.94%"
+  },
+  {
+   "document_id": "ingredient-pt141",
+   "filename": "pt-141-freedom-biom2610130850.pdf",
+   "url": "https://trybiomod.com/certificates/ingredients/pt-141-freedom-biom2610130850.pdf",
+   "sha256": "a12406087ce94771ab0c484924eb64c9be669410bd1c22719f4cb7951a8f6e7d",
+   "laboratory_name": "Freedom Diagnostics",
+   "reported_name": "PT-141",
+   "report_id": "BIOM2610130850",
+   "laboratory_batch": "BMPT.10012026",
+   "report_date": "10/15/2026",
+   "purity": "99.73%"
+  },
+  {
+   "document_id": "ingredient-pinealon",
+   "filename": "pinealon-freedom-biom2610130852.pdf",
+   "url": "https://trybiomod.com/certificates/ingredients/pinealon-freedom-biom2610130852.pdf",
+   "sha256": "99f824a7896f024aeb4a18ede5a937d349ab45f53aafd0565a042218c48d50f8",
+   "laboratory_name": "Freedom Diagnostics",
+   "reported_name": "Pinealon",
+   "report_id": "BIOM2610130852",
+   "laboratory_batch": "BMPN.10012026",
+   "report_date": "10/15/2026",
+   "purity": "99.72%"
+  },
+  {
+   "document_id": "ingredient-dsip",
+   "filename": "dsip-freedom-biom2610130853.pdf",
+   "url": "https://trybiomod.com/certificates/ingredients/dsip-freedom-biom2610130853.pdf",
+   "sha256": "ce6e877e80163d9c78c83154ab39a12d73923c2cc48f8665a0a36e9471d05500",
+   "laboratory_name": "Freedom Diagnostics",
+   "reported_name": "DSIP",
+   "report_id": "BIOM2610130853",
+   "laboratory_batch": "BMDP.10012026",
+   "report_date": "10/15/2026",
+   "purity": "99.00%"
+  },
+  {
+   "document_id": "ingredient-nad",
+   "filename": "nad-freedom-biom2610130854.pdf",
+   "url": "https://trybiomod.com/certificates/ingredients/nad-freedom-biom2610130854.pdf",
+   "sha256": "925033178667e4c7e91eb5b6090120c8d9bb587e5d7c85cf810d6104077ae1ce",
+   "laboratory_name": "Freedom Diagnostics",
+   "reported_name": "NAD+",
+   "report_id": "BIOM2610130854",
+   "laboratory_batch": "BMND.10012026",
+   "report_date": "10/15/2026",
+   "purity": "99.72%"
+  },
+  {
+   "document_id": "ingredient-melatonin",
+   "filename": "melatonin-freedom-biom2610130856.pdf",
+   "url": "https://trybiomod.com/certificates/ingredients/melatonin-freedom-biom2610130856.pdf",
+   "sha256": "96bbe3d3bb93f8172d9c41502047873e7ce47c0d076dd997a63f376ccab7aedc",
+   "laboratory_name": "Freedom Diagnostics",
+   "reported_name": "Melatonin",
+   "report_id": "BIOM2610130856",
+   "laboratory_batch": "BMML.10012026",
+   "report_date": "10/15/2026",
+   "purity": "99.93%"
+  },
+  {
+   "document_id": "ingredient-kpv",
+   "filename": "kpv-freedom-biom2602040251.pdf",
+   "url": "https://trybiomod.com/certificates/ingredients/kpv-freedom-biom2602040251.pdf",
+   "sha256": "4ff1dff07f7de3980c88a78db587420fbfe41a239cd84ec2c460523230bd0e0f",
+   "laboratory_name": "Freedom Diagnostics",
+   "reported_name": "KPV",
+   "report_id": "BIOM2602040251",
+   "laboratory_batch": "BMXTKV.12192025",
+   "report_date": "2/7/2026",
+   "purity": "99.695%"
+  },
+  {
+   "document_id": "ingredient-ghk254",
+   "filename": "ghk-cu-freedom-biom2602040254.pdf",
+   "url": "https://trybiomod.com/certificates/ingredients/ghk-cu-freedom-biom2602040254.pdf",
+   "sha256": "7ee00863ea6f82dab66bd170347f14a63d66da13482155bdcb349db1cd6f4e4b",
+   "laboratory_name": "Freedom Diagnostics",
+   "reported_name": "GHK-Cu",
+   "report_id": "BIOM2602040254",
+   "laboratory_batch": "BMNMGU.11272025",
+   "report_date": "2/7/2026",
+   "purity": "99.347%"
+  },
+  {
+   "document_id": "ingredient-ghk255",
+   "filename": "ghk-cu-freedom-biom2602040255.pdf",
+   "url": "https://trybiomod.com/certificates/ingredients/ghk-cu-freedom-biom2602040255.pdf",
+   "sha256": "d333c10ee6a10ba60ab8894888f778346c35380bd143b72af38d399e6adc7abe",
+   "laboratory_name": "Freedom Diagnostics",
+   "reported_name": "GHK-Cu",
+   "report_id": "BIOM2602040255",
+   "laboratory_batch": "BMCMGU.11272025",
+   "report_date": "2/7/2026",
+   "purity": "99.279%"
+  },
+  {
+   "document_id": "ingredient-bpc256",
+   "filename": "bpc-157-freedom-biom2602040256.pdf",
+   "url": "https://trybiomod.com/certificates/ingredients/bpc-157-freedom-biom2602040256.pdf",
+   "sha256": "a9b163dd0bd34c0b9eba65eeafcaebfadc94d81ab1560bea428f6fe7cc486408",
+   "laboratory_name": "Freedom Diagnostics",
+   "reported_name": "BPC-157",
+   "report_id": "BIOM2602040256",
+   "laboratory_batch": "BMCMB7.12032025",
+   "report_date": "2/7/2026",
+   "purity": "99.513%"
+  },
+  {
+   "document_id": "ingredient-bpc257",
+   "filename": "bpc-157-freedom-biom2602040257.pdf",
+   "url": "https://trybiomod.com/certificates/ingredients/bpc-157-freedom-biom2602040257.pdf",
+   "sha256": "60c113790d31fbc06c509a1d171d69188e7dcb13f0db456343171276a797eb9d",
+   "laboratory_name": "Freedom Diagnostics",
+   "reported_name": "BPC-157",
+   "report_id": "BIOM2602040257",
+   "laboratory_batch": "BMXTB7.12032025",
+   "report_date": "2/7/2026",
+   "purity": "99.504%"
+  },
+  {
+   "document_id": "ingredient-tesofensine",
+   "filename": "tesofensine-freedom-biom2602040242.pdf",
+   "url": "https://trybiomod.com/certificates/ingredients/tesofensine-freedom-biom2602040242.pdf",
+   "sha256": "c10d5cf2ebec735c691f6203d43c95a8188043a70f784f84854968de466cb5dd",
+   "laboratory_name": "Freedom Diagnostics",
+   "reported_name": "Tesofensine",
+   "report_id": "BIOM2602040242",
+   "laboratory_batch": "BMXHTE.11112025",
+   "report_date": "2/7/2026",
+   "purity": "98.585%"
+  },
+  {
+   "document_id": "ingredient-epitalon",
+   "filename": "epitalon-freedom-biom2606190250.pdf",
+   "url": "https://trybiomod.com/certificates/ingredients/epitalon-freedom-biom2606190250.pdf",
+   "sha256": "a3d4f9da3f52fb6a6f4391fa7c11c540ef9cc9298aa2f497a99ab1e8f103af9a",
+   "laboratory_name": "Freedom Diagnostics",
+   "reported_name": "Epithalon 10mg",
+   "report_id": "BIOM2606190250",
+   "laboratory_batch": "Softgel x-Epi",
+   "report_date": "06/22/2026",
+   "purity": "99.37%"
+  },
+  {
+   "document_id": "ingredient-ahkcu",
+   "filename": "ahk-cu-freedom-biom2606190251.pdf",
+   "url": "https://trybiomod.com/certificates/ingredients/ahk-cu-freedom-biom2606190251.pdf",
+   "sha256": "e64c4fee4e1ce9b957e90bed8899cad1d7fc1a17c2329c724d6adee6786a250d",
+   "laboratory_name": "Freedom Diagnostics",
+   "reported_name": "AHK-CU",
+   "report_id": "BIOM2606190251",
+   "laboratory_batch": "Softgel x-AHKCU",
+   "report_date": "06/22/2026",
+   "purity": "99.17%"
+  },
+  {
+   "document_id": "ingredient-o304",
+   "filename": "o-304-vanguard-v260304-10-003.pdf",
+   "url": "https://trybiomod.com/certificates/ingredients/o-304-vanguard-v260304-10-003.pdf",
+   "sha256": "84d6e889f71312ecfb87b449946de2047aa9bfb3f7449ada53a21669fe867a1f",
+   "laboratory_name": "Vanguard Laboratory",
+   "reported_name": "O-304",
+   "report_id": "V260304-10 003",
+   "laboratory_batch": "BMXT04.12112025",
+   "report_date": "3/17/2026",
+   "purity": "99.57% + 0.18%"
+  }
+ ],
+ "not_published": [
+  {
+   "reported_name": "Oxytocin",
+   "laboratory_name": "Freedom Diagnostics",
+   "report_id": "BIOM2610130851",
+   "laboratory_batch": "BMOX.10012026",
+   "purity": "95.58%",
+   "reason": "Purity under the 98% label claim; left off by the owner approval.",
+   "requests": [
+    13
+   ]
+  }
+ ],
+ "associations": [
+  {
+   "product_id": 770,
+   "product_slug": "apex-semax-spray",
+   "product_lot": "SPR-004-2608-01",
+   "expected_identity": "Semax",
+   "request": 6,
+   "document_ids": [
+    "ingredient-semax"
+   ]
+  },
+  {
+   "product_id": 771,
+   "product_slug": "equil-selank-spray",
+   "product_lot": "SPR-005-2608-01",
+   "expected_identity": "Selank",
+   "request": 7,
+   "document_ids": [
+    "ingredient-selank"
+   ]
+  },
+  {
+   "product_id": 772,
+   "product_slug": "flux-nad-spray",
+   "product_lot": "SPR-007-2608-01",
+   "expected_identity": "NAD+ (Nicotinamide Adenine Dinucleotide)",
+   "request": 8,
+   "document_ids": [
+    "ingredient-nad"
+   ]
+  },
+  {
+   "product_id": 773,
+   "product_slug": "forge-bpc-157-spray",
+   "product_lot": "SPR-001-2608-01",
+   "expected_identity": "BPC-157",
+   "request": 9,
+   "document_ids": [
+    "ingredient-bpc256"
+   ]
+  },
+  {
+   "product_id": 4357,
+   "product_slug": "glow-spray",
+   "product_lot": "SPR-002-2608-01",
+   "expected_identity": "GHK-Cu",
+   "request": 10,
+   "document_ids": [
+    "ingredient-ghk254"
+   ]
+  },
+  {
+   "product_id": 768,
+   "product_slug": "klow-spray",
+   "product_lot": "SPR-003-2608-01",
+   "expected_identity": "GHK-Cu + BPC-157 + KPV",
+   "request": 12,
+   "document_ids": [
+    "ingredient-ghk255",
+    "ingredient-bpc256",
+    "ingredient-kpv"
+   ]
+  },
+  {
+   "product_id": 775,
+   "product_slug": "noctis-blend-spray",
+   "product_lot": "SPR-009-2608-01",
+   "expected_identity": "Pinealon + Selank + DSIP + Oxy (oxytocin) + Melatonin",
+   "request": 13,
+   "document_ids": [
+    "ingredient-pinealon",
+    "ingredient-selank",
+    "ingredient-dsip",
+    "ingredient-melatonin"
+   ]
+  },
+  {
+   "product_id": 774,
+   "product_slug": "solara-melanotan-ii-spray",
+   "product_lot": "SPR-010-2608-01",
+   "expected_identity": "Melanotan II",
+   "request": 15,
+   "document_ids": [
+    "ingredient-mt2"
+   ]
+  },
+  {
+   "product_id": 769,
+   "product_slug": "zenith-semax-selank-spray",
+   "product_lot": "SPR-006-2608-01",
+   "expected_identity": "Semax + Selank",
+   "request": 16,
+   "document_ids": [
+    "ingredient-semax",
+    "ingredient-selank"
+   ]
+  },
+  {
+   "product_id": 776,
+   "product_slug": "softgel-bionic-bpc-157-arginate-kpv-vitamin-e",
+   "product_lot": "SOF-002-2609-01",
+   "expected_identity": "BPC-157 Arginate + KPV + Vitamin E",
+   "request": 18,
+   "document_ids": [
+    "ingredient-bpc257",
+    "ingredient-kpv"
+   ]
+  },
+  {
+   "product_id": 781,
+   "product_slug": "softgel-delta-pinealon-epithalon",
+   "product_lot": "SOF-007-2609-01",
+   "expected_identity": "Pinealon + Epitalon",
+   "request": 19,
+   "document_ids": [
+    "ingredient-pinealon",
+    "ingredient-epitalon"
+   ]
+  },
+  {
+   "product_id": 852,
+   "product_slug": "softgel-eraser-tesofensine",
+   "product_lot": "SOF-001-2609-01",
+   "expected_identity": "Tesofensine",
+   "request": 20,
+   "document_ids": [
+    "ingredient-tesofensine"
+   ]
+  },
+  {
+   "product_id": 777,
+   "product_slug": "softgel-lumen-ghk-cu-ahk-cu-astaxanthin-vitamin-e",
+   "product_lot": "SOF-003-2609-01",
+   "expected_identity": "GHK-Cu + AHK-Cu + Astaxanthin + Vitamin E",
+   "request": 21,
+   "document_ids": [
+    "ingredient-ahkcu",
+    "ingredient-ghk254"
+   ]
+  },
+  {
+   "product_id": 778,
+   "product_slug": "softgel-sculptor-atx-304",
+   "product_lot": "SOF-004-2609-01",
+   "expected_identity": "O-304 (ATX-304)",
+   "request": 22,
+   "document_ids": [
+    "ingredient-o304"
+   ]
+  },
+  {
+   "product_id": 767,
+   "product_slug": "ignite-pt-141-oxy-spray",
+   "product_lot": "SPR-008-2608-01",
+   "expected_identity": "PT-141 + Oxy (oxytocin)",
+   "request": 23,
+   "document_ids": [
+    "ingredient-pt141"
+   ]
+  }
+ ],
+ "recorded_on": "December 9, 2026 (Pacific)"
+}

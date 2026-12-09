@@ -32,3 +32,14 @@
    background and a colour together carry their own contrast and are left exactly as they are. */
 :global(html[data-theme='dark']) .coaEmail small { color:#b4b4b9; }
 :global(html[data-theme='dark']) .coaError { color:#f08a7e; }
+
+/* Owner-approved ingredient reports (Dec 9 2026): one row per report, the original PDF beside it. */
+.ingredientReports ul { list-style:none; margin:18px 0 0; padding:0; display:grid; gap:0; max-width:850px; }
+.ingredientReports li { display:flex; align-items:center; justify-content:space-between; gap:12px 24px; flex-wrap:wrap; padding:14px 0; border-top:1px solid #e3dacd; }
+.ingredientReports li:last-child { border-bottom:1px solid #e3dacd; }
+.ingredientReports li > div { display:flex; flex-direction:column; gap:4px; min-width:0; }
+.ingredientReports li strong { font-size:16px; font-weight:600; }
+.ingredientReports li span { font-size:13px; color:#6f6355; line-height:1.5; overflow-wrap:anywhere; }
+.ingredientReports li a { display:flex; align-items:center; gap:7px; min-height:44px; font-size:14px; }
+:global(html[data-theme='dark']) .ingredientReports li { border-color:#3a3836; }
+:global(html[data-theme='dark']) .ingredientReports li span { color:#b4b4b9; }
