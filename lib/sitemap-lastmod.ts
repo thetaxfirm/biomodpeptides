@@ -20,7 +20,10 @@ import { pressReleases } from './press-releases';
 // and seven spray titles (6662f66, November 24).
 // November 26, 2026: the owner had "peptide" removed again (credit card processing risk). Titles,
 // descriptions, headings and the "Browse all research compounds" link changed on every page.
-export const siteLastmod = '2026-11-26';
+// December 8, 2026: every page title (except the home page) changed: the brand suffix is now
+// " | Biomod" so titles fit 60 characters; legal, contact, location and batch pages, softgels
+// and two sprays also got new titles or descriptions (claude/ctr-titles-v1).
+export const siteLastmod = '2026-12-08';
 // October 17: da848db added free USPS Priority Mail at $250 and the 2 p.m. Pacific same-day
 // wording to every product page; 589ae41 moved the product images to WebP.
 // The same day the store was renamed Biomod Research Supply Company, changing every page's title.

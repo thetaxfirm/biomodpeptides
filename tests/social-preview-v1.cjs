@@ -39,7 +39,7 @@ try {
   assert(editorialPaths.includes('/') && editorialPaths.includes('/shop') && editorialPaths.some(p => p.startsWith('/news/')));
   for (const route of editorialPaths) {
     const metadata = routeMetadata(route, new URLSearchParams(), config);
-    const info = pageInfo(route), title = route === '/' ? info.title : info.title + ' | Biomod Research Supply Company';
+    const info = pageInfo(route), title = route === '/' ? info.title : info.title + ' | Biomod';
     assert.deepEqual(metadata.openGraph.images, [expectedImage], route + ': branded Open Graph image');
     assert.deepEqual(metadata.twitter.images, [{ url: expectedImage.url, alt: expectedImage.alt }], route + ': explicit Twitter image');
     assert.equal(metadata.twitter.card, 'summary', route + ': existing card presentation retained');
@@ -56,7 +56,7 @@ try {
     const route = '/product/' + product.slug;
     const metadata = routeMetadata(route, new URLSearchParams(), config);
     assert.deepEqual(metadata.openGraph.images, [{ url: origin + imagePath(product), alt: product.image.alt || product.name }], product.slug + ': product artwork unchanged');
-    assert.deepEqual(metadata.twitter, { card: 'summary', title: pageInfo(route).title + ' | Biomod Research Supply Company', description: pageInfo(route).description }, product.slug + ': product Twitter metadata unchanged');
+    assert.deepEqual(metadata.twitter, { card: 'summary', title: pageInfo(route).title + ' | Biomod', description: pageInfo(route).description }, product.slug + ': product Twitter metadata unchanged');
   }
 
   for (const route of ['/admin', '/admin/login', '/account', '/checkout', '/not-a-page', '/product/not-a-product', '/about-biomod']) {

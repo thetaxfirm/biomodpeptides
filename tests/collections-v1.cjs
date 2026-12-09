@@ -55,7 +55,7 @@ const published = slug => publication.productSlugs.includes(slug) && !productRev
     const route = '/collections/' + c.slug;
     for (const slug of c.products) assert(products.some(p => p.slug === slug), c.slug + ': ' + slug + ' exists');
     const info = pageInfo(route);
-    assert((info.title + ' | Biomod Research Supply Company').length <= 70, c.slug + ' title fits: ' + info.title);
+    assert((info.title + ' | Biomod').length <= 60, c.slug + ' title fits: ' + info.title);
     assert(info.description.length <= 160, c.slug + ' description length');
     // Indexed exactly while two or more of its products are published.
     const isPublic = c.products.filter(published).length >= 2;

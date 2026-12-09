@@ -63,7 +63,7 @@ const validCas = cas => { const m = /^(\d{2,7})-(\d\d)-(\d)$/.exec(cas); return 
     assert(/^C\d+H\d+/.test(c.formula) && /^\d+(\.\d+)?$/.test(c.weight) && c.cid > 0, c.slug + ' molecular data');
     if (c.sequence && c.residues && !c.sequence.includes('·')) assert.equal((c.sequence.match(/[A-Z][a-z]{2}/g) || []).length, c.residues, c.slug + ' residue count');
     const info = pageInfo('/compounds/' + c.slug);
-    assert((info.title + ' | Biomod Research Supply Company').length <= 70, c.slug + ' title fits: ' + info.title);
+    assert((info.title + ' | Biomod').length <= 60, c.slug + ' title fits: ' + info.title);
     assert(info.description.length <= 160, c.slug + ' description length');
     assert(publishedCompound(c), c.slug + ' has a published product');
     assert(mayIndex('/compounds/' + c.slug, new URLSearchParams(), config) && sitemap.includes('/compounds/' + c.slug), c.slug + ' indexed and in the sitemap');
@@ -165,7 +165,7 @@ const validCas = cas => { const m = /^(\d{2,7})-(\d\d)-(\d)$/.exec(cas); return 
 
   for (const x of comparisons) {
     const info = pageInfo('/compare/' + x.slug);
-    assert((info.title + ' | Biomod Research Supply Company').length <= 70, x.slug + ' title fits');
+    assert((info.title + ' | Biomod').length <= 60, x.slug + ' title fits');
     assert(sitemap.includes('/compare/' + x.slug), x.slug + ' in the sitemap');
     const html = render(React.createElement(ComparisonPage, { slug: x.slug }));
     assert.equal((html.match(/<h1\b/g) || []).length, 1);

@@ -9,23 +9,29 @@ import { compounds, comparisons, compoundTitle, compoundDescription, comparisonT
 
 export const previewOrigin = 'https://trybiomod.com';
 export const reviewedOn = '2026-10-08';
+// Every title but the home page ends with this short brand suffix, and the whole title stays
+// within 60 characters so Google shows it untruncated. The full company name is still the
+// WebSite name in structured data, which Google shows as the site name above the result.
+export const titleBrand = ' | Biomod';
+export const titleLimit = 60;
+export const fullTitle = (path: string, title: string) => path === '/' ? title : title + titleBrand;
 export const pageRecords: Record<string, { title: string; description: string; eligible: boolean; name?: string }> = {
   '/': { title: 'Buy Research Compounds | Biomod Research Supply Company', description: 'Buy research compounds from Biomod: BPC-157 10mg, MOTS-c, SS-31 and more, with available batch COAs and 1, 3, 5 and 10-packs. Research use only.', eligible: true },
-  '/softgels': { title: 'The Original RUO Softgel™ by BIOMOD', description: 'Explore BIOMOD RUO softgels with BPC-157 Arginate, KPV, GHK-Cu, AHK-Cu, Pinealon and Epitalon. Compare formulations and enteric design.', eligible: true },
+  '/softgels': { title: 'The Original RUO Softgel™ Collection', description: 'Explore BIOMOD RUO softgels with BPC-157 Arginate, KPV, GHK-Cu, AHK-Cu, Pinealon and Epitalon. Compare formulations and enteric design.', eligible: true },
   '/shop': { title: 'Buy Research Compounds Online', description: 'Buy research compounds for laboratory research: BPC-157, MOTS-c, SS-31, KPV and more. Compare vial sizes, per-mg pack prices and batch documentation.', eligible: true },
   '/about': { title: 'About Biomod and TryBiomod', description: 'TryBiomod.com is the online storefront for Biomod Research Supply Company, a U.S. Marine Corps veteran-owned company with Las Vegas retail roots.', eligible: true },
-  '/locations': { title: 'BIOMOD Locations', description: 'BIOMOD stores in Las Vegas, Nevada, the St. George area in Utah, and El Paso, Texas. Contact the team to confirm visiting details.', eligible: true },
-  '/contact': { title: 'Contact BIOMOD', description: 'Contact BIOMOD about product documentation, location details, existing orders and general questions.', eligible: true },
-  '/testing': { title: 'Batch Documents and Certificates', description: 'Search BIOMOD product lots and original certificates. Matching lots, mismatches and missing documentation are identified separately.', eligible: true },
+  '/locations': { title: 'BIOMOD Stores: Las Vegas, St. George, El Paso', description: 'BIOMOD stores in Las Vegas, Nevada, the St. George area in Utah, and El Paso, Texas. Contact the team to confirm visiting details.', eligible: true },
+  '/contact': { title: 'Contact BIOMOD: Orders, COAs and Questions', description: 'Contact BIOMOD at contact@trybiomod.com or by form about an order, the COA for the lot on your vial, store visiting details or general questions.', eligible: true },
+  '/testing': { title: 'Batch Lab Reports and COAs by Lot', description: 'Search the lot printed on your BIOMOD vial to open its batch record and original lab report: purity, measured content, report date and laboratory.', eligible: true },
   '/quality-standard': { title: 'Reading a COA: Lot, Purity, Assay', description: 'Learn how to match a research compound COA to its product lot, distinguish purity from measured content, and read the laboratory’s methods and limitations.', eligible: true },
   '/choosing-a-research-supplier': { title: 'Choosing a Research Compound Supplier', description: 'Check product identity, supplied lots, original COA results and missing handling documents. Compare research compound pack contents and total order costs.', eligible: true },
   '/research-use-only': { title: 'Research Use Policy', description: 'BIOMOD products are supplied for laboratory research. Review purchasing restrictions and the policy on dosing and medical advice.', eligible: true },
   '/news': { title: 'News and Press Releases', description: 'Press releases and announcements from Biomod Research Supply Company and TryBiomod.com, the online store for research compound vials and batch records.', eligible: true },
   '/faq': { title: 'How to Buy Research Compounds', description: 'How to buy research compounds from Biomod, plus answers about COAs, lot matching, purity versus measured content, pack sizes and U.S. shipping.', eligible: true },
-  '/shipping-policy': { title: 'Shipping Policy', description: 'BIOMOD U.S. shipping information, processing times and delivery support.', eligible: true },
-  '/returns-refunds': { title: 'Returns and Refunds', description: 'How to contact BIOMOD about damaged, incorrect or missing items and request an order review.', eligible: true },
-  '/terms-of-sale': { title: 'Terms of Sale', description: 'BIOMOD research purchasing terms, payment verification, order eligibility and policy references.', eligible: true },
-  '/privacy-policy': { title: 'Privacy Policy', description: 'How this BIOMOD storefront handles customer information, shopping sessions and privacy requests.', eligible: true },
+  '/shipping-policy': { title: 'Shipping Policy: U.S. Delivery and Cutoff Times', description: 'BIOMOD ships within the U.S. In-stock weekday orders placed before 2 p.m. Pacific normally process the same business day. Rates show at checkout.', eligible: true },
+  '/returns-refunds': { title: 'Returns and Refunds: Damaged or Incorrect Items', description: 'Received a damaged, incorrect or missing item? Contact BIOMOD within 48 hours of delivery with your order number and photos for an order review.', eligible: true },
+  '/terms-of-sale': { title: 'Terms of Sale for Research Purchases', description: 'Terms for buying from BIOMOD: buyers age 21 and older purchasing for laboratory research, payment verification, order acceptance and related policies.', eligible: true },
+  '/privacy-policy': { title: 'Privacy Policy: How Your Store Data Is Used', description: 'How TryBiomod.com uses your account, order and delivery details, which providers process them, its essential cookies, and card entry on a hosted page.', eligible: true },
   '/multi-pack': { title: 'Build and Save a Pack', description: 'Choose a 1, 3, 5 or 10-product BIOMOD pack. Save a selection and review current prices before adding it to your cart.', eligible: false },
   '/presales': { title: 'Presales', description: 'Current BIOMOD presale availability and release information.', eligible: false },
   '/international-partners': { title: 'Partnership Enquiries', description: 'Contact BIOMOD about research supply requirements and partnership enquiries.', eligible: false },
@@ -94,23 +100,33 @@ export function pageInfo(path: string) {
     const format = productFormat(p);
     // A spray or softgel bottle is named by its format; a lab supply by its own name.
     const name = `${p.name}${strength}${format === 'Vial' ? ' Research Vial' : format === 'Research supply' ? '' : ' ' + format}`;
-    // Keep "Buy <product> Research Vial | <brand>" within a 70-character result line;
+    const fits = (t: string) => (t + titleBrand).length <= titleLimit;
+    // A softgel title reads "Buy CHISEL RUO Softgels, 60 caps": mark, format, then count.
+    const softgel = format === 'Softgels', ruo = 'RUO Softgels' + (strength ? ',' + strength : '');
+    // Keep "Buy <product> Research Vial | <brand>" within the 60-character title limit;
     // a long product name drops the word Research from the title only.
-    const plainTitle = ('Buy ' + name + ' | Biomod Research Supply Company').length > 70 ? `Buy ${p.name}${strength} ${format}` : 'Buy ' + name;
-    // A spray is sold under a mark (APEX, FORGE) that says nothing about its contents, so
-    // the title also names the listed compound when the whole result line still fits in
-    // 70 characters. A longer blend keeps the mark-only title; vials and softgels never change.
-    const listed = format === 'Spray' ? (descriptionAliases(p)[0] || '').replace(/\s*\([^()]*\)$/, '') : '';
-    const namedTitle = `Buy ${p.name} ${listed}${strength} ${format}`;
-    const title = listed && (namedTitle + ' | Biomod Research Supply Company').length <= 70 ? namedTitle : plainTitle;
+    const plainTitle = softgel ? `Buy ${p.name} ${ruo}` : fits('Buy ' + name) ? 'Buy ' + name : `Buy ${p.name}${strength} ${format}`;
+    // A spray or softgel is sold under a mark (APEX, CHISEL) that says nothing about its
+    // contents, so the title also names the listed compound when the title still fits.
+    // A longer blend keeps the mark-only title; vials never change. HEAT products are
+    // name-only: their compound is never published, so they never get a named title.
+    const listed = (format === 'Spray' || softgel) && !/heat/i.test(p.slug) ? (descriptionAliases(p)[0] || '').replace(/\s*\([^()]*\)$/, '') : '';
+    const namedTitle = softgel ? `Buy ${p.name} ${listed} ${ruo}` : `Buy ${p.name} ${listed}${strength} ${format}`;
+    const title = listed && fits(namedTitle) ? namedTitle : plainTitle;
     if (p.slug === 'bpc-157-10mg') return { title: 'Buy BPC-157 10mg Vials', name,
       description: 'BPC-157 (BPC157) 10 mg single-compound vials from BIOMOD. Compare packs, current pricing, batch records and the Wolverine blend. Research use only.', eligible: !productReviewBlocks[p.slug] };
     const aliases = descriptionAliases(p);
     // Packs are named in the product's own unit (vials or bottles), and only where packs are sold.
     const offer = supportsPacks(p) ? `single ${packUnit(p)}s or 3, 5 and 10-packs, ` : '';
-    const describe = (names: string[]) => `Buy ${p.name}${strength}${names.length ? ' (' + names.join(', ') + ')' : ''}: ${offer}batch records and U.S. shipping. For laboratory research only.`;
-    // Keep the snippet within 160 characters: drop the alias list before anything else.
-    const description = describe(aliases).length <= 160 ? describe(aliases) : describe([]);
+    // An alias written "NAD+ (Nicotinamide Adenine Dinucleotide)" reads "NAD+, Nicotinamide
+    // Adenine Dinucleotide" inside the snippet's own parentheses; a qualifier inside a blend
+    // ("Oxy (oxytocin)") is dropped there, so the snippet never nests parentheses.
+    const flat = aliases.map(n => /^[^()]+\([^()]+\)$/.test(n) ? n.replace(/\s*\(([^()]+)\)$/, ', $1') : n.replace(/\s*\([^()]*\)/g, ''));
+    // A lab supply sold one at a time says what it is rather than only what it lacks.
+    const what = format === 'Research supply' && !offer ? ' from BIOMOD, a laboratory research supply with ' : ': ' + offer;
+    const describe = (names: string[], tail = 'For laboratory research only.') => `Buy ${p.name}${strength}${names.length ? ' (' + names.join(', ') + ')' : ''}${what}batch records and U.S. shipping. ${tail}`;
+    // Keep the snippet within 155 characters: shorten the closing line, then drop the alias list.
+    const description = [describe(flat), describe(flat, 'Research use only.'), describe([])].find(d => d.length <= 155) || describe([]);
     return { title, name, description, eligible: !productReviewBlocks[p.slug] };
   }
   return pageRecords[path] || { title: privatePath(path) ? 'Customer Services' : 'Page Not Found', description: 'BIOMOD customer services and research products.', eligible: false };

@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { runtime } from './runtime';
-import { canonicalPath, indexableProducts, mayIndex, pageInfo, productAt, seoConfig, privatePath, type SEOConfig } from './seo-policy';
+import { canonicalPath, fullTitle, indexableProducts, mayIndex, pageInfo, productAt, seoConfig, privatePath, type SEOConfig } from './seo-policy';
 import { imagePath } from './catalog';
 import { schemaAvailability } from './availability';
 import { publicCatalog } from './public-catalog';
@@ -33,7 +33,7 @@ export function routeMetadata(path: string, query: URLSearchParams = new URLSear
   const index = mayIndex(path, query, config);
   const follow = config.enabled && !privatePath(path);
   const canonical = config.origin + canonicalPath(path);
-  const title = path === '/' ? info.title : info.title + ' | Biomod Research Supply Company';
+  const title = fullTitle(path, info.title);
   const p = productAt(path);
   // Public editorial/store pages use the current brand mark. Product previews keep
   // their own catalog images; private, held and preview routes get no new artwork.
