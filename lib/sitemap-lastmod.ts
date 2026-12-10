@@ -78,24 +78,24 @@ export const pageLastmod: Record<string, string> = {
   '/product/aod-9604-10mg': '2026-12-04',
   '/product/softgel-chisel-aod-9604': '2026-12-06',
   '/product/bpc-157-10mg': '2026-12-04',
-  '/product/forge-bpc-157-spray': '2026-12-06',
+  '/product/forge-bpc-157-spray': '2026-12-09',
   '/product/cjc-1295-no-dac-10mg': '2026-12-04',
   '/product/dsip-10mg': '2026-11-28',
   '/product/epitalon-50mg': '2026-12-04',
   '/product/ghk-cu-50mg': '2026-12-04',
-  '/product/glow-spray': '2026-12-06',
+  '/product/glow-spray': '2026-12-09',
   '/product/glutathione-reduced-l-glutathione': '2026-12-06',
   '/product/kisspeptin-10mg': '2026-11-28',
   '/product/kpv-10mg': '2026-12-04',
   '/product/mots-c-10mg': '2026-12-04',
   '/product/mots-c-40mg': '2026-12-04',
   '/product/nad-500mg': '2026-12-04',
-  '/product/flux-nad-spray': '2026-12-06',
+  '/product/flux-nad-spray': '2026-12-09',
   '/product/pt-141-10mg': '2026-12-04',
   '/product/selank': '2026-12-04',
-  '/product/equil-selank-spray': '2026-12-06',
+  '/product/equil-selank-spray': '2026-12-09',
   '/product/semax': '2026-12-04',
-  '/product/apex-semax-spray': '2026-12-06',
+  '/product/apex-semax-spray': '2026-12-09',
   '/product/ss-31-10mg': '2026-12-04',
   '/product/ss-31-50mg': '2026-12-04',
   '/product/tesamorelin-10mg': '2026-11-28',
@@ -107,14 +107,14 @@ export const pageLastmod: Record<string, string> = {
   '/compounds/melanotan-ii': '2026-11-29',
   '/compounds/o-304': '2026-11-29',
   '/compounds/tesofensine': '2026-11-29',
-  '/product/solara-melanotan-ii-spray': '2026-12-06',
-  '/product/softgel-sculptor-atx-304': '2026-12-06',
-  '/product/softgel-eraser-tesofensine': '2026-12-06',
+  '/product/solara-melanotan-ii-spray': '2026-12-09',
+  '/product/softgel-sculptor-atx-304': '2026-12-09',
+  '/product/softgel-eraser-tesofensine': '2026-12-09',
   // November 30: Dihexa, Ipamorelin, J-147 and Pinealon gained compound reference pages (values from
   // PubChem by CAS number). Run & Gun, the KLOW spray and the NEXUS and DELTA softgels show a
   // reference table with one row per listed compound, the reference index lists the four new
   // pages, and the NEXUS batch record on /testing links the Dihexa reference.
-  '/testing': '2026-11-30',
+  '/testing': '2026-12-09',
   // The same day the growth hormone axis collection and the AOD 9604, CJC-1295 No DAC and Tesamorelin
   // reference pages gained a link to the Ipamorelin reference (Run & Gun is in that collection).
   '/compounds/aod-9604': '2026-11-30',
@@ -127,17 +127,24 @@ export const pageLastmod: Record<string, string> = {
   '/compounds/j-147': '2026-11-30',
   '/compounds/pinealon': '2026-11-30',
   '/product/run-gun-10mg': '2026-12-04',
-  '/product/klow-spray': '2026-12-06',
+  '/product/klow-spray': '2026-12-09',
   '/product/softgel-nexus-dihexa-j-147': '2026-12-06',
-  '/product/softgel-delta-pinealon-epithalon': '2026-12-06',
+  '/product/softgel-delta-pinealon-epithalon': '2026-12-09',
   // December 4, 2026: 25 product pages gained an "Other Biomod products that list <compound>" line
   // linking the other published products of the same compound (dates above set to this day).
-  '/product/softgel-bionic-bpc-157-arginate-kpv-vitamin-e': '2026-12-06',
-  '/product/ignite-pt-141-oxy-spray': '2026-12-06',
+  '/product/softgel-bionic-bpc-157-arginate-kpv-vitamin-e': '2026-12-09',
+  '/product/ignite-pt-141-oxy-spray': '2026-12-09',
   // December 6, 2026: the product questions and batch note on the 14 spray and softgel pages say
   // "bottle" where they said "vial" (dates above set to this day, with Glutathione, whose contents
   // sentence lost a repeated "/ vial"); Acetic Acid Solution 1% no longer describes packs it does not have.
   '/product/acetic-acid-solution-1': '2026-12-06',
+  // December 9, 2026: 2787a87 put the owner-approved ingredient lab reports on the batch record of
+  // 14 published sprays and softgels (laboratory, report number, lab batch, date, purity and the
+  // original PDF) and listed all of them on /testing. The dates were not moved that day; the 12
+  // entries above and /testing are set to this day here, with NOCTIS and ZENITH below.
+  // tests/sitemap-lastmod-v1.cjs reads lib/ingredient-reports-v1.json so this cannot drift again.
+  '/product/noctis-blend-spray': '2026-12-09',
+  '/product/zenith-semax-selank-spray': '2026-12-09',
 };
 
 const later = (a: string, b: string) => (a > b ? a : b);

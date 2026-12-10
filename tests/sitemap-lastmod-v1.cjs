@@ -81,6 +81,19 @@ loaded._compile(transpile(filename), filename);
   const sprayTitles = products.filter(p => release.productSlugs.includes(p.slug) && /spray/.test(p.slug)).map(p => [p.slug, pageInfo('/product/' + p.slug).title]);
   assert(sprayTitles.length >= 8, 'published sprays found');
   for (const [slug, title] of sprayTitles.filter(([, title]) => !/^Buy [A-Z]+ \d+mg Spray$/.test(title))) assert(lastmodFor('/product/' + slug) >= '2026-11-24', slug + ' title "' + title + '" changed on 2026-11-24');
+  // 2787a87 (December 9) put ingredient lab reports on the batch record of every product in
+  // lib/ingredient-reports-v1.json and listed them on /testing, but left the dates alone, so the
+  // sitemap gave Bing no reason to recrawl 14 changed product pages. Read from the record itself:
+  // a product added to it later must be dated on or after the day the record was last written.
+  const ingredientReports = require('../lib/ingredient-reports-v1.json');
+  const recorded = new Date(ingredientReports.recorded_on.replace(/\s*\(.*\)$/, '') + ' UTC');
+  assert(!Number.isNaN(recorded.getTime()), 'ingredient report record carries a readable date');
+  const recordedDay = recorded.toISOString().slice(0, 10);
+  assert(recordedDay >= '2026-12-09', 'ingredient reports were first shown on 2026-12-09');
+  const reportPages = ingredientReports.associations.map(a => a.product_slug).filter(slug => release.productSlugs.includes(slug));
+  assert(reportPages.length >= 14, 'published products with ingredient reports found');
+  for (const slug of reportPages) assert(lastmodFor('/product/' + slug) >= recordedDay, slug + ' shows ingredient lab reports recorded on ' + recordedDay + ' but is dated ' + lastmodFor('/product/' + slug));
+  assert(lastmodFor('/testing') >= recordedDay, '/testing lists the ingredient lab reports recorded on ' + recordedDay + ' but is dated ' + lastmodFor('/testing'));
   // A specific page date can never pull a page below the sitewide date.
   for (const route of Object.keys(pageLastmod)) assert.equal(lastmodFor(route), pageLastmod[route] > siteLastmod ? pageLastmod[route] : siteLastmod, route);
   // Honest by construction: every date is a hand-set constant tied to a release, never "today".
