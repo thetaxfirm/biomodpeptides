@@ -637,7 +637,8 @@ export function RequestInbox({ requests: initialRequests, activeTab = true, auto
           const { request, reply } = row;
           const name = text(request.data.name) || text(request.data.email) || 'Customer';
           const form = coaFormDetails(request);
-          const preview = form ? 'COA request form' + (form.lot ? ' · lot ' + form.lot : '') : text(request.data.message) || text(request.data.subject);
+          const note = splitAttachmentNote(text(request.data.message)), fileCount = note.files.length + note.more;
+          const preview = form ? 'COA request form' + (form.lot ? ' · lot ' + form.lot : '') : (note.text + (fileCount ? ' · ' + fileCount + (fileCount === 1 ? ' file' : ' files') + ' attached' : '')).trim() || text(request.data.subject);
           // VIP (partner, business buyer, met at a show): owner, Oct 24 2026.
           const vip = vipSignal(text(request.data.email), text(request.data.subject) + ' ' + text(request.data.message));
           const late = row.late;

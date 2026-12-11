@@ -41,7 +41,7 @@ const select=(host,label)=>nodes(host.tree).find(n=>n.type==='label'&&text(n).st
 const options={team:[{email:'logan@example.invalid',name:'Logan',role:'manager'}],links:[{label:'Fixture material 10 mg · lot QA-LOT',url:'https://trybiomod.com/testing/QA-LOT?product=1'}],coas:[{sha256:'a'.repeat(64),productName:'Fixture material',strength:'10 mg',form:'vial',lot:'QA-LOT',reportId:'QA-ORIGINAL',current:true}],codes:[{code:'BM10',percentOff:10}],rules:[{id:'00000000-0000-4000-8000-000000000001',rule:'Use the customer-care signature'}],learning:{recent:4,unchanged:3},bridgeSeen:null};
 async function main(){
  const day=86400000,now=Date.now();
- const reqs=[request('new-old','new'),request('new-young','new'),request('answered','resolved'),request('closed','resolved'),request('junk','spam'),request('came-back','resolved')];
+ const reqs=[request('new-old','new','contact',{message:'Synthetic request body only\n\n[Files attached: Price list.pdf, photo 1.jpg. Open the email in the store mailbox to see them.]'}),request('new-young','new'),request('answered','resolved'),request('closed','resolved'),request('junk','spam'),request('came-back','resolved')];
  reqs[0].created=now-3*day;reqs[1].created=now-3600000;
  const out=(id,at)=>({id:'out-'+id,direction:'outgoing',body:'Our reply',created:at});
  const replies={answered:reply('answered',{status:'sent',history:[{id:'original:answered',direction:'incoming',body:'Q',created:0},out('answered',now-day)]}),
@@ -61,6 +61,11 @@ async function main(){
  // Opening a conversation never sends; it shows the thread, pickers and an owner Send.
  openRow(host,'new-old');assert.equal(preparations.length,0);
  assert(text(host.tree).includes('Synthetic request body only'));assert(text(host.tree).includes('Reply as Kim C.'));
+ // Files a customer emailed in are links that open from the store mailbox, not a note to go look in the mailbox.
+ {const links=nodes(host.tree).filter(node=>node.type==='a'&&String(node.props.href||'').startsWith('/api/admin/request-attachment?'));
+  assert.deepEqual(links.map(text),['Price list.pdf','photo 1.jpg']);
+  const q=new URLSearchParams(links[1].props.href.split('?')[1]);assert.deepEqual(Object.fromEntries(q),{request:'new-old',item:'original:new-old',name:'photo 1.jpg',n:'1'});
+  assert(text(host.tree).includes('Files the customer sent:'));{const shown=nodes(host.tree).filter(node=>node.type==='p'&&text(node).startsWith('Synthetic request body only')).map(text);assert(shown.length&&shown.every(t=>!t.includes('Open the email in the store mailbox')),'The note is replaced by links: '+shown.join(' | '));}}
  assert.equal(field(host,'replyBody').props.maxLength,12000);
  const send=()=>nodes(host.tree).find(n=>n.type==='button'&&text(n).startsWith('Send email'));assert(send(),'Owner sees Send');assert.equal(send().props.disabled,true,'Empty reply cannot be sent');
  // Codes insert into the draft; the COA picker stages a chosen original.
