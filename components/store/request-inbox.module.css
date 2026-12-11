@@ -176,6 +176,10 @@
 .threadHead .note { font-weight: 400; margin-left: 4px; }
 .mailTitle { margin: 0 0 2px; display: flex; justify-content: space-between; gap: 12px; font-size: 15px; }
 .mailTitle span { color: var(--muted); font-size: 13px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.customerFiles { margin: 10px 0 0; font-size: 13px; color: var(--muted); }
+.customerFiles ul { list-style: none; margin: 4px 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 14px; }
+.thread .customerFiles li { margin: 0; padding: 0; border: 0; background: none; width: auto; max-width: 100%; border-radius: 0; }
+.customerFiles a { font-weight: 600; text-decoration: underline; text-underline-offset: 2px; overflow-wrap: anywhere; }
 .mailAttachment { margin: 8px 0 0; font-size: 13px; color: var(--muted); }
 .caseBox { margin: 0 0 14px; font-size: 14px; }
 .caseBox > summary { cursor: pointer; padding: 4px 0; font-weight: 600; }

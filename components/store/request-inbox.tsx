@@ -4,7 +4,7 @@ import { vipSignal, type CustomerContext } from '@/lib/customer-context';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { RequestQueueResult, RequestWork } from '@/lib/admin-request-queue';
 import { RequestWorkEditor, type RequestWorkInput } from './request-work-editor';
-import { matchedCoaReplyProblem, preparedCoaReply, appendNextPurchaseOffer } from '@/lib/reply-composer';
+import { matchedCoaReplyProblem, preparedCoaReply, appendNextPurchaseOffer, splitAttachmentNote } from '@/lib/reply-composer';
 import type { CoaAutomationReport } from './coa-automation';
 import { CustomerOrders } from './customer-orders';
 import styles from './request-inbox.module.css';
@@ -844,11 +844,19 @@ function conversation({ workEditor, careLink, careForm, careError, lotEditor, ro
   const earlierMessages = thread.filter(m => m.id !== latestRequest?.id);
   const attachmentEmail = (message: Item) => message.direction === 'incoming'
     ? message.body.match(/^Customer replied with an attachment\. Open original email to view\.\n(https:\/\/mail\.google\.com\/mail\/u\/\?authuser=(?:contact%40trybiomod\.com|research%40biomodpeptides\.com)#all\/[a-f0-9]{8,200})$/i)?.[1] : undefined;
+  // Files a customer emailed in: the mailbox reader names them in a note under the text; each opens from the store mailbox.
+  const customerFiles = (message: Item) => message.direction === 'outgoing' ? { text: message.body, files: [] as string[], more: 0 } : splitAttachmentNote(message.body);
+  const fileLink = (message: Item, file: string, n: number) => '/api/admin/request-attachment?' + new URLSearchParams({ request: message.id.startsWith('original:') ? message.id.slice(9) : request.id, item: message.id, name: file, n: String(n) }).toString();
   const renderMessage = (message: Item) => <li key={message.id} data-direction={message.direction}>
     <p className={styles.mailTitle}><strong>{message.title}</strong><span>{when(message.created)}</span></p>
     <p className={styles.meta}>{message.detail}</p>
-    <p className={styles.message}>{attachmentEmail(message) ? 'Customer replied with an attachment.' : message.body || 'No message text was included.'}</p>
+    <p className={styles.message}>{attachmentEmail(message) ? 'Customer replied with an attachment.' : customerFiles(message).text || 'No message text was included.'}</p>
     {attachmentEmail(message) && <a href={attachmentEmail(message)} target="_blank" rel="noopener noreferrer">Open original email</a>}
+    {customerFiles(message).files.length > 0 && <div className={styles.customerFiles}>
+      <span>{customerFiles(message).files.length + customerFiles(message).more === 1 ? 'File the customer sent:' : 'Files the customer sent:'}</span>
+      <ul>{customerFiles(message).files.map((file, n) => <li key={n}><a href={fileLink(message, file, n)} target="_blank" rel="noopener noreferrer">{file}</a></li>)}</ul>
+      {customerFiles(message).more > 0 && <span>{customerFiles(message).more} more {customerFiles(message).more === 1 ? 'file is' : 'files are'} in the store mailbox.</span>}
+    </div>}
     {message.attachment && <p className={styles.mailAttachment}>Attached: {message.attachment}</p>}
   </li>;
   // Normal cases need no explanatory banner. Show only a real send/review exception.

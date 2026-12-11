@@ -5,7 +5,8 @@
 // recognise an email the other reader already brought in, so the two readers can run side by side.
 //
 // It only reads. The mailbox key is used for one token exchange and for GET requests to the mailbox provider's
-// message list and single-message endpoints, and for nothing else: it never sends, labels, moves or deletes mail,
+// message list and single-message endpoints (and, when a staff member opens a customer's file on the reply desk,
+// the attachment endpoint: lib/request-attachments.ts), and for nothing else: it never sends, labels, moves or deletes mail,
 // and it never emails a customer. What it keeps is its run state and the identifiers of messages it has handled
 // (drizzle/0047_mailbox_reader.sql): no addresses, no subjects, no message text.
 //
@@ -164,7 +165,31 @@ function decodePart(data: string, charset: string): string {
     return decodeBytes(bytes, charset);
   } catch { return ''; }
 }
-const fileName = (value: string) => value.replace(CONTROL, ' ').replace(/[\[\]]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 60);
+export const fileName = (value: string) => value.replace(CONTROL, ' ').replace(/[\[\]]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 60);
+// A small picture is a logo in somebody's signature, not something the customer sent on purpose.
+const customerFile = (type: string, part: Part) => !(type.startsWith('image/') && (Number(part.body?.size) || 0) < 15000);
+export type MailFile = { name: string; mimeType: string; attachmentId: string; data: string };
+/** The files a customer sent with an email, in the order the desk names them, with what is needed to fetch each one. */
+export function customerFilesOf(payload: unknown): MailFile[] {
+  const files: MailFile[] = [], names = new Set<string>();
+  let parts = 0;
+  const walk = (part: Part | undefined, depth: number) => {
+    if (!part || typeof part !== 'object' || depth > 12 || ++parts > 200 || files.length >= 20) return;
+    const type = typeof part.mimeType === 'string' ? part.mimeType.toLowerCase() : '';
+    const name = typeof part.filename === 'string' ? fileName(part.filename) : '';
+    if (name) {
+      const body = part.body as { attachmentId?: unknown; data?: unknown } | undefined;
+      if (customerFile(type, part) && !names.has(name)) {
+        names.add(name);
+        files.push({ name, mimeType: type, attachmentId: typeof body?.attachmentId === 'string' ? body.attachmentId : '', data: typeof body?.data === 'string' ? body.data : '' });
+      }
+      return;
+    }
+    if (Array.isArray(part.parts)) for (const child of part.parts) walk(child as Part, depth + 1);
+  };
+  walk(payload as Part, 0);
+  return files;
+}
 /** The readable text of an email and the names of the files that came with it. */
 function contentOf(message: Message): { text: string; files: string[] } {
   const plain: string[] = [], rich: string[] = [], files: string[] = [];
@@ -174,8 +199,7 @@ function contentOf(message: Message): { text: string; files: string[] } {
     const type = typeof part.mimeType === 'string' ? part.mimeType.toLowerCase() : '';
     const name = typeof part.filename === 'string' ? fileName(part.filename) : '';
     if (name) {
-      // A small picture is a logo in somebody's signature, not something the customer sent on purpose.
-      if (!(type.startsWith('image/') && (Number(part.body?.size) || 0) < 15000) && files.length < 20) files.push(name);
+      if (customerFile(type, part) && files.length < 20) files.push(name);
       return;
     }
     if (Array.isArray(part.parts)) { for (const child of part.parts) walk(child as Part, depth + 1); return; }
@@ -257,7 +281,7 @@ function machineMail(head: Head, payload: Part | undefined, email: string): 'aut
 // ---------------------------------------------------------------------------------------------------------------
 // The mailbox provider. Two kinds of call only: one token exchange, then GET requests.
 
-async function accessToken(env: Env, send: typeof fetch): Promise<{ token: string; error: null } | { token: null; error: string }> {
+export async function accessToken(env: Env, send: typeof fetch): Promise<{ token: string; error: null } | { token: null; error: string }> {
   const id = env.MAILBOX_GOOGLE_CLIENT_ID?.trim(), secret = env.MAILBOX_GOOGLE_CLIENT_SECRET?.trim(), refresh = env.MAILBOX_GOOGLE_REFRESH_TOKEN?.trim();
   if (!id || !secret || !refresh) return { token: null, error: 'no_key' };
   let response: Response;

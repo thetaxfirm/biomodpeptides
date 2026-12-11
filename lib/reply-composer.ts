@@ -31,3 +31,14 @@ export function appendNextPurchaseOffer(body: string, code: { code: string; perc
   const closing = /\n\n(?:Thank you|Thanks|Best|Kind regards|Regards),?[ \t]*(?:\n(?:Kim C\.?|BioMod Customer Care).*)?\s*$/i;
   return closing.test(body) ? body.replace(closing, match => `\n\n${offer}${match}`) : `${body.trim()}\n\n${offer}`.trim();
 }
+
+// The note the store mailbox reader (lib/mailbox-reader.ts customerText) adds under a customer email that came with
+// files. Pure: the reply desk uses it to show each named file as a link (lib/request-attachments.ts serves it).
+const NOTE = /\n*\[(Files?) attached: ([\s\S]+?)(?: and (\d+) more)?\. Open the email in the store mailbox to see (?:it|them)\.\]\s*$/;
+/** The text of a desk message without its file note, and the files the note names (as the mailbox reader wrote them). */
+export function splitAttachmentNote(body: string): { text: string; files: string[]; more: number } {
+  const match = NOTE.exec(body || '');
+  if (!match) return { text: body || '', files: [], more: 0 };
+  const files = match[1] === 'File' ? [match[2]] : match[2].split(', ').filter(Boolean);
+  return { text: body.slice(0, match.index).trimEnd(), files, more: Number(match[3]) || 0 };
+}
