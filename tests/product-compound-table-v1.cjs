@@ -88,7 +88,7 @@ const changedOn = '2026-11-30';
     assert(lastmodFor(route) >= changedOn, `${route} gained its compound table on ${changedOn} but is dated ${lastmodFor(route)}`);
   }
   // Pinned so a catalog or reference edit that adds or removes a page is reviewed, not silent.
-  assert.deepEqual(shown.slice().sort(), ['klow-spray', 'run-gun-10mg', 'softgel-delta-pinealon-epithalon', 'softgel-nexus-dihexa-j-147']);
+  assert.deepEqual(shown.slice().sort(), ['klow-spray', 'run-gun-10mg', 'softgel-delta-pinealon-epithalon', 'softgel-nexus-dihexa-j-147', 'zenith-semax-selank-spray']);
   const at = slug => products.find(p => p.slug === slug);
   assert.deepEqual(referenceListFor(at('klow-spray')).map(c => c.slug), ['ghk-cu', 'bpc-157', 'kpv']);
   assert.deepEqual(referenceListFor(at('run-gun-10mg')).map(c => c.slug), ['ipamorelin', 'cjc-1295-no-dac']);

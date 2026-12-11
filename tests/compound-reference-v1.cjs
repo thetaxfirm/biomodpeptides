@@ -94,7 +94,8 @@ const validCas = cas => { const m = /^(\d{2,7})-(\d\d)-(\d)$/.exec(cas); return 
   // arginate, a different salt, so it is listed under KPV only.
   const formats = { 'aod-9604': ['softgel-chisel-aod-9604'], 'bpc-157': ['forge-bpc-157-spray', 'klow-spray'], epitalon: ['softgel-delta-pinealon-epithalon'],
     'ghk-cu': ['glow-spray', 'klow-spray'], kpv: ['klow-spray', 'softgel-bionic-bpc-157-arginate-kpv-vitamin-e'], nad: ['flux-nad-spray'],
-    'pt-141': ['ignite-pt-141-oxy-spray'], selank: ['equil-selank-spray'], semax: ['apex-semax-spray'] };
+    'pt-141': ['ignite-pt-141-oxy-spray'], selank: ['equil-selank-spray', 'zenith-semax-selank-spray', 'noctis-blend-spray'], semax: ['apex-semax-spray', 'zenith-semax-selank-spray'],
+    dsip: ['noctis-blend-spray'] };
   for (const [slug, listedFormats] of Object.entries(formats)) {
     const c = compounds.find(x => x.slug === slug);
     assert.deepEqual(c.products.slice(1), listedFormats, slug + ': spray and softgel listings follow the vial');
@@ -149,7 +150,7 @@ const validCas = cas => { const m = /^(\d{2,7})-(\d\d)-(\d)$/.exec(cas); return 
   for (const [slug, [casNumber, cid, formula, weight, productSlug]] of Object.entries(blendAdded)) {
     const c = compounds.find(x => x.slug === slug);
     assert(c, slug + ' reference record exists');
-    assert.deepEqual([c.cas, c.cid, c.formula, c.weight, c.products], [casNumber, cid, formula, weight, [productSlug]], slug + ' matches its PubChem record');
+    assert.deepEqual([c.cas, c.cid, c.formula, c.weight, c.products[0]], [casNumber, cid, formula, weight, productSlug], slug + ' matches its PubChem record');
     const p = products.find(x => x.slug === productSlug);
     assert(p.identity.toLowerCase().includes(c.name.toLowerCase()), productSlug + ': catalog identity names ' + c.name + ' (' + p.identity + ')');
     assert(lastmodFor('/compounds/' + slug) >= '2026-11-30', slug + ' page dated');
@@ -162,6 +163,44 @@ const validCas = cas => { const m = /^(\d{2,7})-(\d\d)-(\d)$/.exec(cas); return 
   assert.equal(compoundForProduct('softgel-delta-pinealon-epithalon').slug, 'epitalon');
   assert.equal(compoundForProduct('ignite-pt-141-oxy-spray').slug, 'pt-141');
   assert(lastmodFor('/compounds') >= '2026-11-30' && lastmodFor('/testing') >= '2026-11-30', 'reference index and batch library dated for the four new references');
+
+  // December 11, 2026: ZENITH and NOCTIS were published on December 7 but not listed under the compounds
+  // their catalog identity names, so neither page had a reference link and no reference page linked them.
+  // ZENITH lists exactly Semax and Selank and shows the two-row table; NOCTIS also lists two compounds
+  // with no reference record, so it shows no table, only links for the three it shares.
+  {
+    const { referenceListFor } = require('../lib/compound-reference.ts');
+    const { collections, collectionCompounds } = require('../lib/collections.ts');
+    const at = slug => products.find(p => p.slug === slug);
+    const listing = { 'zenith-semax-selank-spray': ['selank', 'semax'], 'noctis-blend-spray': ['dsip', 'pinealon', 'selank'] };
+    for (const [productSlug, under] of Object.entries(listing)) {
+      const p = at(productSlug);
+      assert(publication.productSlugs.includes(productSlug) && !productReviewBlocks[productSlug] && eligibleDiscovery(p), productSlug + ' is published');
+      assert.deepEqual(compounds.filter(c => c.products.includes(productSlug)).map(c => c.slug), under, productSlug + ' is listed under exactly the referenced compounds it names');
+      const listedCas = p.casNumber.split('/').map(x => x.trim());
+      const own = render(React.createElement(ProductResearchDetails, { product: p }));
+      for (const slug of under) {
+        const c = compounds.find(x => x.slug === slug);
+        assert(listedCas.includes(c.cas), productSlug + ': catalog lists the CAS number of ' + c.name);
+        assert(p.identity.toLowerCase().includes(c.name.toLowerCase()), productSlug + ': catalog identity names ' + c.name);
+        assert(c.products.indexOf(productSlug) > 0, slug + ' keeps its own first product ahead of ' + productSlug);
+        assert(productLinks(render(React.createElement(CompoundPage, { slug }))).includes(productSlug), slug + ' reference page links ' + productSlug);
+        assert(own.includes('data-same-compound="' + slug + '"'), productSlug + ' links the other products that list ' + c.name);
+        assert(lastmodFor('/compounds/' + slug) >= '2026-12-11', slug + ' page dated for its new product');
+        for (const other of c.products.filter(x => x !== productSlug && publication.productSlugs.includes(x) && !productReviewBlocks[x])) {
+          assert(render(React.createElement(ProductResearchDetails, { product: at(other) })).includes('href="/product/' + productSlug + '"'), other + ' links ' + productSlug);
+          assert(lastmodFor('/product/' + other) >= '2026-12-11', other + ' dated for its new link');
+        }
+      }
+      assert(/href="\/compounds\/[a-z0-9-]+"/.test(own), productSlug + ' links a compound reference');
+      assert(lastmodFor('/product/' + productSlug) >= '2026-12-11', productSlug + ' dated');
+    }
+    assert.deepEqual(referenceListFor(at('zenith-semax-selank-spray')).map(c => c.slug), ['semax', 'selank'], 'ZENITH shows one row per listed compound, in catalog order');
+    assert.deepEqual(referenceListFor(at('noctis-blend-spray')), [], 'NOCTIS lists compounds with no reference record, so it shows no partial table');
+    const sprays = collectionCompounds(collections.find(c => c.slug === 'research-sprays')).map(c => c.slug);
+    assert(sprays.includes('dsip') && sprays.includes('pinealon'), 'the spray collection links the DSIP and Pinealon references');
+    for (const route of ['/compounds', '/testing', '/collections/research-sprays']) assert(lastmodFor(route) >= '2026-12-11', route + ' dated');
+  }
 
   for (const x of comparisons) {
     const info = pageInfo('/compare/' + x.slug);

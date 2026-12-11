@@ -57,15 +57,15 @@ export const pageLastmod: Record<string, string> = {
   // link the side-by-side page for two of their compounds. Epitalon, Kisspeptin-10 and Thymosin
   // Alpha-1 are in no published collection, so their pages did not change.
   '/compounds/bpc-157': '2026-11-27',
-  '/compounds/dsip': '2026-11-27',
+  '/compounds/dsip': '2026-12-11',
   '/compounds/ghk-cu': '2026-11-27',
   '/compounds/glutathione': '2026-11-27',
   '/compounds/kpv': '2026-11-27',
   '/compounds/mots-c': '2026-11-27',
   '/compounds/nad': '2026-11-27',
   '/compounds/pt-141': '2026-11-27',
-  '/compounds/selank': '2026-11-27',
-  '/compounds/semax': '2026-11-27',
+  '/compounds/selank': '2026-12-11',
+  '/compounds/semax': '2026-12-11',
   '/compounds/ss-31': '2026-11-27',
   '/collections/mitochondrial-research': '2026-11-27',
   '/collections/neuroscience-research': '2026-11-27',
@@ -80,7 +80,7 @@ export const pageLastmod: Record<string, string> = {
   '/product/bpc-157-10mg': '2026-12-04',
   '/product/forge-bpc-157-spray': '2026-12-09',
   '/product/cjc-1295-no-dac-10mg': '2026-12-04',
-  '/product/dsip-10mg': '2026-11-28',
+  '/product/dsip-10mg': '2026-12-11',
   '/product/epitalon-50mg': '2026-12-04',
   '/product/ghk-cu-50mg': '2026-12-04',
   '/product/glow-spray': '2026-12-09',
@@ -92,10 +92,10 @@ export const pageLastmod: Record<string, string> = {
   '/product/nad-500mg': '2026-12-04',
   '/product/flux-nad-spray': '2026-12-09',
   '/product/pt-141-10mg': '2026-12-04',
-  '/product/selank': '2026-12-04',
-  '/product/equil-selank-spray': '2026-12-09',
-  '/product/semax': '2026-12-04',
-  '/product/apex-semax-spray': '2026-12-09',
+  '/product/selank': '2026-12-11',
+  '/product/equil-selank-spray': '2026-12-11',
+  '/product/semax': '2026-12-11',
+  '/product/apex-semax-spray': '2026-12-11',
   '/product/ss-31-10mg': '2026-12-04',
   '/product/ss-31-50mg': '2026-12-04',
   '/product/tesamorelin-10mg': '2026-11-28',
@@ -114,22 +114,22 @@ export const pageLastmod: Record<string, string> = {
   // PubChem by CAS number). Run & Gun, the KLOW spray and the NEXUS and DELTA softgels show a
   // reference table with one row per listed compound, the reference index lists the four new
   // pages, and the NEXUS batch record on /testing links the Dihexa reference.
-  '/testing': '2026-12-09',
+  '/testing': '2026-12-11',
   // The same day the growth hormone axis collection and the AOD 9604, CJC-1295 No DAC and Tesamorelin
   // reference pages gained a link to the Ipamorelin reference (Run & Gun is in that collection).
   '/compounds/aod-9604': '2026-11-30',
   '/compounds/cjc-1295-no-dac': '2026-11-30',
   '/compounds/tesamorelin': '2026-11-30',
   '/collections/growth-hormone-axis': '2026-11-30',
-  '/compounds': '2026-11-30',
+  '/compounds': '2026-12-11',
   '/compounds/dihexa': '2026-11-30',
   '/compounds/ipamorelin': '2026-11-30',
   '/compounds/j-147': '2026-11-30',
-  '/compounds/pinealon': '2026-11-30',
+  '/compounds/pinealon': '2026-12-11',
   '/product/run-gun-10mg': '2026-12-04',
   '/product/klow-spray': '2026-12-09',
   '/product/softgel-nexus-dihexa-j-147': '2026-12-06',
-  '/product/softgel-delta-pinealon-epithalon': '2026-12-09',
+  '/product/softgel-delta-pinealon-epithalon': '2026-12-11',
   // December 4, 2026: 25 product pages gained an "Other Biomod products that list <compound>" line
   // linking the other published products of the same compound (dates above set to this day).
   '/product/softgel-bionic-bpc-157-arginate-kpv-vitamin-e': '2026-12-09',
@@ -143,8 +143,16 @@ export const pageLastmod: Record<string, string> = {
   // original PDF) and listed all of them on /testing. The dates were not moved that day; the 12
   // entries above and /testing are set to this day here, with NOCTIS and ZENITH below.
   // tests/sitemap-lastmod-v1.cjs reads lib/ingredient-reports-v1.json so this cannot drift again.
-  '/product/noctis-blend-spray': '2026-12-09',
-  '/product/zenith-semax-selank-spray': '2026-12-09',
+  '/product/noctis-blend-spray': '2026-12-11',
+  '/product/zenith-semax-selank-spray': '2026-12-11',
+  // December 11, 2026: ZENITH and NOCTIS came off their publication hold on December 7 but were not
+  // yet listed under the compounds their catalog identity names. ZENITH is now listed under Semax and
+  // Selank, NOCTIS under Pinealon, Selank and DSIP. ZENITH gained its compound table; both pages, the
+  // Semax, Selank and DSIP vials, APEX, EQUIL and DELTA gained "Other Biomod products that list" links;
+  // the four compound pages, /compounds and /testing list or link the two sprays; the spray collection
+  // gained DSIP and Pinealon reference rows. Those entries above and this one are set to this day.
+  // tests/compound-reference-v1.cjs holds the dates to the change.
+  '/collections/research-sprays': '2026-12-11',
 };
 
 const later = (a: string, b: string) => (a > b ? a : b);
