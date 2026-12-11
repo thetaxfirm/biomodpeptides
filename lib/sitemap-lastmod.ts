@@ -149,10 +149,9 @@ export const pageLastmod: Record<string, string> = {
   // yet listed under the compounds their catalog identity names. ZENITH is now listed under Semax and
   // Selank, NOCTIS under Pinealon, Selank and DSIP. ZENITH gained its compound table; both pages, the
   // Semax, Selank and DSIP vials, APEX, EQUIL and DELTA gained "Other Biomod products that list" links;
-  // the four compound pages, /compounds and /testing list or link the two sprays; the spray collection
-  // gained DSIP and Pinealon reference rows. Those entries above and this one are set to this day.
-  // tests/compound-reference-v1.cjs holds the dates to the change.
-  '/collections/research-sprays': '2026-12-11',
+  // the four compound pages, /compounds and /testing list or link the two sprays. Those 14 entries
+  // above are set to this day. The spray collection page groups by container and shows no compound
+  // rows, so it did not change and is not dated. tests/compound-reference-v1.cjs holds the dates.
 };
 
 const later = (a: string, b: string) => (a > b ? a : b);

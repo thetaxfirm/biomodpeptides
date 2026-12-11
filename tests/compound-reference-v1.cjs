@@ -170,7 +170,6 @@ const validCas = cas => { const m = /^(\d{2,7})-(\d\d)-(\d)$/.exec(cas); return 
   // with no reference record, so it shows no table, only links for the three it shares.
   {
     const { referenceListFor } = require('../lib/compound-reference.ts');
-    const { collections, collectionCompounds } = require('../lib/collections.ts');
     const at = slug => products.find(p => p.slug === slug);
     const listing = { 'zenith-semax-selank-spray': ['selank', 'semax'], 'noctis-blend-spray': ['dsip', 'pinealon', 'selank'] };
     for (const [productSlug, under] of Object.entries(listing)) {
@@ -197,9 +196,9 @@ const validCas = cas => { const m = /^(\d{2,7})-(\d\d)-(\d)$/.exec(cas); return 
     }
     assert.deepEqual(referenceListFor(at('zenith-semax-selank-spray')).map(c => c.slug), ['semax', 'selank'], 'ZENITH shows one row per listed compound, in catalog order');
     assert.deepEqual(referenceListFor(at('noctis-blend-spray')), [], 'NOCTIS lists compounds with no reference record, so it shows no partial table');
-    const sprays = collectionCompounds(collections.find(c => c.slug === 'research-sprays')).map(c => c.slug);
-    assert(sprays.includes('dsip') && sprays.includes('pinealon'), 'the spray collection links the DSIP and Pinealon references');
-    for (const route of ['/compounds', '/testing', '/collections/research-sprays']) assert(lastmodFor(route) >= '2026-12-11', route + ' dated');
+    for (const route of ['/compounds', '/testing']) assert(lastmodFor(route) >= '2026-12-11', route + ' dated');
+    // The spray collection groups by container and shows no compound rows, so its date does not move.
+    assert(lastmodFor('/collections/research-sprays') < '2026-12-11', 'spray collection page did not change');
   }
 
   for (const x of comparisons) {
