@@ -27,7 +27,11 @@ No page, price, product, stock, setting or database change on trybiomod.com.
 - The new suite's own check was run against made-up records: a record with no section, a bare "not needed" and
   an answer placed under another heading are all refused; the three allowed answers pass; records dated before
   December 12, 2026 are left alone.
-- Live result for this commit: recorded below once the deployment is confirmed.
+- Live: commit `b166b92` was deployed by Workers Builds as version `5e08e876-dbf8-4d1e-9760-bc7bc1271798`
+  (December 12, 00:27 UTC); the GitHub "Website consistency" check passed. Read-only checks after it: the home
+  page, `/shop` and `/api/store/state` answer 200, `/admin` goes to sign-in, and the reply desk file address
+  answers 403 when signed out, the same on both stores.
+- Gap: none for this change (rule files and one test).
 
 ## Biomod Pro
 
