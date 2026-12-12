@@ -13,6 +13,10 @@ import { measureShoppingStage, watchShoppingView, validShoppingQuote, validShopp
 import type { ShoppingStage } from '@/lib/shopping-metrics';
 import { browserCampaignVisit, campaignRequestBody } from '@/lib/campaign-attribution';
 const initialConfig: StoreConfig = { packDiscounts: { ...packDiscounts }, shippingCents: null, freeShippingAt: 20000, shippingOptions: normalizeShippingOptions(), presalesEnabled: false, rewardsEnabled: false, affiliateEnabled: false };
+// A read that a newer read, a cart change or a new page lifetime overtook. The newer one
+// carries the cart and account, so this is a failure only for a visitor who asked for the read.
+const overtakenRead = () => Object.assign(new Error('A newer cart or account update has started. Retry to load the current details.'), { overtaken: true as const });
+const wasOvertaken = (e: unknown) => Boolean(e && typeof e === 'object' && (e as { overtaken?: unknown }).overtaken === true);
 export async function api(action: string, body?: unknown) { body = campaignRequestBody(action, body); const r = await fetch('/api/store/' + action, { method: body ? 'POST' : 'GET', headers: body ? { 'Content-Type': 'application/json' } : undefined, body: body ? JSON.stringify(body) : undefined }); const d = await r.json() as any; if (!r.ok)
     throw Object.assign(new Error(d.error || 'Please try again.'), { data: d, status: r.status }); return d; }
 type Store = {
@@ -109,14 +113,14 @@ export function StoreProvider({ children, initialCatalog = initialProducts, shop
         const current = () => mounted.current && life === lifetime.current && read === readVersion.current && write === writeVersion.current;
         try {
             const d: Store = { ...await api('state'), pricingStale: false };
-            if (!current()) throw new Error('A newer cart or account update has started. Retry to load the current details.');
+            if (!current()) throw overtakenRead();
             acceptedReadVersion.current = read;
             if (!measurementStatus.current.ready || d.customer?.id !== stateRef.current.customer?.id) ownerVersion.current += 1;
             stateRef.current = d;
             measurementStatus.current = { ready: true, loadError: '' };
             setStore(d); setReady(true); setLoadError(''); sync('current');
         } catch (e) {
-            if (!current()) throw new Error('A newer cart or account update has started. Retry to load the current details.');
+            if (!current()) throw overtakenRead();
             measurementStatus.current = { ready: measurementStatus.current.ready, loadError: 'Account and cart access could not load. Please retry.' };
             setLoadError(measurementStatus.current.loadError);
             throw e;
@@ -133,7 +137,7 @@ export function StoreProvider({ children, initialCatalog = initialProducts, shop
         const retryOnFirstAction = () => {
             gestures.forEach(type => document.removeEventListener(type, retryOnFirstAction));
             if (!mounted.current || life !== lifetime.current || measurementStatus.current.ready) return;
-            refresh().catch(() => { if (mounted.current && life === lifetime.current) toast.error('Saved cart is temporarily unavailable. Please refresh to try again.'); });
+            refresh().catch(e => { if (!wasOvertaken(e) && mounted.current && life === lifetime.current) toast.error('Saved cart is temporarily unavailable. Please refresh to try again.'); });
         };
         api('auth-refresh', {}).catch(() => null).then(() => {
             if (mounted.current && life === lifetime.current) return refresh();
@@ -148,11 +152,11 @@ export function StoreProvider({ children, initialCatalog = initialProducts, shop
             // End or start the displayed offer immediately, even if a network read fails.
             // Checkout still obtains a fresh authoritative quote before payment.
             repriceLocalProducts();
-            refresh().catch(report);
+            refresh().catch(reportBackground);
         }, Math.min(2147483647, Math.max(100, boundary - Date.now() + 100)));
         return () => clearTimeout(timer);
     }, [store.products]);
-    useEffect(() => { const update = () => { if (document.visibilityState === 'visible') { repriceLocalProducts(); refresh().catch(report); } }; document.addEventListener('visibilitychange', update); return () => document.removeEventListener('visibilitychange', update); }, []);
+    useEffect(() => { const update = () => { if (document.visibilityState === 'visible') { repriceLocalProducts(); refresh().catch(reportBackground); } }; document.addEventListener('visibilitychange', update); return () => document.removeEventListener('visibilitychange', update); }, []);
     function cartScope() { return { owner: ownerVersion.current, life: lifetime.current }; }
     function currentCartScope(scope: ReturnType<typeof cartScope>) {
         return mounted.current && scope.owner === ownerVersion.current && scope.life === lifetime.current;
@@ -242,3 +246,6 @@ export function StoreProvider({ children, initialCatalog = initialProducts, shop
 }
 export const useStore = () => useContext(Context)!;
 export const report = (e: unknown) => toast.error(e instanceof Error ? e.message : 'Please try again.');
+// For reloads the visitor did not ask for: the tab shown again, a sale starting or ending. One
+// that was only overtaken says nothing; a load that really failed is reported as before.
+const reportBackground = (e: unknown) => { if (!wasOvertaken(e)) report(e); };
