@@ -1,7 +1,9 @@
 // Owner rule (Dec 1 2026): every customer question reaches the reply desk. Email sent straight to the store
 // mailbox, or in reply to an automatic store email, is entered here as a desk request. Two readers bring it in: a
 // computer's mailbox bridge, and since Dec 4 2026 the store itself (lib/mailbox-reader.ts). Both use this one door,
-// so an email either of them has already filed is never filed twice.
+// so an email either of them has already filed is never filed twice. Since Dec 11 2026, while the store reads its
+// own mailbox, an email a computer hands over is read and filed by the store itself (fileHandedOver in that file);
+// the computer's own version comes through here only when the store could not or would not file the email.
 // Saves requests and queues the staff alert. Never emails the customer.
 import { coaEmail, coaHash } from './coa-delivery';
 import { withAuditDb } from './change-history';

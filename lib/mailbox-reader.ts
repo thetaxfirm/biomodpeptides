@@ -2,7 +2,9 @@
 // settings.mailbox_read_v1.mode is 'store', the store reads its own contact mailbox every five minutes. What a
 // customer wrote is filed through the same door a computer's mailbox bridge uses (lib/request-mailbox.ts), and a
 // request is marked answered when a person replied straight from the mailbox (lib/request-external.ts). Both doors
-// recognise an email the other reader already brought in, so the two readers can run side by side.
+// recognise an email the other reader already brought in, so the two readers can run side by side. Owner, Dec 11
+// 2026: the store files every customer email itself, so an email a computer hands over is read from the mailbox
+// and filed here too (fileHandedOver, at the end of this file).
 //
 // It only reads. The mailbox key is used for one token exchange and for GET requests to the mailbox provider's
 // message list and single-message endpoints (and, when a staff member opens a customer's file on the reply desk,
@@ -511,4 +513,83 @@ export async function runMailboxReader(env: Env, deps: ReaderDeps = {}): Promise
     await env.DB.prepare('UPDATE mailbox_reader_state SET since=?,checked=?,attempted=?,alerted=?,error=?,summary=? WHERE id=1 AND started=?').bind(state.since, state.checked, now, alerted, run.error, JSON.stringify(counts), state.started).run();
   } catch { run.error = run.error || 'failed'; }
   return run;
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// An email a computer hands over.
+
+/** Emails the store reads for itself in one hand-over. Any more are filed as the computer gave them. */
+export const HANDED_OVER_MAX = 8;
+
+/**
+ * Owner (Dec 11 2026): the store files every customer email itself. A computer's mailbox bridge may still notice
+ * an email before the five-minute run does; its hand-over arrives through lib/request-replies.ts. While the store
+ * reads its own mailbox it then reads that email itself, straight from the mailbox, and files it exactly as its
+ * own run would: the same text, the same note of the files that came with it, the same rules for spam and list
+ * mail, the same name in the change history. Whether a computer is on or off makes no difference to what the desk
+ * shows.
+ *
+ * Returns the hand-overs the store did not put on the desk itself, for the caller to file as given, exactly as
+ * before this change: everything while the switch is off or the mailbox key does not work, mail from before the
+ * switch-on, mail the store's own rules leave out (a second opinion is never thrown away), mail this reader has
+ * already dealt with (the desk's own check keeps it from being filed twice), an email the mailbox would not give
+ * just now, and everything past the cap. It only reads the mailbox, and the reader's own bookmark and alarm are
+ * left to the five-minute run. Never throws.
+ */
+export async function fileHandedOver(env: Env, messages: unknown[], deps: ReaderDeps = {}): Promise<{ left: unknown[]; saved: number; joined: number }> {
+  const run: ReaderRun = { ran: true, error: null, listed: 0, read: 0, saved: 0, joined: 0, answered: 0, skipped: 0, waiting: 0, stuck: 0 };
+  // The hand-overs the store put on the desk itself. Kept outside the work below, so that a failure part-way never
+  // hands back an email that is already filed as if nothing had happened to it.
+  const taken = new Set<unknown>();
+  const result = () => ({ left: taken.size ? messages.filter(raw => !taken.has(raw)) : messages, saved: run.saved, joined: run.joined });
+  try {
+    if (!messages.length) return result();
+    const mode = await storeReadsMailbox(env);
+    if (!mode.on) return result();
+    const now = (deps.now || Date.now)(), send = deps.fetch || fetch;
+    const state = await env.DB.prepare('SELECT started FROM mailbox_reader_state WHERE id=1').first<{ started: number }>();
+    // No run yet since the switch was turned on, or turned on again: the reader has not taken the mailbox over.
+    if (!state || (mode.since != null && mode.since <= now && mode.since > state.started)) return result();
+    const started = state.started;
+    // What the desk's door would accept, with an identifier the mailbox can be asked for, received since the start.
+    const mine = (raw: any): raw is { messageId: string } => Boolean(raw) && typeof raw === 'object' && coaEmail(raw.account) === MAILBOX
+      && typeof raw.messageId === 'string' && ID.test(raw.messageId) && Number.isSafeInteger(raw.receivedAt) && raw.receivedAt >= started && typeof raw.body === 'string';
+    const wanted = [...new Set(messages.filter(mine).map(raw => raw.messageId))];
+    if (!wanted.length) return result();
+    const seen = new Map<string, Seen>();
+    for (const row of (await env.DB.prepare(`SELECT message_id,outcome,attempts,updated FROM mailbox_reader_seen WHERE message_id IN (${wanted.map(() => '?').join(',')})`).bind(...wanted).all<Seen>()).results || []) seen.set(row.message_id, row);
+    const fresh = wanted.filter(id => { const row = seen.get(id); return !row || row.outcome === RETRY; }).slice(0, HANDED_OVER_MAX);
+    if (!fresh.length) return result();
+    const key = await accessToken(env, send);
+    if (!key.token) return result();
+    const fetched: { id: string; received: number; message: Message }[] = [];
+    let halted = false;
+    for (let i = 0; i < fresh.length && !halted; i += TOGETHER) {
+      const group = fresh.slice(i, i + TOGETHER);
+      const answers = await Promise.all(group.map(id => read(GMAIL + '/' + id + '?format=full', key.token, send)));
+      for (let n = 0; n < group.length; n++) {
+        const got = answers[n], id = group[n];
+        // The key or the mailbox is in trouble: the five-minute run reports that. Nothing more is asked here, so
+        // the computer is not kept waiting on a mailbox that does not answer.
+        if (!got.status || refused(got) || limited(got)) { halted = true; continue; }
+        const received = got.status === 200 && got.body && typeof got.body === 'object' && got.body.id === id ? Number(got.body.internalDate) : NaN;
+        if (Number.isSafeInteger(received) && received > 0) fetched.push({ id, received, message: got.body as Message });
+      }
+    }
+    // Oldest first, so the first email of a conversation is on the desk before the one that follows it.
+    fetched.sort((a, b) => a.received - b.received);
+    for (const item of fetched) {
+      let outcome: string;
+      // A failure here is not counted against the email: the five-minute run meets it next and keeps its own count.
+      try { outcome = await handle(env, item.message, item.received, started, run); } catch { continue; }
+      // Only an email the store has just put on the desk is taken off the computer's hands. Anything else it made
+      // of the email ('nothing' to add, a reply somebody sent, list mail) goes back through the door as given.
+      if (outcome === 'saved' || outcome === 'joined') for (const raw of messages) if (mine(raw) && raw.messageId === item.id) taken.add(raw);
+      // The reader's own note of what became of the email, so its next run does not read it a second time. An
+      // email whose note could not be written is simply read once more by that run, which then finds it filed.
+      await env.DB.prepare('INSERT INTO mailbox_reader_seen(message_id,received,outcome,attempts,updated) VALUES(?,?,?,?,?) ON CONFLICT(message_id) DO UPDATE SET received=excluded.received,outcome=excluded.outcome,attempts=excluded.attempts,updated=excluded.updated')
+        .bind(item.id, item.received, outcome, (seen.get(item.id)?.attempts || 0) + 1, now).run().catch(() => undefined);
+    }
+  } catch { /* Whatever was not filed above is still handed back, or is met by the five-minute run. */ }
+  return result();
 }

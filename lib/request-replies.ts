@@ -14,7 +14,7 @@ import { aiDraftGate, looksLikeSolicitation, type GateResult } from './reply-gat
 import { can, isStaffRole, decidesForOwner } from './staff';
 import { followupStateStatements, answeredFollowupStateStatements } from './request-followups';
 import { customerCare } from './customer-mail';
-import { mailboxReaderStatus } from './mailbox-reader';
+import { fileHandedOver, mailboxReaderStatus } from './mailbox-reader';
 export const REPLY_SENDER = 'contact@trybiomod.com';
 type Env = { DB: D1Database };
 type Actor = { email: string; role: string };
@@ -322,8 +322,15 @@ export async function handleReplyBridge(env:Env,payload:unknown,actor?:Actor):Pr
   return {drafts:rows.map(r=>({id:r.id,revision:r.revision,readyId:r.ready_id,live:r.status==='ready'&&!['spam','resolved','deleted',null].includes(r.request_status as any)}))};
  }
  if(p.action==='external_replies')return recordMailboxReplies(env,p.replies);
- // Owner rule (Dec 1 2026): email sent straight to the store mailbox becomes a desk request.
- if(p.action==='mailbox_inquiries')return recordMailboxInquiries(env,p.messages);
+ // Owner rule (Dec 1 2026): email sent straight to the store mailbox becomes a desk request. While the store reads
+ // its own mailbox it files a handed-over email itself, straight from the mailbox, the way its own run would
+ // (owner, Dec 11 2026: fileHandedOver in lib/mailbox-reader.ts). What it leaves is filed as the computer gave it,
+ // exactly as before, so nothing a computer brings is ever dropped.
+ if(p.action==='mailbox_inquiries'){
+  if(!Array.isArray(p.messages)||p.messages.length>20)return recordMailboxInquiries(env,p.messages);
+  const own=await fileHandedOver(env,p.messages),rest=await recordMailboxInquiries(env,own.left);
+  return {ok:true,saved:own.saved+rest.saved,joined:own.joined+rest.joined};
+ }
  const jobId=id(p.id),rev=revision(p.revision),row=await rowFor(env,jobId);
  if(p.action==='sent'){const provider=reference(p.providerMessageId),readyId=reference(p.readyId),thread=p.providerThreadId===undefined?null:reference(p.providerThreadId),body=text(p.body,60000,true),sentAt=stamp(p.sentAt),oldAck=await env.DB.prepare('SELECT * FROM request_reply_messages WHERE reply_job_id=? AND reply_revision=? AND ready_id=?').bind(jobId,rev,readyId).first<any>();if(oldAck){if(oldAck.provider_message_id!==provider||oldAck.provider_thread_id!==thread||oldAck.body!==body||oldAck.created!==sentAt)fail('This provider acknowledgement conflicts with the saved send.');return {ok:true};}}
  if(p.action==='messages'){
