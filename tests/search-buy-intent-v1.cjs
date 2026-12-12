@@ -129,7 +129,7 @@ const node = (data, type) => data['@graph'].find(item => item['@type'] === type)
   for (const path of ['/', '/shop', '/about']) assert(!node(await routeStructuredData(path, config), 'FAQPage'), path + ': no FAQPage without visible questions');
 
   const org = node(faqData, 'Organization');
-  assert.equal(org.logo, origin + '/brand/logo-navy-tm-v36.png');
-  assert(fs.statSync(require('node:path').join(__dirname, '../public/brand/logo-navy-tm-v36.png')).size > 1000);
+  assert.equal(org.logo, origin + '/brand/logo-navy-registered-v41.png');
+  assert(fs.statSync(require('node:path').join(__dirname, '../public/brand/logo-navy-registered-v41.png')).size > 1000);
   console.log('PASS: buy-intent titles within length, Product names without "Buy", product and /faq FAQPage mirror visible answers, PNG logo');
 })().catch(error => { console.error(error); process.exit(1); });

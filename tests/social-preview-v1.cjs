@@ -27,8 +27,8 @@ Module._load = function(request, parent, isMain) {
 };
 try {
   const { routeMetadata } = require('../lib/seo.ts');
-  const expectedImage = { url: origin + '/brand/logo-navy-tm-v36.png', width: 1320, height: 381, type: 'image/png', alt: 'Biomod Research Supply Company logo' };
-  const png = fs.readFileSync(path.join(__dirname, '../public/brand/logo-navy-tm-v36.png'));
+  const expectedImage = { url: origin + '/brand/logo-navy-registered-v41.png', width: 1320, height: 381, type: 'image/png', alt: 'Biomod Research Supply Company logo' };
+  const png = fs.readFileSync(path.join(__dirname, '../public/brand/logo-navy-registered-v41.png'));
   assert.deepEqual([...png.subarray(0, 8)], [137, 80, 78, 71, 13, 10, 26, 10], 'Shared image is an existing PNG');
   assert.equal(png.toString('ascii', 12, 16), 'IHDR');
   assert.equal(png.readUInt32BE(16), expectedImage.width, 'Metadata width matches the actual raster');

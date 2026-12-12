@@ -10,7 +10,7 @@ export function StoreChrome({ children }: { children: React.ReactNode }) {
     if (path !== '/admin' && !path?.startsWith('/admin/')) return <><Header/>{children}<Footer/><EmailOffer/></>;
     return <>
         <header className={styles.header}>
-            <a href="/admin" aria-label="TryBiomod administration home"><img src="/brand/logo-navy-tm-v36.svg" alt="BIOMOD" width="200" height="65"/></a>
+            <a href="/admin" aria-label="TryBiomod administration home"><img src="/brand/logo-navy-registered-v41.svg" alt="BIOMOD" width="200" height="65"/></a>
             <span>TryBiomod Administration</span>
             <a href="/">View storefront</a>
         </header>

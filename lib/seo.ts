@@ -37,7 +37,7 @@ export function routeMetadata(path: string, query: URLSearchParams = new URLSear
   const p = productAt(path);
   // Public editorial/store pages use the current brand mark. Product previews keep
   // their own catalog images; private, held and preview routes get no new artwork.
-  const shareImage = !p && index ? { url: config.origin + '/brand/logo-navy-tm-v36.png',
+  const shareImage = !p && index ? { url: config.origin + '/brand/logo-navy-registered-v41.png',
     width: 1320, height: 381, type: 'image/png', alt: 'Biomod Research Supply Company logo' } : null;
   return {
     title: { absolute: title }, description: info.description,
@@ -63,7 +63,7 @@ export async function routeStructuredData(path: string, config: SEOConfig = curr
   // Stable policies are defined on their own pages and repeated on eligible
   // products, so every Offer reference also resolves within its document.
   const policies = p || clean === '/shipping-policy' || clean === '/returns-refunds' ? await merchantPolicies(config.origin) : null;
-  const organization = { '@type': 'Organization', '@id': config.origin + '/#organization', name: 'Biomod Research Supply Company', alternateName: ['TryBiomod', 'BIOMOD'], description: 'Biomod Research Supply Company supplies lyophilized compound vials for laboratory research through TryBiomod.com. Not for human or animal use.', url: config.origin, logo: config.origin + '/brand/logo-navy-tm-v36.png', email: 'contact@trybiomod.com',
+  const organization = { '@type': 'Organization', '@id': config.origin + '/#organization', name: 'Biomod Research Supply Company', alternateName: ['TryBiomod', 'BIOMOD'], description: 'Biomod Research Supply Company supplies lyophilized compound vials for laboratory research through TryBiomod.com. Not for human or animal use.', url: config.origin, logo: config.origin + '/brand/logo-navy-registered-v41.png', email: 'contact@trybiomod.com',
     ...(policies ? { hasMerchantReturnPolicy: policies.hasMerchantReturnPolicy } : {}),
     ...(policies?.hasShippingService ? { hasShippingService: policies.hasShippingService } : {}),
   };
@@ -119,7 +119,7 @@ export async function routeStructuredData(path: string, config: SEOConfig = curr
   const release = pressReleaseAt(clean);
   if (release) graph.push({ '@type': 'NewsArticle', '@id': config.origin + clean + '#article', mainEntityOfPage: { '@id': config.origin + clean + '#page' },
     headline: release.headline, description: release.summary, datePublished: release.date, dateModified: release.date,
-    image: config.origin + '/brand/logo-navy-tm-v36.png', author: { '@id': organization['@id'] }, publisher: { '@id': organization['@id'] },
+    image: config.origin + '/brand/logo-navy-registered-v41.png', author: { '@id': organization['@id'] }, publisher: { '@id': organization['@id'] },
     articleBody: release.body.join(' ') });
   // Compound reference pages: breadcrumbs, and question markup mirroring the visible questions.
   const compound = clean.startsWith('/compounds/') ? compoundAt(clean.slice(11)) : undefined;
