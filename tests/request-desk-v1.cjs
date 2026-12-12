@@ -205,6 +205,28 @@ async function main(){
  // A new draft never inherits the PDF from the last sent message.
  host.props.requestReplies={'check-pdf':reply('check-pdf',{status:'sent',revision:2,coaChoice:'a'.repeat(64),coa:validPdf})};host.render();
  assert(!text(host.tree).includes('1 PDF attached'),'New revision invalidates previous PDF evidence');host.unmount();
+ // An email a computer's mailbox import filed has no file note, so it had no links (found December 11, 2026). The desk
+ // asks which files came with the open conversation's mailbox emails and shows them as the same links.
+ {const asked=[],fileLinks=h=>nodes(h.tree).filter(node=>node.type==='a'&&String(node.props.href||'').startsWith('/api/admin/request-attachment?'));
+  const fileReqs=[request('bare-mail','new','contact',{message:'Our catalog is attached.'})];
+  const fileReplies={'bare-mail':reply('bare-mail',{status:'sent',history:[{id:'original:bare-mail',direction:'incoming',body:'Our catalog is attached.',created:0},{id:'out-bare',direction:'outgoing',body:'Thanks',created:now-2*day},{id:'in-bare',direction:'incoming',body:'I have attached a few of our COAs.',created:now-day}]})};
+  host=mount({...props,requests:fileReqs,requestReplies:fileReplies,onListFiles:async requestIds=>{asked.push(requestIds);return {'in-bare':['COA 1.pdf','Price sheet.xlsx'],'original:bare-mail':['Catalog.pdf'],'out-bare':['never shown.pdf']};}});await flush(host);
+  assert.equal(asked.length,0,'Nothing is asked until a conversation is opened');
+  openRow(host,'bare-mail');await flush(host);
+  assert.deepEqual(asked,[['bare-mail']],'Asked once, for the open conversation');
+  const byName=Object.fromEntries(fileLinks(host).map(link=>[text(link),Object.fromEntries(new URLSearchParams(link.props.href.split('?')[1]))]));
+  assert.deepEqual(Object.keys(byName).sort(),['COA 1.pdf','Catalog.pdf','Price sheet.xlsx'],'Customer emails show their files; a reply the store sent never does');
+  assert.deepEqual(byName['Price sheet.xlsx'],{request:'bare-mail',item:'in-bare',name:'Price sheet.xlsx',n:'1'});
+  assert.deepEqual(byName['Catalog.pdf'],{request:'bare-mail',item:'original:bare-mail',name:'Catalog.pdf',n:'0'});
+  assert(text(host.tree).includes('Files the customer sent:')&&text(host.tree).includes('File the customer sent:'));
+  host.render();await flush(host);assert.equal(asked.length,1,'A redraw does not ask again');
+  // Another customer email joins the conversation: asked again, so its files show too.
+  host.props={...host.props,requestReplies:{'bare-mail':reply('bare-mail',{status:'sent',history:[...fileReplies['bare-mail'].history,{id:'in-later',direction:'incoming',body:'One more file.',created:now-3600000}]})}};host.render();await flush(host);
+  assert.equal(asked.length,2,'A new customer email asks again');host.unmount();
+  // The store does not answer, or the desk has no way to ask: the conversation shows as before, with no links and no error.
+  for(const onListFiles of [async()=>{throw Error('offline');},undefined]){
+   host=mount({...props,requests:fileReqs,requestReplies:fileReplies,onListFiles});await flush(host);openRow(host,'bare-mail');await flush(host);
+   assert.equal(fileLinks(host).length,0);assert(text(host.tree).includes('I have attached a few of our COAs.'));host.unmount();}}
  // Automatic selection failures do not trap a plain email behind an unavailable PDF check.
  const plainChecks=[];
  host=mount({...props,requests:[request('plain-pdf-error')],requestReplies:{},onCheckAttachments:input=>{const gate=deferred();plainChecks.push({input,...gate});return gate.promise;}});await flush(host);openRow(host,'plain-pdf-error');await flush(host);

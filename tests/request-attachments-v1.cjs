@@ -60,5 +60,31 @@ require.extensions['.ts']=(m,f)=>m._compile(ts.transpileModule(fs.readFileSync(f
  await refused({request:REQ,item:'original:'+REQ,name:'logo.png',n:'0'},404);
  // No mailbox key: a clear answer, no call.
  await assert.rejects(files.readRequestAttachment({DB:db},{request:REQ,item:'row-in',name:'photo.jpg',n:'0'},google),e=>e.status===503);
+ // The desk asks which files came with emails whose saved text does not name them (a computer's mailbox import files
+ // those). Emails that already carry the note, replies the store sent and requests with no mailbox mail are not read.
+ const add=(id,body,email,at)=>sql.prepare("INSERT INTO request_reply_messages(id,request_id,direction,body,created,provider_message_id,sender,recipient) VALUES(?,?,?,?,?,?,?,?)").run(id,REQ,'incoming',body,at,email,'buyer@example.invalid','contact@trybiomod.com');
+ add('row-noted',reader.customerText('See the photo',['photo.jpg']),'m9',now+1);
+ calls.length=0;
+ let listed=await files.listRequestFiles(env,{requests:[REQ,OTHER,REQ,'not-a-uuid']},google);
+ assert.deepEqual(listed,{['original:'+REQ]:['Price list.pdf','page.html'],'row-in':['photo.jpg']});
+ assert.deepEqual(calls,['POST /token','GET /gmail/v1/users/me/messages/m1','GET /gmail/v1/users/me/messages/m2'],'One key exchange and one read per email without a note');
+ // What it lists is what the file door opens.
+ file=await files.readRequestAttachment(env,{request:REQ,item:'row-in',name:listed['row-in'][0],n:'0'},google);assert.equal(Buffer.from(file.bytes).toString(),'jpegbytes');
+ file=await files.readRequestAttachment(env,{request:REQ,item:'original:'+REQ,name:listed['original:'+REQ][1],n:'1'},google);assert.equal(Buffer.from(file.bytes).toString(),'<script>x</script>');
+ // Nothing to ask: no mailbox call at all, with or without a key.
+ calls.length=0;assert.deepEqual(await files.listRequestFiles({DB:db},{requests:[OTHER]},google),{});assert.deepEqual(await files.listRequestFiles(env,{requests:['aaaaaaaa-2222-4333-8444-555555555555']},google),{});assert.equal(calls.length,0);
+ // Something to ask and no key: a clear answer. No usable request: refused.
+ await assert.rejects(files.listRequestFiles({DB:db},{requests:[REQ]},google),e=>e instanceof files.AttachmentError&&e.status===503);
+ for(const bad of [['not-a-uuid'],[],'x',null,[7]])await assert.rejects(files.listRequestFiles(env,{requests:bad},google),e=>e instanceof files.AttachmentError&&e.status===400);
+ // An email that has left the mailbox costs only its own links.
+ add('row-gone','y','gone',now+2);
+ listed=await files.listRequestFiles(env,{requests:[REQ]},google);assert.deepEqual(Object.keys(listed).sort(),['original:'+REQ,'row-in']);
+ // A mailbox that fails on one read still lists the others.
+ const flaky=async(url,init)=>{if(String(url).includes('/messages/m1'))throw new Error('timeout');return google(url,init);};
+ assert.deepEqual(await files.listRequestFiles(env,{requests:[REQ]},flaky),{'row-in':['photo.jpg']});
+ // A long conversation is read up to the cap, newest emails first after the request's own.
+ for(let i=0;i<12;i++)add('row-many-'+i,'z','many'+i,now+10+i);
+ calls.length=0;listed=await files.listRequestFiles(env,{requests:[REQ]},google);
+ assert.equal(calls.filter(call=>call.startsWith('GET ')).length,files.MAX_LISTED_EMAILS);assert.deepEqual(listed,{['original:'+REQ]:['Price list.pdf','page.html']});
  console.log('request attachments v1: ok');
 })().catch(e=>{console.error(e);process.exit(1);});

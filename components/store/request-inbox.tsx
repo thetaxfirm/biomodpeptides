@@ -50,6 +50,8 @@ type Props = {
   canDecide?: boolean;
   onStatus: (request: CustomerRequest, status: string) => void | Promise<void>;
   onCheckAttachments?: (input: AttachmentCheckInput) => Promise<AttachmentCheck>;
+  /** The files that came with these requests' mailbox emails whose text does not name them, by desk message id. Reads only. */
+  onListFiles?: (requestIds: string[]) => Promise<Record<string, string[]>>;
   onPrepareReply: (input: PrepareReplyInput) => Promise<ReplySummary>;
   onRefreshReplies?: (ids: string[], focusId?: string | null) => Promise<{ requests?: CustomerRequest[]; replies: Record<string, ReplySummary>; forwards?: Record<string, RequestForward[]>; activity?: Record<string, { at: number; text: string }[]>; issues?: Record<string, RequestIssue>; external?: Record<string, ExternalReply[]>; customerContext?: { requestId: string; context: CustomerContext | null } }>;
   onMarkReplied?: (input: { id: string; note: string }) => Promise<ExternalReply>;
@@ -68,6 +70,7 @@ type Props = {
 type Draft = { purpose: 'checkout_recovery' | 'reply'; body: string; instruction: string; revision: number | null; edited: boolean; error: string; message: string; coa?: string | null; undo?: string; remember: boolean; sourceStatus?: ReplySummary['status'] };
 type Stage = 'todo' | 'sending' | 'waiting' | 'followup' | 'done' | 'spam' | 'deleted' | 'pitch';
 const noReplies: Record<string, ReplySummary> = {};
+const noMailFiles: Record<string, string[]> = {};
 const sender = 'contact@trybiomod.com';
 // The name on replies. While the store sends replies itself, it is the name saved for the desk.
 const careNameOf = (options?: DeskOptions | null) => (options?.storeSends && options.careName) || 'Kim C.';
@@ -183,7 +186,7 @@ function speechRecognition(): (new () => Speech) | null {
   return w.SpeechRecognition || w.webkitSpeechRecognition || null;
 }
 
-export function RequestInbox({ requests: initialRequests, activeTab = true, automation, requestReplies = noReplies, busy, dirty, refreshing, canSend = false, canDecide = false, onStatus, onPrepareReply, onCheckAttachments, onRefreshReplies, onLoadOptions, onSaveRule, onRetireDrafts, onForward, onRefer, onSaveIssue, onSetLot, onLoadCases, onLoadTemplates, focusId, onMarkReplied, onLoadQueue, onSaveWork }: Props) {
+export function RequestInbox({ requests: initialRequests, activeTab = true, automation, requestReplies = noReplies, busy, dirty, refreshing, canSend = false, canDecide = false, onStatus, onPrepareReply, onCheckAttachments, onListFiles, onRefreshReplies, onLoadOptions, onSaveRule, onRetireDrafts, onForward, onRefer, onSaveIssue, onSetLot, onLoadCases, onLoadTemplates, focusId, onMarkReplied, onLoadQueue, onSaveWork }: Props) {
   const [snapshot, setSnapshot] = useState<{ base: readonly CustomerRequest[]; requests: readonly CustomerRequest[]; focus: string | null } | null>(null);
   const requests = snapshot?.base === initialRequests ? snapshot.requests : initialRequests;
   const [checkedAt, setCheckedAt] = useState<number | null>(null);
@@ -203,6 +206,7 @@ export function RequestInbox({ requests: initialRequests, activeTab = true, auto
   const [pending, setPending] = useState<Record<string, boolean | 'ai'>>({});
   const [attachmentRead, setAttachmentRead] = useState<AttachmentRead | null>(null);
   const [attachmentRetry, setAttachmentRetry] = useState(0);
+  const [mailFiles, setMailFiles] = useState<{ key: string; files: Record<string, string[]> }>({ key: '', files: {} });
   const [options, setOptions] = useState<DeskOptions | null>(null);
   const [filter, setFilterState] = useState<'todo' | 'waiting' | 'followup' | 'done' | 'spam' | 'deleted' | 'pitch' | 'all'>('todo');
   const [cleanup, setCleanup] = useState({ busy: false, message: '' });
@@ -572,6 +576,18 @@ export function RequestInbox({ requests: initialRequests, activeTab = true, auto
   const bridgeMatters = !(options?.storeSends && mailReads);
   const active = rows.find(row => row.request.id === selected) || null;
   const siblings = active ? (family[emailKey(active.request)] || []).filter(r => r.id !== active.request.id && r.status !== 'deleted') : [];
+  // An email a computer's mailbox import filed carries no file note, so its files had no links (Dec 11 2026). The desk
+  // asks the store which files came with the mailbox emails of the open conversation: once when it is opened, and
+  // again when another customer email joins it. A failed question leaves the conversation as it was.
+  const mailFilesKey = active ? [active.request.id, ...siblings.map(r => r.id)].slice(0, 5).join(',') + '|' + (replyOf(active.request.id)?.history.filter(m => m.direction !== 'outgoing').length ?? 0) : '';
+  useEffect(() => {
+    if (!activeTab || !mailFilesKey || !onListFiles) return;
+    let cancelled = false;
+    onListFiles(mailFilesKey.split('|')[0].split(',')).then(files => {
+      if (!cancelled && mounted.current && files && typeof files === 'object') setMailFiles({ key: mailFilesKey, files });
+    }, () => undefined);
+    return () => { cancelled = true; };
+  }, [activeTab, mailFilesKey, onListFiles]);
   return <section className={styles.inbox} aria-labelledby="request-inbox-title" aria-busy={busy || refreshing}>
     <div className={styles.top}>
       <h2 id="request-inbox-title">Customer requests</h2>
@@ -680,6 +696,7 @@ export function RequestInbox({ requests: initialRequests, activeTab = true, auto
           const targets = [active.request, ...siblings.filter(r => r.status !== status && (status === 'new' ? ['resolved', 'spam', 'deleted'].includes(r.status) : !['spam', 'deleted'].includes(r.status)))];
           void (async () => { for (const target of targets) await onStatus(target, status); })(); },
         siblings: siblings.map(r => ({ request: r, reply: replyOf(r.id), external: external[r.id] || [] })),
+        mailFiles: mailFiles.key === mailFilesKey ? mailFiles.files : noMailFiles,
         customerEvidence: customerEvidence[active.request.id],
         external: external[active.request.id] || [], canMarkReplied: Boolean(onMarkReplied),
         markNote: replyNote?.id === active.request.id ? replyNote.note : null,
@@ -708,6 +725,7 @@ type ConversationProps = {
   onSubmit: (mode: 'ai' | 'staff', send?: boolean, instruction?: string) => void; onDictate: () => void; onStatus: (status: string) => void;
   forwards: RequestForward[]; team: TeamMember[]; canForward: boolean; activity: { at: number; text: string }[];
   siblings: { request: CustomerRequest; reply?: ReplySummary; external: ExternalReply[] }[];
+  mailFiles: Record<string, string[]>;
   customerEvidence?: CustomerContext | null;
   external: ExternalReply[]; canMarkReplied: boolean; markNote: string | null; onMarkNote: (note: string | null) => void; onMarkReplied: () => void;
   issue: RequestIssue | null; canTag: boolean; onIssue: (patch: Partial<{ issue: string; resolutions: string[]; note: string }>) => void; issueNote: string; onIssueNote: (note: string) => void;
@@ -765,7 +783,7 @@ export function replyPurchaseNotice(request: CustomerRequest, evidence?: Custome
   return 'Order: None found in the store.';
 }
 
-function conversation({ workEditor, careLink, careForm, careError, lotEditor, row, draft, automation, options, attachmentRead, onRetryAttachments, attachmentCheckingAvailable, autoDrafting, canSend, canDecide, disabled, listening, preparing, bodyField, now, onClose, onEdit, onDraft, onInsert, onSubmit, onDictate, onStatus, forwards, team, canForward, panel, onPanel, onForward, canRefer, onRefer, activity, siblings, customerEvidence, external, canMarkReplied, markNote, onMarkNote, onMarkReplied, issue, canTag, onIssue, issueNote, onIssueNote }: ConversationProps) {
+function conversation({ workEditor, careLink, careForm, careError, lotEditor, row, draft, automation, options, attachmentRead, onRetryAttachments, attachmentCheckingAvailable, autoDrafting, canSend, canDecide, disabled, listening, preparing, bodyField, now, onClose, onEdit, onDraft, onInsert, onSubmit, onDictate, onStatus, forwards, team, canForward, panel, onPanel, onForward, canRefer, onRefer, activity, siblings, mailFiles, customerEvidence, external, canMarkReplied, markNote, onMarkNote, onMarkReplied, issue, canTag, onIssue, issueNote, onIssueNote }: ConversationProps) {
   const { request, reply } = row;
   const email = text(request.data.email), canReply = usableEmail(request.data.email);
   const name = text(request.data.name) || email || 'Customer';
@@ -846,7 +864,12 @@ function conversation({ workEditor, careLink, careForm, careError, lotEditor, ro
   const attachmentEmail = (message: Item) => message.direction === 'incoming'
     ? message.body.match(/^Customer replied with an attachment\. Open original email to view\.\n(https:\/\/mail\.google\.com\/mail\/u\/\?authuser=(?:contact%40trybiomod\.com|research%40biomodpeptides\.com)#all\/[a-f0-9]{8,200})$/i)?.[1] : undefined;
   // Files a customer emailed in: the mailbox reader names them in a note under the text; each opens from the store mailbox.
-  const customerFiles = (message: Item) => message.direction === 'outgoing' ? { text: message.body, files: [] as string[], more: 0 } : splitAttachmentNote(message.body);
+  // An email without that note (a computer's mailbox import filed it) shows the files the desk asked the store for.
+  const customerFiles = (message: Item) => {
+    if (message.direction === 'outgoing') return { text: message.body, files: [] as string[], more: 0 };
+    const noted = splitAttachmentNote(message.body), listed = mailFiles[message.id];
+    return noted.files.length || !Array.isArray(listed) || !listed.length ? noted : { text: noted.text, files: listed.filter(name => typeof name === 'string').slice(0, 20), more: 0 };
+  };
   const fileLink = (message: Item, file: string, n: number) => '/api/admin/request-attachment?' + new URLSearchParams({ request: message.id.startsWith('original:') ? message.id.slice(9) : request.id, item: message.id, name: file, n: String(n) }).toString();
   const renderMessage = (message: Item) => <li key={message.id} data-direction={message.direction}>
     <p className={styles.mailTitle}><strong>{message.title}</strong><span>{when(message.created)}</span></p>

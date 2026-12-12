@@ -5,8 +5,14 @@
 //
 // Only a file of an email the desk filed under that very request can be opened: the email's identifier comes from the
 // request itself (data.mailbox.messageIds) or from one of its incoming messages, never from the link.
+//
+// Dec 11 2026, later the same day: an email the desk holds without that note has files too. A computer's mailbox import
+// still files some emails before the store's own reader gets to them, and it writes no note, so a supplier's reply with
+// lab reports and a price sheet showed no files at all. listRequestFiles (below) lets the desk ask which files came
+// with such an email, so every mailbox email on the desk shows its files, whoever filed it.
 import { accessToken, customerFilesOf, fileName } from './mailbox-reader';
-export { splitAttachmentNote } from './reply-composer';
+import { splitAttachmentNote } from './reply-composer';
+export { splitAttachmentNote };
 
 type Env = { DB: D1Database; MAILBOX_GOOGLE_CLIENT_ID?: string; MAILBOX_GOOGLE_CLIENT_SECRET?: string; MAILBOX_GOOGLE_REFRESH_TOKEN?: string };
 const GMAIL = 'https://gmail.googleapis.com/gmail/v1/users/me/messages';
@@ -18,11 +24,16 @@ export class AttachmentError extends Error { constructor(message: string, public
 const INLINE = new Set(['image/png', 'image/jpeg', 'image/gif', 'image/webp', 'application/pdf']);
 export const opensInBrowser = (type: string) => INLINE.has(type);
 
+/** The mailbox identifiers saved with a request (a list written as text). */
+function idsOf(saved: string | null | undefined): string[] {
+  try { const ids = JSON.parse(saved || '[]'); return Array.isArray(ids) ? ids.filter((id: unknown): id is string => typeof id === 'string' && ID.test(id)).slice(0, 10) : []; } catch { return []; }
+}
+
 /** The mailbox identifiers of the emails the desk filed under one request, item by item. */
 async function emailsOf(env: Env, requestId: string, item: string): Promise<string[]> {
   if (item === 'original:' + requestId) {
     const row = await env.DB.prepare("SELECT json_extract(CASE WHEN json_valid(data) THEN data ELSE '{}' END,'$.mailbox.messageIds') ids FROM requests WHERE id=?").bind(requestId).first<{ ids: string | null }>();
-    try { const ids = JSON.parse(row?.ids || '[]'); return Array.isArray(ids) ? ids.filter((id: unknown): id is string => typeof id === 'string' && ID.test(id)).slice(0, 10) : []; } catch { return []; }
+    return idsOf(row?.ids);
   }
   const row = await env.DB.prepare("SELECT provider_message_id id FROM request_reply_messages WHERE id=? AND request_id=? AND direction='incoming'").bind(item, requestId).first<{ id: string | null }>();
   return row?.id && ID.test(row.id) ? [row.id] : [];
@@ -70,4 +81,57 @@ export async function readRequestAttachment(env: Env, input: { request: unknown;
     return { bytes: bytesOf(data), name: file.name, type: file.mimeType };
   }
   throw new AttachmentError('That file is no longer in the store mailbox.');
+}
+
+/** How many mailbox emails one listing may read. A conversation is a handful of emails, and each read is one call. */
+export const MAX_LISTED_EMAILS = 8;
+/** How many requests one listing may cover: the open conversation and the same customer's other requests shown in it. */
+export const MAX_LISTED_REQUESTS = 5;
+
+/**
+ * The files that came with the mailbox emails of these requests whose saved text does not name them.
+ *
+ * The store's own mailbox reader names an email's files in a note under its text, and the desk shows those as links.
+ * An email that a computer's mailbox import filed has no such note, so the desk asks here when a conversation is
+ * opened. Only emails without a note are read from the mailbox (GET only), at most MAX_LISTED_EMAILS in one call.
+ * Nothing is copied or stored. The answer is file names by desk item ('original:<request id>' or the message's own
+ * id), which is exactly what readRequestAttachment takes to open one of them.
+ */
+export async function listRequestFiles(env: Env, input: { requests: unknown }, send: typeof fetch = fetch): Promise<Record<string, string[]>> {
+  const asked = Array.isArray(input.requests) ? input.requests : [];
+  const requestIds = [...new Set(asked.filter((id): id is string => typeof id === 'string' && UUID.test(id)))].slice(0, MAX_LISTED_REQUESTS);
+  if (!requestIds.length) throw new AttachmentError('That request is not complete. Refresh the reply desk and try again.', 400);
+  const unnamed = (text: unknown) => !splitAttachmentNote(typeof text === 'string' ? text : '').files.length;
+  const wanted: { item: string; emails: string[] }[] = [];
+  for (const requestId of requestIds) {
+    const row = await env.DB.prepare("SELECT json_extract(CASE WHEN json_valid(data) THEN data ELSE '{}' END,'$.message') message,json_extract(CASE WHEN json_valid(data) THEN data ELSE '{}' END,'$.mailbox.messageIds') ids FROM requests WHERE id=?").bind(requestId).first<{ message: string | null; ids: string | null }>();
+    if (!row) continue;
+    const own = idsOf(row.ids);
+    if (own.length && unnamed(row.message)) wanted.push({ item: 'original:' + requestId, emails: own });
+    const later = (await env.DB.prepare("SELECT id,body,provider_message_id email FROM request_reply_messages WHERE request_id=? AND direction='incoming' ORDER BY created DESC LIMIT 20").bind(requestId).all<{ id: string; body: string | null; email: string | null }>()).results || [];
+    for (const message of later) if (message.email && ID.test(message.email) && unnamed(message.body)) wanted.push({ item: message.id, emails: [message.email] });
+  }
+  // Every email already names its files, or none came from the mailbox: nothing to ask the mailbox.
+  if (!wanted.length) return {};
+  const key = await accessToken(env, send);
+  if (!key.token) throw new AttachmentError('The store cannot reach its mailbox right now. Try again in a few minutes.', 503);
+  const files: Record<string, string[]> = {};
+  let reads = 0;
+  for (const { item, emails } of wanted) {
+    const names: string[] = [];
+    for (const email of emails) {
+      if (reads >= MAX_LISTED_EMAILS) break;
+      reads++;
+      let payload: unknown = null;
+      try {
+        const response = await send(GMAIL + '/' + email + '?format=full', { method: 'GET', headers: { Authorization: 'Bearer ' + key.token, Accept: 'application/json' }, redirect: 'manual', signal: AbortSignal.timeout(15000) });
+        // An email that is gone from the mailbox, or one read that fails, leaves that email without links. The rest still list.
+        if (response.status !== 200) continue;
+        payload = ((await response.json().catch(() => null)) as { payload?: unknown } | null)?.payload ?? null;
+      } catch { continue; }
+      for (const file of customerFilesOf(payload)) if (!names.includes(file.name) && names.length < 20) names.push(file.name);
+    }
+    if (names.length) files[item] = names;
+  }
+  return files;
 }
