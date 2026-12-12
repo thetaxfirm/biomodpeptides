@@ -152,6 +152,10 @@ export const pageLastmod: Record<string, string> = {
   // the four compound pages, /compounds and /testing list or link the two sprays. Those 14 entries
   // above are set to this day. The spray collection page groups by container and shows no compound
   // rows, so it did not change and is not dated. tests/compound-reference-v1.cjs holds the dates.
+  // December 11, 2026: the Terms of Sale page lost its last line, a note left from the site rebuild
+  // that called the terms a review draft (owner direction). tests/merchant-policies-v1.cjs keeps
+  // that note, and wording about the site as software, off the policy pages.
+  '/terms-of-sale': '2026-12-11',
 };
 
 const later = (a: string, b: string) => (a > b ? a : b);

@@ -104,6 +104,14 @@ function assertNoInventedClaims(value) {
   assert.doesNotMatch(content, /Standard shipping is free on orders of \$200/);
   assert.match(content, /Research product sales are generally final/);
   assert.match(content, /within 48 hours of delivery/);
+  // Policy pages are the published terms, not working notes. From the October rebuild until
+  // December 11, 2026 the Terms of Sale ended "These storefront terms are a review draft for the
+  // rebuilt site." and the Partners page said purchasing was "not enabled in this storefront".
+  // Owner direction that day: fix it. No policy page may call itself a draft or talk about the
+  // site as software being built.
+  const policyCopy = content.slice(content.indexOf('const content: Record<string'), content.indexOf('export function ContentPage'));
+  for (const page of ['research-use-only', 'shipping-policy', 'returns-refunds', 'terms-of-sale', 'privacy-policy', 'international-partners']) assert(policyCopy.includes("'" + page + "': {"), page + ' is in the policy copy checked here');
+  assert.doesNotMatch(policyCopy, /\bdrafts?\b|rebuil[dt]|placeholder|not enabled in this storefront/i, 'Policy pages carry no draft or site-build wording');
 
   // No default shipping claims leak when the current settings read fails.
   storageUnavailable = true;
