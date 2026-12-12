@@ -73,6 +73,9 @@ anyone's approval.
    in a dedicated worktree, check every affected surface, run `npm run check:release`, publish,
    verify live, write a dated release log. No names, account emails or identifiers in this public
    repository; refer to the sender as "content staff".
+   The both-stores rule applies too (`both-stores-rule-v1.md`, owner, December 11, 2026): the
+   release log says what happened on Biomod Pro. TryBiomod's own pictures, lab reports and wording
+   are a `Does not apply:` line; a change to the engine is carried over in the same run.
 
 ## Working a request
 

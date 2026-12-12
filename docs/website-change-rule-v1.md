@@ -1,10 +1,10 @@
 # Website change consistency rule v1
 
-Owner-approved October 11, 2026. Applies to all TryBiomod contributors and all changes: source, images, pricing, stock, promotions, content, admin settings, runtime bindings and deployments. BiomodPro is outside this scope until separately authorized.
+Owner-approved October 11, 2026. Applies to all TryBiomod contributors and all changes: source, images, pricing, stock, promotions, content, admin settings, runtime bindings and deployments. Since December 11, 2026 every change is also made on Biomod Pro: see [the both-stores rule](both-stores-rule-v1.md).
 
 ## Definition of done
 
-A change is complete only when all affected uses agree with the authoritative data, relevant tests pass, the exact revision is deployed and verified live, and shared GitHub main contains the source. A successful build, a local preview or a Git push alone is not completion. If any check is unavailable, record that gap rather than marking it passed.
+A change is complete only when all affected uses agree with the authoritative data, relevant tests pass, the exact revision is deployed and verified live, and shared GitHub main contains the source. A successful build, a local preview or a Git push alone is not completion. If any check is unavailable, record that gap rather than marking it passed. Since December 11, 2026 completion also requires the same change on Biomod Pro, or a stated reason it does not apply ([the both-stores rule](both-stores-rule-v1.md)).
 
 ## Before editing
 
@@ -41,6 +41,7 @@ A change is complete only when all affected uses agree with the authoritative da
 3. Reload affected public pages with fresh assets and verify desktop/mobile interactions. Default live smoke checks are read-only. Use `?measurement=off` for QA where supported. Do not create purchases, send forms, process COAs or call real payment providers as a smoke test.
 4. For protected admin/payment/email behavior, use an authorized read-only session and isolated tests. An unavailable authenticated check remains a stated gap. Never ask another agent to obtain passwords or write sensitive evidence into Git.
 5. Record author, source commit, affected files/URLs, tests, deployment/version, time, observed result and outstanding gaps in a dated release log. Runtime-only changes need an audited record of nonsecret settings and confirmation that public/admin consumers reflect them; customer records and secret values stay private.
+6. Carry the change to Biomod Pro and write the release log's `## Biomod Pro` section, as [the both-stores rule](both-stores-rule-v1.md) says. A release that reaches TryBiomod only is not complete.
 
 ## Ongoing review
 
