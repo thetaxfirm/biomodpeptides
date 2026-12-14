@@ -58,8 +58,15 @@ export const collectionCompounds = (c: Collection) => publishedProducts(c).flatM
 // Published collections that hold a published product of this compound: research areas first, then format groupings.
 export const collectionsForCompound = (c: Compound) => collections.filter(x => publishedCollection(x) && publishedProducts(x).some(slug => c.products.includes(slug)))
   .sort((a, b) => Number(Boolean(a.byFormat)) - Number(Boolean(b.byFormat)));
-// Other published compound reference pages catalogued in the same research areas, once each. Format groupings do not relate compounds.
-export const relatedCompounds = (c: Compound) => collectionsForCompound(c).filter(x => !x.byFormat).flatMap(collectionCompounds)
+// Other published compound references that one of this compound's published products also lists
+// (a blend, spray or softgel that names both). A link between reference pages, never a statement
+// that the compounds are alike. Mutual by construction: both references list the shared product.
+export const coListedCompounds = (c: Compound) => c.products.filter(published)
+  .flatMap(slug => compounds.filter(k => k.slug !== c.slug && k.products.includes(slug) && publishedCompound(k)))
+  .filter((x, i, all) => all.indexOf(x) === i);
+// Other published compound reference pages catalogued in the same research areas, then those listed
+// in the same product, once each. Format groupings do not relate compounds.
+export const relatedCompounds = (c: Compound) => [...collectionsForCompound(c).filter(x => !x.byFormat).flatMap(collectionCompounds), ...coListedCompounds(c)]
   .filter((x, i, all) => x.slug !== c.slug && publishedCompound(x) && all.indexOf(x) === i);
 // Published side-by-side pages whose two compounds are both in this research-area collection.
 export const collectionComparisons = (c: Collection) => {

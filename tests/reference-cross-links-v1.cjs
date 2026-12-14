@@ -53,6 +53,10 @@ const changedOn = '2026-11-27';
 const shownCompounds = compounds.filter(publishedCompound), shownCollections = collections.filter(publishedCollection);
 assert(shownCompounds.length >= 10 && shownCollections.length >= 4, 'published reference pages and collections exist');
 let withAreas = 0, withSiblings = 0;
+// December 13, 2026: a reference page also links the other references one of its published products lists.
+const holds = require('../lib/product-specification-review-v1.json');
+const isPublishedProduct = slug => publication.productSlugs.includes(slug) && !holds[slug];
+const coListedOn = '2026-12-13', coListed = new Set();
 const inbound = Object.fromEntries(shownCompounds.map(c => ['/compounds/' + c.slug, 0]));
 for (const c of shownCompounds) {
   const html = render(React.createElement(CompoundPage, { slug: c.slug })), route = '/compounds/' + c.slug;
@@ -70,7 +74,10 @@ for (const c of shownCompounds) {
   assert(!hrefs(siblings).includes(route), route + ' does not link itself');
   for (const x of expectedSiblings) {
     assert(publishedCompound(x), x.slug + ' is published');
-    assert(expectedAreas.some(a => !a.byFormat && publishedProducts(a).some(slug => x.products.includes(slug))), x.slug + ' shares a research area with ' + c.slug);
+    const sharesArea = expectedAreas.some(a => !a.byFormat && publishedProducts(a).some(slug => x.products.includes(slug)));
+    const sharedProduct = c.products.find(slug => isPublishedProduct(slug) && x.products.includes(slug));
+    assert(sharesArea || sharedProduct, x.slug + ' shares a research area or a published product with ' + c.slug);
+    if (!sharesArea) { coListed.add(route); assert(lastmodFor(route) >= coListedOn, `${route} gained a same-product reference link on ${coListedOn} but is dated ${lastmodFor(route)}`); }
     assert(links(siblings).some(link => link.href === '/compounds/' + x.slug && link.text === x.name + ' reference data'), 'link text names the compound');
     inbound['/compounds/' + x.slug]++;
   }
@@ -80,6 +87,19 @@ for (const c of shownCompounds) {
   if (expectedAreas.length || expectedSiblings.length) assert(lastmodFor(route) >= changedOn, `${route} gained related links on ${changedOn} but is dated ${lastmodFor(route)}`);
 }
 assert(withAreas >= 10 && withSiblings >= 8, `cross-links cover the reference pages (${withAreas} with collections, ${withSiblings} with related references)`);
+// Same-product links: every pair of published references that one published product lists link each other,
+// and a compound is never linked through a product its own reference does not list (BIONIC holds
+// BPC-157 arginate, a different salt, so it does not relate BPC-157 to anything).
+const { coListedCompounds } = require('../lib/collections.ts');
+for (const c of shownCompounds) for (const slug of c.products.filter(isPublishedProduct)) for (const x of shownCompounds)
+  if (x.slug !== c.slug && x.products.includes(slug)) assert(relatedCompounds(c).some(y => y.slug === x.slug), c.slug + ' links ' + x.slug + ' (both listed in ' + slug + ')');
+const relatedOf = slug => relatedCompounds(compounds.find(c => c.slug === slug)).map(x => x.slug);
+assert(relatedOf('j-147').includes('dihexa') && relatedOf('dihexa').includes('j-147'), 'NEXUS references link each other');
+assert(relatedOf('epitalon').includes('pinealon') && relatedOf('pinealon').includes('epitalon'), 'DELTA references link each other');
+assert(relatedOf('bpc-157').includes('ghk-cu') && relatedOf('bpc-157').includes('kpv'), 'KLOW references are linked from BPC-157');
+assert(!coListedCompounds(compounds.find(c => c.slug === 'bpc-157')).some(x => x.products.every(slug => slug.startsWith('softgel-'))), 'BPC-157 gains no link through a softgel it is not listed in');
+for (const lone of ['thymosin-alpha-1', 'o-304', 'tesofensine', 'melanotan-ii']) assert.equal(relatedOf(lone).length, 0, lone + ' lists no product shared with another reference, so shows no related section');
+assert(coListed.size >= 8, 'same-product links reach the reference pages that had none (' + coListed.size + ')');
 // Related links are mutual: a compound that lists another is listed back.
 for (const c of shownCompounds) for (const x of relatedCompounds(c)) assert(relatedCompounds(x).some(y => y.slug === c.slug), c.slug + ' and ' + x.slug + ' link each other');
 

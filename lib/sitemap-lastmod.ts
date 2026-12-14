@@ -56,15 +56,15 @@ export const pageLastmod: Record<string, string> = {
   // the other compound references of the same research area; three research-area collections
   // link the side-by-side page for two of their compounds. Epitalon, Kisspeptin-10 and Thymosin
   // Alpha-1 are in no published collection, so their pages did not change.
-  '/compounds/bpc-157': '2026-11-27',
-  '/compounds/dsip': '2026-12-11',
-  '/compounds/ghk-cu': '2026-11-27',
+  '/compounds/bpc-157': '2026-12-13',
+  '/compounds/dsip': '2026-12-13',
+  '/compounds/ghk-cu': '2026-12-13',
   '/compounds/glutathione': '2026-11-27',
-  '/compounds/kpv': '2026-11-27',
+  '/compounds/kpv': '2026-12-13',
   '/compounds/mots-c': '2026-11-27',
   '/compounds/nad': '2026-11-27',
   '/compounds/pt-141': '2026-11-27',
-  '/compounds/selank': '2026-12-11',
+  '/compounds/selank': '2026-12-13',
   '/compounds/semax': '2026-12-11',
   '/compounds/ss-31': '2026-11-27',
   '/collections/mitochondrial-research': '2026-11-27',
@@ -122,10 +122,13 @@ export const pageLastmod: Record<string, string> = {
   '/compounds/tesamorelin': '2026-11-30',
   '/collections/growth-hormone-axis': '2026-11-30',
   '/compounds': '2026-12-11',
-  '/compounds/dihexa': '2026-11-30',
+  '/compounds/dihexa': '2026-12-13',
   '/compounds/ipamorelin': '2026-11-30',
-  '/compounds/j-147': '2026-11-30',
-  '/compounds/pinealon': '2026-12-11',
+  '/compounds/j-147': '2026-12-13',
+  // December 13: reference pages link the other references listed in the same product
+  // (Epitalon and Pinealon through DELTA; the eight pages dated 2026-12-13 above and below).
+  '/compounds/epitalon': '2026-12-13',
+  '/compounds/pinealon': '2026-12-13',
   '/product/run-gun-10mg': '2026-12-04',
   '/product/klow-spray': '2026-12-09',
   '/product/softgel-nexus-dihexa-j-147': '2026-12-06',
