@@ -33,7 +33,6 @@ export const productLastmod = '2026-10-19';
 export const pageLastmod: Record<string, string> = {
   // November 24: link to the canonical spray collection from the home and softgel pages.
   '/': '2026-11-24',
-  '/softgels': '2026-11-24',
   '/locations': '2026-11-24',
   // fb54b09: batch status wording on shop cards, the FAQ, batch library and COA guide.
   // (/testing shared this October 13 date until its November 29 entry below.)
@@ -159,6 +158,12 @@ export const pageLastmod: Record<string, string> = {
   // that called the terms a review draft (owner direction). tests/merchant-policies-v1.cjs keeps
   // that note, and wording about the site as software, off the policy pages.
   '/terms-of-sale': '2026-12-11',
+  // December 14, 2026: the softgel page's description named the compounds of LUMEN, a held softgel,
+  // and left out those of CHISEL, ERASER, NEXUS and SCULPTOR; it now names the six published softgels
+  // and their listed compounds. Its structured data also lists those six product pages, the way
+  // /shop lists the catalog. tests/softgels-item-list-v1.cjs holds both. (Earlier date: November 24,
+  // the link to the spray collection.)
+  '/softgels': '2026-12-14',
 };
 
 const later = (a: string, b: string) => (a > b ? a : b);

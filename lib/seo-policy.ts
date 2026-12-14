@@ -17,7 +17,7 @@ export const titleLimit = 60;
 export const fullTitle = (path: string, title: string) => path === '/' ? title : title + titleBrand;
 export const pageRecords: Record<string, { title: string; description: string; eligible: boolean; name?: string }> = {
   '/': { title: 'Buy Research Compounds | Biomod Research Supply Company', description: 'Buy research compounds from Biomod: BPC-157 10mg, MOTS-c, SS-31 and more, with available batch COAs and 1, 3, 5 and 10-packs. Research use only.', eligible: true },
-  '/softgels': { title: 'The Original RUO Softgel™ Collection', description: 'Explore BIOMOD RUO softgels with BPC-157 Arginate, KPV, GHK-Cu, AHK-Cu, Pinealon and Epitalon. Compare formulations and enteric design.', eligible: true },
+  '/softgels': { title: 'The Original RUO Softgel™ Collection', description: 'BIOMOD RUO softgels: BIONIC, CHISEL, DELTA, ERASER, NEXUS and SCULPTOR. BPC-157 Arginate, KPV, AOD 9604, Pinealon, Epitalon, Tesofensine, Dihexa, J-147 and O-304.', eligible: true },
   '/shop': { title: 'Buy Research Compounds Online', description: 'Buy research compounds for laboratory research: BPC-157, MOTS-c, SS-31, KPV and more. Compare vial sizes, per-mg pack prices and batch documentation.', eligible: true },
   '/about': { title: 'About Biomod and TryBiomod', description: 'TryBiomod.com is the online storefront for Biomod Research Supply Company, a U.S. Marine Corps veteran-owned company with Las Vegas retail roots.', eligible: true },
   '/locations': { title: 'BIOMOD Stores: Las Vegas, St. George, El Paso', description: 'BIOMOD stores in Las Vegas, Nevada, the St. George area in Utah, and El Paso, Texas. Contact the team to confirm visiting details.', eligible: true },

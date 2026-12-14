@@ -13,7 +13,7 @@ import { pressReleaseAt } from './press-releases';
 import { compoundAt, comparisonAt, compoundQuestions, referenceDataFor } from './compound-reference';
 import { collectionAt } from './collections';
 import { storeLocationNodes } from './store-locations';
-import { products as catalogProducts } from './catalog';
+import { products as catalogProducts, productFormat } from './catalog';
 import { eligibleDiscovery, productHeading } from './product-discovery';
 import { headers } from 'next/headers';
 
@@ -69,7 +69,10 @@ export async function routeStructuredData(path: string, config: SEOConfig = curr
   };
   // A collection page lists its indexable products the way the shop page lists the whole catalog.
   const collection = clean.startsWith('/collections/') ? collectionAt(clean.slice(13)) : undefined;
-  const listed = clean === '/shop' ? indexableProducts(config) : collection ? indexableProducts(config).filter(item => collection.products.includes(item.slug)) : null;
+  // The softgel page lists its indexable softgels the same way; held softgels are shown on the page but never listed.
+  const softgels = clean === '/softgels';
+  const listed = clean === '/shop' ? indexableProducts(config) : softgels ? indexableProducts(config).filter(item => productFormat(item) === 'Softgels')
+    : collection ? indexableProducts(config).filter(item => collection.products.includes(item.slug)) : null;
   const graph: Record<string, unknown>[] = [organization,
     { '@type': 'WebSite', '@id': config.origin + '/#website', url: config.origin, name: 'Biomod Research Supply Company', alternateName: ['TryBiomod', 'BIOMOD'], publisher: { '@id': organization['@id'] } },
     { '@type': listed ? ['WebPage', 'CollectionPage'] : 'WebPage', '@id': config.origin + clean + '#page', url: config.origin + clean, name: info.title, description: info.description, isPartOf: { '@id': config.origin + '/#website' },
@@ -77,7 +80,7 @@ export async function routeStructuredData(path: string, config: SEOConfig = curr
   ];
   // The shop grid links every product page; the list names the ones search engines may index,
   // in the grid's order, so the catalog page states which product pages belong to it.
-  if (listed) graph.push({ '@type': 'ItemList', '@id': config.origin + clean + '#products', name: collection ? collection.title : 'Research compounds',
+  if (listed) graph.push({ '@type': 'ItemList', '@id': config.origin + clean + '#products', name: collection ? collection.title : softgels ? 'RUO softgels' : 'Research compounds',
     numberOfItems: listed.length,
     itemListElement: listed.map((item, index) => ({ '@type': 'ListItem', position: index + 1,
       name: pageInfo('/product/' + item.slug).name, url: config.origin + '/product/' + item.slug })) });
