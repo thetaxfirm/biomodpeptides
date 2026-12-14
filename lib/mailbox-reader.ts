@@ -4,7 +4,8 @@
 // request is marked answered when a person replied straight from the mailbox (lib/request-external.ts). Both doors
 // recognise an email the other reader already brought in, so the two readers can run side by side. Owner, Dec 11
 // 2026: the store files every customer email itself, so an email a computer hands over is read from the mailbox
-// and filed here too (fileHandedOver, at the end of this file).
+// and filed here too (fileHandedOver, at the end of this file). Dec 13 2026: and an email this file's rules leave
+// off the desk stays off it when a computer hands it over.
 //
 // It only reads. The mailbox key is used for one token exchange and for GET requests to the mailbox provider's
 // message list and single-message endpoints (and, when a staff member opens a customer's file on the reply desk,
@@ -520,6 +521,12 @@ export async function runMailboxReader(env: Env, deps: ReaderDeps = {}): Promise
 
 /** Emails the store reads for itself in one hand-over. Any more are filed as the computer gave them. */
 export const HANDED_OVER_MAX = 8;
+/**
+ * What the rules in handle() leave off the desk: mail no person wrote, list and marketing mail from a stranger, a
+ * draft, mail with no sender, the store's own mail, and a reply somebody sent from the mailbox. An outcome that is
+ * not named here is handed back to be filed as given.
+ */
+const LEFT_OUT: ReadonlySet<string> = new Set(['automated', 'bulk', 'draft', 'no_sender', 'own', 'sent']);
 
 /**
  * Owner (Dec 11 2026): the store files every customer email itself. A computer's mailbox bridge may still notice
@@ -529,17 +536,22 @@ export const HANDED_OVER_MAX = 8;
  * mail, the same name in the change history. Whether a computer is on or off makes no difference to what the desk
  * shows.
  *
- * Returns the hand-overs the store did not put on the desk itself, for the caller to file as given, exactly as
- * before this change: everything while the switch is off or the mailbox key does not work, mail from before the
- * switch-on, mail the store's own rules leave out (a second opinion is never thrown away), mail this reader has
- * already dealt with (the desk's own check keeps it from being filed twice), an email the mailbox would not give
- * just now, and everything past the cap. It only reads the mailbox, and the reader's own bookmark and alarm are
- * left to the five-minute run. Never throws.
+ * Dec 13 2026: that holds for an email the rules leave off the desk too (LEFT_OUT). The first version handed such
+ * an email back, and the door filed it as the computer gave it: two days in, a computer handed over a stranger's
+ * marketing email twelve hours after the five-minute run had left it out, and it reached the desk as a new
+ * request with a staff alert. The store's ruling now stands whichever way the email arrives, whether the run made
+ * it earlier or this hand-over makes it now.
+ *
+ * Returns the hand-overs the store has not ruled on itself, for the caller to file as given, exactly as before:
+ * everything while the switch is off or the mailbox key does not work, mail from before the switch-on, mail this
+ * reader has already put on the desk or had nothing to add from (the desk's own check keeps it from being filed
+ * twice), an email the mailbox would not give just now, and everything past the cap. It only reads the mailbox,
+ * and the reader's own bookmark and alarm are left to the five-minute run. Never throws.
  */
 export async function fileHandedOver(env: Env, messages: unknown[], deps: ReaderDeps = {}): Promise<{ left: unknown[]; saved: number; joined: number }> {
   const run: ReaderRun = { ran: true, error: null, listed: 0, read: 0, saved: 0, joined: 0, answered: 0, skipped: 0, waiting: 0, stuck: 0 };
-  // The hand-overs the store put on the desk itself. Kept outside the work below, so that a failure part-way never
-  // hands back an email that is already filed as if nothing had happened to it.
+  // The hand-overs the store has dealt with itself: put on the desk, or ruled off it. Kept outside the work below,
+  // so that a failure part-way never hands back an email that is already dealt with as if nothing had happened.
   const taken = new Set<unknown>();
   const result = () => ({ left: taken.size ? messages.filter(raw => !taken.has(raw)) : messages, saved: run.saved, joined: run.joined });
   try {
@@ -558,6 +570,8 @@ export async function fileHandedOver(env: Env, messages: unknown[], deps: Reader
     if (!wanted.length) return result();
     const seen = new Map<string, Seen>();
     for (const row of (await env.DB.prepare(`SELECT message_id,outcome,attempts,updated FROM mailbox_reader_seen WHERE message_id IN (${wanted.map(() => '?').join(',')})`).bind(...wanted).all<Seen>()).results || []) seen.set(row.message_id, row);
+    // The reader has already ruled these off the desk. The mailbox is not asked again, and they are not handed back.
+    for (const raw of messages) if (mine(raw) && LEFT_OUT.has(seen.get(raw.messageId)?.outcome ?? '')) taken.add(raw);
     const fresh = wanted.filter(id => { const row = seen.get(id); return !row || row.outcome === RETRY; }).slice(0, HANDED_OVER_MAX);
     if (!fresh.length) return result();
     const key = await accessToken(env, send);
@@ -582,9 +596,10 @@ export async function fileHandedOver(env: Env, messages: unknown[], deps: Reader
       let outcome: string;
       // A failure here is not counted against the email: the five-minute run meets it next and keeps its own count.
       try { outcome = await handle(env, item.message, item.received, started, run); } catch { continue; }
-      // Only an email the store has just put on the desk is taken off the computer's hands. Anything else it made
-      // of the email ('nothing' to add, a reply somebody sent, list mail) goes back through the door as given.
-      if (outcome === 'saved' || outcome === 'joined') for (const raw of messages) if (mine(raw) && raw.messageId === item.id) taken.add(raw);
+      // An email the store has just put on the desk, or has just ruled off it, is taken off the computer's hands.
+      // Anything else it made of the email ('nothing' to add, mail from before the switch-on) goes back through
+      // the door as given.
+      if (outcome === 'saved' || outcome === 'joined' || LEFT_OUT.has(outcome)) for (const raw of messages) if (mine(raw) && raw.messageId === item.id) taken.add(raw);
       // The reader's own note of what became of the email, so its next run does not read it a second time. An
       // email whose note could not be written is simply read once more by that run, which then finds it filed.
       await env.DB.prepare('INSERT INTO mailbox_reader_seen(message_id,received,outcome,attempts,updated) VALUES(?,?,?,?,?) ON CONFLICT(message_id) DO UPDATE SET received=excluded.received,outcome=excluded.outcome,attempts=excluded.attempts,updated=excluded.updated')

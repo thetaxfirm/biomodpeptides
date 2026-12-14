@@ -270,8 +270,9 @@ require.extensions['.ts']=(m,f)=>m._compile(ts.transpileModule(fs.readFileSync(f
  r=await run();assert.equal(r.error,null);assert(state().started>kept);assert.equal(r.saved,1);assert.equal(only('later@example.invalid').status,'new');assert.equal(from('soon@example.invalid').length,1);
 
  // An email a computer hands over (owner, Dec 11 2026). While the store reads its own mailbox it reads that email
- // itself, straight from the mailbox, and files it as its own run would. What it does not file itself is handed
- // back, to be filed as the computer gave it: exactly what happened to every hand-over before this change.
+ // itself, straight from the mailbox, and files it as its own run would. An email its rules leave off the desk
+ // stays off it, whoever brings it (Dec 13 2026). What the store has not ruled on is handed back, to be filed as
+ // the computer gave it: exactly what happened to every hand-over before this change.
  clock+=10*MINUTE;
  const started=state().started,switchOn={mode:'store',since:started};setting('mailbox_read_v1',switchOn);
  const handedOver=(m,o={})=>({account:'contact@trybiomod.com',messageId:m.id,threadId:m.threadId,from:o.from||'computer-saw@example.invalid',name:'As The Computer Saw It',subject:o.subject||'As the computer saw it',body:o.body||'What the computer saw.',receivedAt:o.receivedAt??Number(m.internalDate)});
@@ -310,6 +311,10 @@ require.extensions['.ts']=(m,f)=>m._compile(ts.transpileModule(fs.readFileSync(f
  // A second email in a conversation still waiting for an answer joins it, read by the store as well.
  const doorAgain=gmail({from:'Door Buyer <door@example.invalid>',subject:'Re: Through the door',threadId:'thread-door',body:'One more thing: it was the blue box.'});
  assert.deepEqual(await door([handedOver(doorAgain)]),{ok:true,saved:0,joined:1});assert(only('door@example.invalid').data.message.includes('One more thing: it was the blue box.'));assert.equal(outcome(doorAgain).outcome,'joined');
+ // Handed over once more: the mailbox is not asked, the email goes back to the door, and nothing joins twice.
+ const joinedOnce=only('door@example.invalid').data.message;
+ assert.deepEqual(await door([handedOver(doorAgain)]),{ok:true,saved:0,joined:0});assert.deepEqual(kinds(),[]);assert.equal(only('door@example.invalid').data.message,joinedOnce);
+ got=await hand([handedOver(doorAgain)]);assert.equal(got.left.length,1,'An email already joined is the door\'s to check, as before');
  // One hand-over with an email the store files and one it leaves (sent before the switch-on): both reach the desk.
  const mixed=gmail({from:'Mixed New <mixednew@example.invalid>',subject:'New one',body:'Read by the store.'});
  const beforeSwitch={id:'19b00000000000a1',threadId:'thread-before-switch',internalDate:String(started-MINUTE)};
@@ -347,12 +352,48 @@ require.extensions['.ts']=(m,f)=>m._compile(ts.transpileModule(fs.readFileSync(f
  // After all that the email is still read and filed normally.
  got=await hand([handedOver(waiting)]);assert.deepEqual(got,{left:[],saved:1,joined:0});assert.equal(only('leftalone@example.invalid').data.message,'Still in the mailbox.');
 
- // Mail the store's own rules leave out is read once, noted, and handed back: a second opinion is never thrown away.
+ // Mail the store's own rules leave off the desk stays off it when a computer hands it over (Dec 13 2026). The
+ // store reads the email once, notes its ruling and does not hand it back, so the door has nothing to file.
  const listMail=gmail({from:'Deals <dealsagain@example.invalid>',subject:'Big sale again',body:'Buy now',headers:[{name:'List-Unsubscribe',value:'<https://example.invalid/u>'}]});
  const given=[handedOver(listMail,{from:'second-opinion@example.invalid',body:'A person wrote this, the computer says.'})];
- got=await hand(given);assert.deepEqual(got,{left:given,saved:0,joined:0});assert.deepEqual(kinds(),['token','message']);assert.equal(outcome(listMail).outcome,'bulk');assert.equal(from('dealsagain@example.invalid').length,0);
- assert.deepEqual(await inbox.recordMailboxInquiries(env,got.left),{ok:true,saved:1,joined:0});assert.equal(from('second-opinion@example.invalid').length,1);
- got=await hand(given);assert.deepEqual(kinds(),[],'It is not read a second time');assert.equal(got.left.length,1);
+ // The store allows 50 staff alerts in a day, and the suite has used them by now. The earlier ones are aged by two
+ // days here, so that the alert checks below are real: an alert can be sent, and for mail ruled off the desk none is.
+ sql.prepare("UPDATE coa_delivery_outbox SET created=created-2*86400000,first_attempt_at=first_attempt_at-2*86400000 WHERE purpose='request-alert'").run();
+ const deskBefore=requests().length;staffAlerts=sends.length;computerBefore=byComputer();storeBefore=byStore();
+ got=await hand(given);assert.deepEqual(got,{left:[],saved:0,joined:0});assert.deepEqual(kinds(),['token','message']);assert.equal(outcome(listMail).outcome,'bulk');
+ assert.deepEqual(await inbox.recordMailboxInquiries(env,got.left),{ok:true,saved:0,joined:0});
+ // Handed over again: the mailbox is not asked a second time, and the ruling stands.
+ got=await hand(given);assert.deepEqual(got,{left:[],saved:0,joined:0});assert.deepEqual(kinds(),[],'It is not read a second time');
+ // What happened on the live store: the five-minute run left a stranger's marketing email out, and a computer
+ // handed the same email over hours later. Through the door the computer uses, the mailbox is not asked at all.
+ const lateList=gmail({from:'Outreach <outreach@example.invalid>',subject:'Card processing for your shop',body:'Who is the best person to talk with?',headers:[{name:'List-Unsubscribe',value:'<mailto:leave@example.invalid>'}]});
+ r=await next();assert.equal(r.error,null);assert.equal(r.saved,0);assert.equal(outcome(lateList).outcome,'bulk');assert.equal(outcome(lateList).attempts,1);clock+=20*MINUTE;
+ global.fetch=async(url,init)=>/^https:\/\/(?:oauth2|gmail)\.googleapis\.com\//.test(String(url))?google(url,init):mailProvider(url,init);
+ assert.deepEqual(await door([handedOver(lateList,{from:'outreach@example.invalid',subject:'Card processing for your shop',body:'Who is the best person to talk with?'})]),{ok:true,saved:0,joined:0});assert.deepEqual(kinds(),[]);
+ assert.equal(outcome(lateList).attempts,1,'The reader\'s note is left as the run wrote it');
+ // An automatic answer is ruled off the desk the same way.
+ const awayAgain=gmail({from:'Away Again <awayagain@example.invalid>',subject:'Automatic reply: Price list',body:'I am out of the office.',headers:[{name:'Auto-Submitted',value:'auto-replied'}]});
+ assert.deepEqual(await door([handedOver(awayAgain,{from:'awayagain@example.invalid',body:'I am out of the office.'})]),{ok:true,saved:0,joined:0});assert.deepEqual(kinds(),['token','message']);assert.equal(outcome(awayAgain).outcome,'automated');
+ assert.equal(requests().length,deskBefore,'None of it reached the desk');
+ for(const sender of ['second-opinion@example.invalid','dealsagain@example.invalid','outreach@example.invalid','awayagain@example.invalid'])assert.equal(from(sender).length,0);
+ assert.equal(sends.length,staffAlerts,'Nobody is alerted');assert.equal(byComputer(),computerBefore,'The change history gains no entry under a computer\'s name');assert.equal(byStore(),storeBefore,'Nor under the store\'s');
+ // List mail from somebody who is already a customer is a customer writing in: the store files it itself.
+ const listFromCustomer=gmail({from:'Price Asker <prices@example.invalid>',subject:'Sent through a list tool',threadId:'thread-prices-list',body:'One more question about the list.',headers:[{name:'List-Unsubscribe',value:'<mailto:leave@example.invalid>'}]});
+ assert.deepEqual(await door([handedOver(listFromCustomer,{from:'prices@example.invalid',body:'As the computer saw it.'})]),{ok:true,saved:1,joined:0});assert.equal(outcome(listFromCustomer).outcome,'saved');
+ assert.deepEqual(from('prices@example.invalid').map(row=>row.data.message).slice(-1),['One more question about the list.'],'The store\'s own reading of it');assert.equal(sends.length,staffAlerts+1,'Staff are alerted to it');
+ // One hand-over with all three kinds: an email the store files, one it rules off the desk, and one that is not
+ // the store's to rule on (sent before the switch-on). The first and the last reach the desk. The middle one does not.
+ const mixedNew=gmail({from:'Mixed Again <mixedagain@example.invalid>',subject:'New again',body:'Read by the store again.'});
+ const mixedList=gmail({from:'News <newsagain@example.invalid>',subject:'This week',body:'Our newsletter.',headers:[{name:'List-Id',value:'<news.example.invalid>'}]});
+ const beforeAgain={id:'19b00000000000a3',threadId:'thread-before-again',internalDate:String(started-MINUTE)};
+ computerBefore=byComputer();
+ assert.deepEqual(await door([handedOver(mixedList,{from:'newsagain@example.invalid',body:'The newsletter, as the computer saw it.'}),handedOver(beforeAgain,{from:'beforeagain@example.invalid',body:'Written before the switch, again.'}),handedOver(mixedNew)]),{ok:true,saved:2,joined:0});
+ assert.deepEqual(kinds(),['token','message','message']);assert.equal(outcome(mixedList).outcome,'bulk');assert.equal(outcome(mixedNew).outcome,'saved');
+ assert.equal(only('mixedagain@example.invalid').data.message,'Read by the store again.');assert.equal(only('beforeagain@example.invalid').data.message,'Written before the switch, again.');assert.equal(from('newsagain@example.invalid').length,0);
+ assert(byComputer()>computerBefore,'What is not the store\'s to rule on is filed under the computer\'s name, as before');
+ // A record the door refuses is still refused when it shares its identifier with an email ruled off the desk.
+ await assert.rejects(()=>door([handedOver(lateList),{...handedOver(lateList),account:'someone@example.invalid'}]),/Invalid message/);assert.equal(from('computer-saw@example.invalid').length,0);
+ global.fetch=mailProvider;
 
  // An email already on the desk as a computer gave it (filed while the mailbox could not be reached, say): the
  // store reads it once, has nothing to add, and hands it back. The door changes nothing, and it is not read again.
@@ -363,12 +404,34 @@ require.extensions['.ts']=(m,f)=>m._compile(ts.transpileModule(fs.readFileSync(f
  got=await hand(asGiven);assert.deepEqual(got,{left:asGiven,saved:0,joined:0});assert.deepEqual(kinds(),['token','message']);assert.equal(outcome(filedAsGiven).outcome,'nothing');
  assert.deepEqual(await inbox.recordMailboxInquiries(env,got.left),{ok:true,saved:0,joined:0});assert.equal(only('asgiven@example.invalid').data.message,'The computer\'s reading.','What is on the desk is not rewritten');
  got=await hand(asGiven);assert.deepEqual(kinds(),[]);assert.equal(got.left.length,1);
- // A reply somebody sent from the mailbox is not a customer email: the store notes it and hands it back, and the
- // door leaves the store's own mail out as it always did.
+ // A reply somebody sent from the mailbox is not a customer email: the store notes it and does not hand it back.
  const sentNote=gmail({labels:['SENT'],from:'BIOMOD <contact@trybiomod.com>',to:'Stranger Two <strangertwo@example.invalid>',subject:'A note',body:'Sent from the mailbox itself.'});
  const sentGiven=[handedOver(sentNote,{from:'contact@trybiomod.com'})];
- got=await hand(sentGiven);assert.deepEqual(got,{left:sentGiven,saved:0,joined:0});assert.equal(outcome(sentNote).outcome,'sent');
- const beforeSent=requests().length;assert.deepEqual(await inbox.recordMailboxInquiries(env,got.left),{ok:true,saved:0,joined:0});assert.equal(requests().length,beforeSent);
+ const beforeSent=requests().length;got=await hand(sentGiven);assert.deepEqual(got,{left:[],saved:0,joined:0});assert.equal(outcome(sentNote).outcome,'sent');assert.equal(requests().length,beforeSent);
+ // The same for a draft, an email with no sender and the store's own mail, whatever the computer made of them.
+ for(const [message,ruling] of [[gmail({labels:['DRAFT'],from:'BIOMOD <contact@trybiomod.com>',subject:'Unfinished',body:'A draft.'}),'draft'],[gmail({from:'Nobody',subject:'No sender',body:'From nowhere.'}),'no_sender'],[gmail({from:'BIOMOD <contact@trybiomod.com>',subject:'Our own',body:'From the store itself.'}),'own']]){
+  got=await hand([handedOver(message,{from:'looks-real-'+ruling.replace('_','-')+'@example.invalid',body:'A customer email, the computer says.'})]);assert.deepEqual(got,{left:[],saved:0,joined:0},ruling);
+  assert.equal(outcome(message).outcome,ruling);assert.equal(from('looks-real-'+ruling.replace('_','-')+'@example.invalid').length,0);assert.equal(requests().length,beforeSent,ruling);
+ }
+ // Not rulings, so still handed back and filed as the computer gave them. An email the mailbox itself dates before
+ // the switch-on, whatever time the computer gives it, belongs to whoever read the mailbox until then.
+ const datedBefore=gmail({from:'Dated Before <datedbefore@example.invalid>',subject:'Dated before',body:'The mailbox dates this before the switch.',at:started-MINUTE});
+ const datedGiven=[handedOver(datedBefore,{from:'datedbefore@example.invalid',body:'Dated before, as the computer saw it.',receivedAt:started+MINUTE})];
+ got=await hand(datedGiven);assert.deepEqual(got,{left:datedGiven,saved:0,joined:0});assert.deepEqual(kinds(),['token','message']);assert.equal(outcome(datedBefore).outcome,'before_start');
+ assert.deepEqual(await inbox.recordMailboxInquiries(env,got.left),{ok:true,saved:1,joined:0});assert.equal(only('datedbefore@example.invalid').data.message,'Dated before, as the computer saw it.');
+ got=await hand(datedGiven);assert.deepEqual(got,{left:datedGiven,saved:0,joined:0});assert.deepEqual(kinds(),[]);
+ // An email the five-minute run has not managed to read yet, and one deleted from the mailbox for good before it
+ // could be read: the store never saw either, so the computer's copy is the one that reaches the desk.
+ const unread=gmail({from:'Unread <unread@example.invalid>',subject:'Unread',body:'The mailbox keeps this one back.'});
+ const deleted=gmail({from:'Deleted <deleted@example.invalid>',subject:'Deleted',body:'Deleted for good before it was read.'});
+ failing.set(unread.id,{status:500});failing.set(deleted.id,{status:404});
+ r=await next();assert.equal(r.error,null);assert.equal(outcome(unread).outcome,'retry');assert.equal(outcome(deleted).outcome,'gone');
+ const neverSeen=[handedOver(unread,{from:'unread@example.invalid',body:'Unread, as the computer saw it.'}),handedOver(deleted,{from:'deleted@example.invalid',body:'Deleted, as the computer saw it.'})];
+ got=await hand(neverSeen);assert.deepEqual(got,{left:neverSeen,saved:0,joined:0});assert.deepEqual(kinds(),['token','message'],'Only the one still waiting is asked for');assert.equal(outcome(unread).outcome,'retry');
+ assert.deepEqual(await inbox.recordMailboxInquiries(env,got.left),{ok:true,saved:2,joined:0});
+ assert.equal(only('unread@example.invalid').data.message,'Unread, as the computer saw it.');assert.equal(only('deleted@example.invalid').data.message,'Deleted, as the computer saw it.');
+ // When the mailbox gives the waiting one at last, the run has nothing to add and what is on the desk stays as it is.
+ failing.delete(unread.id);r=await next();assert.equal(r.error,null);assert.equal(r.saved,0);assert.equal(r.waiting,0);assert.equal(outcome(unread).outcome,'nothing');assert.equal(only('unread@example.invalid').data.message,'Unread, as the computer saw it.');
  // A mailbox that stops answering part-way is not asked again in the same hand-over: what it already gave is
  // filed by the store, and the rest is handed back at once.
  const six=Array.from({length:6},(_,i)=>gmail({from:'Six '+i+' <six'+i+'@example.invalid>',subject:'Six '+i,body:'Six number '+i+'.'}));
@@ -416,5 +479,5 @@ require.extensions['.ts']=(m,f)=>m._compile(ts.transpileModule(fs.readFileSync(f
  assert.equal(reader.customerText('',['a','b','c','d','e','f','g']),'(This email has no text.)\n\n[Files attached: a, b, c, d, e and 2 more. Open the email in the store mailbox to see them.]');
  const long=reader.customerText('word '.repeat(4000),['proof.pdf']);assert(long.length<=5000);assert(long.endsWith('[File attached: proof.pdf. Open the email in the store mailbox to see it.]'));
  sql.close();
- console.log('PASS: the store reads its own mailbox with no computer on. Off by default; a customer email becomes one attributed desk request with the customer\'s own words and one staff alert; nothing is read or filed twice, by this reader or alongside a computer\'s bridge; drafts, the store\'s own mail, automatic mail and list mail stay out; web-page mail, other alphabets, files, replies under the quote and forwards keep their text; the spam folder never hides a customer; a reply sent from the mailbox marks its request answered; a refused key, a silent mailbox, a usage limit and a single unreadable email are retried without skipping anything and the owner hears once; a backlog is read in bounded runs, oldest first; switching it on again starts from that moment; an email a computer hands over is read and filed by the store itself, and whatever the store does not file is handed back to be filed as given. The mailbox is only ever read. Synthetic records, local stand-ins, no network.');
+ console.log('PASS: the store reads its own mailbox with no computer on. Off by default; a customer email becomes one attributed desk request with the customer\'s own words and one staff alert; nothing is read or filed twice, by this reader or alongside a computer\'s bridge; drafts, the store\'s own mail, automatic mail and list mail stay out; web-page mail, other alphabets, files, replies under the quote and forwards keep their text; the spam folder never hides a customer; a reply sent from the mailbox marks its request answered; a refused key, a silent mailbox, a usage limit and a single unreadable email are retried without skipping anything and the owner hears once; a backlog is read in bounded runs, oldest first; switching it on again starts from that moment; an email a computer hands over is read and filed by the store itself, an email the store\'s rules leave off the desk stays off it whoever brings it, and whatever the store has not ruled on is handed back to be filed as given. The mailbox is only ever read. Synthetic records, local stand-ins, no network.');
 })().catch(e=>{console.error(e);process.exitCode=1;});

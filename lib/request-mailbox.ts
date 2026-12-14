@@ -3,7 +3,9 @@
 // computer's mailbox bridge, and since Dec 4 2026 the store itself (lib/mailbox-reader.ts). Both use this one door,
 // so an email either of them has already filed is never filed twice. Since Dec 11 2026, while the store reads its
 // own mailbox, an email a computer hands over is read and filed by the store itself (fileHandedOver in that file);
-// the computer's own version comes through here only when the store could not or would not file the email.
+// the computer's own version comes through here only when the store has not ruled on the email itself. Since Dec 13
+// 2026 an email the store's rules leave off the desk (list mail from a stranger, an automatic answer) is not filed
+// from a hand-over either.
 // Saves requests and queues the staff alert. Never emails the customer.
 import { coaEmail, coaHash } from './coa-delivery';
 import { withAuditDb } from './change-history';
