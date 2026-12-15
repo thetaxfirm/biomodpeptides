@@ -28,7 +28,7 @@ export function QualityGuide() {
       <h2 id="match-the-lot">Match the report to the lot</h2>
       <p>Compare the product name, stated amount and lot number on the certificate with the product record and the label on the supplied vial. Check the laboratory name, report reference, report date and any retest or expiry date.</p>
       <p>If the numbers differ, ask Biomod to confirm the documentation for the lot being supplied. A report for another lot does not establish results for yours.</p>
-      {example && certificate && example.lot_match === 'matches' && <aside className={styles.example} aria-label="Example from the batch library">
+      {example && certificate && example.lot_match === 'matches' && <div role="group" className={styles.example} aria-label="Example from the batch library">
         <h3>Example from the batch library: {example.product_name}</h3>
         <dl>
           <div><dt>Listed lot</dt><dd>{example.product_lot}</dd></div>
@@ -37,7 +37,7 @@ export function QualityGuide() {
         </dl>
         <a className="editorial-link" href={batchPath(example)}>Open this batch record</a>
         <p>This is a listed record, not a promise of the lot that will ship. Confirm the supplied lot before relying on its report.</p>
-      </aside>}
+      </div>}
     </section>
 
     <section aria-labelledby="read-the-results" className={styles.section}>

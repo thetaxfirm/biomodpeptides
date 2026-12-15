@@ -40,6 +40,9 @@ assert.equal((account.match(/<h1 className="sr-only">Checkout<\/h1>/g) || []).le
 assert.match(css, /\.site-search:has\(input:focus-visible\)\{outline:3px solid #4a2a55;outline-offset:2px\}/);
 assert.match(css, /\.product-grid a\.product-image:focus-visible,\.product-gallery \.detail-image:focus-visible\{outline:3px solid #4a2a55;outline-offset:2px\}/);
 assert.match(layout, /import "\.\/storefront-v40\.css";/);
+// Collection pages keep the heading order (h1, h2, product h3), and the quality guide's example is not a landmark inside main.
+assert.match(read('components/store/collections.tsx'), /\{items\.length \? <><h2 className="sr-only">Products<\/h2><div className="product-grid">/);
+assert.match(read('components/store/quality-guide.tsx'), /<div role="group" className=\{styles\.example\} aria-label="Example from the batch library">/);
 // The moving offer bar has a real pause control that works by touch and keyboard.
 assert.match(header, /<button type="button" className="offer-pause" aria-label=\{paused \? 'Play moving offers' : 'Pause moving offers'\} onClick=\{toggle\}>/);
 assert.match(css, /\.offer-bar\.offer-paused \.offer-track\{animation-play-state:paused\}/);

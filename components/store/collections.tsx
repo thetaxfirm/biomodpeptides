@@ -37,7 +37,7 @@ export function CollectionPage({ slug }: { slug: string }) {
   return <div className={styles.page}>
     <nav aria-label="Breadcrumb" className={styles.crumbs}><a href="/shop">Shop</a><span aria-hidden="true">/</span><a href="/collections">Collections</a><span aria-hidden="true">/</span><span>{c.name}</span></nav>
     <div className="page-heading"><h1>{c.title}</h1><p>{c.intro}</p></div>
-    {items.length ? <div className="product-grid">{items.map(p => <ProductCard key={p.id} product={p}/>)}</div>
+    {items.length ? <><h2 className="sr-only">Products</h2><div className="product-grid">{items.map(p => <ProductCard key={p.id} product={p}/>)}</div></>
       : <p>These products are being prepared for release. <a href="/shop">Browse all research compounds</a>.</p>}
     {references.length > 0 && <section className={styles.section} aria-labelledby="reference-heading"><h2 id="reference-heading">Reference data</h2>
       <div className={styles.tableWrap}><table className={styles.table}>
