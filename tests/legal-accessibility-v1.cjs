@@ -43,6 +43,10 @@ assert.match(layout, /import "\.\/storefront-v40\.css";/);
 // Collection pages keep the heading order (h1, h2, product h3), and the quality guide's example is not a landmark inside main.
 assert.match(read('components/store/collections.tsx'), /\{items\.length \? <><h2 className="sr-only">Products<\/h2><div className="product-grid">/);
 assert.match(read('components/store/quality-guide.tsx'), /<div role="group" className=\{styles\.example\} aria-label="Example from the batch library">/);
+// The policy links read as links: underlined, never colour alone.
+assert.match(css, /\.order-summary p a:not\(\.button\),\.prose p a:not\(\.button\),\.page-heading p a:not\(\.button\),\.affiliate-onboarding>p a,\.auth-page form p\.muted a\{text-decoration:underline;text-underline-offset:3px\}/);
+assert.match(read('components/store/checkout-contact.module.css'), /\.help a \{ text-decoration: underline; text-underline-offset: 3px; \}/);
+assert.match(read('components/store/promo-code.module.css'), /\.message a \{ text-decoration: underline; text-underline-offset: 3px; \}/);
 // The moving offer bar has a real pause control that works by touch and keyboard.
 assert.match(header, /<button type="button" className="offer-pause" aria-label=\{paused \? 'Play moving offers' : 'Pause moving offers'\} onClick=\{toggle\}>/);
 assert.match(css, /\.offer-bar\.offer-paused \.offer-track\{animation-play-state:paused\}/);

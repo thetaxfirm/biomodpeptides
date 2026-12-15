@@ -1,5 +1,6 @@
 /* First checkout screen. Fields, labels and the button come from the store's own .store-form styles. */
 .help { margin: -13px 0 0; font-size: 13px; line-height: 1.45; color: var(--bm-secondary, #5c5c5c); }
+.help a { text-decoration: underline; text-underline-offset: 3px; }
 .boxes { display: grid; gap: 10px; }
 .boxes :global(.check) { margin: 0; }
 .note { display: block; margin-top: 3px; font-size: 12px; line-height: 1.45; color: var(--bm-secondary, #5c5c5c); }

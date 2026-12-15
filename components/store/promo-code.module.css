@@ -14,6 +14,7 @@
 .error, .message { margin: 8px 0; font-size: 14px; line-height: 1.5; overflow-wrap: anywhere; }
 .error { color: #963725; }
 .message { color: var(--bm-secondary, #5c5c5c); }
+.message a { text-decoration: underline; text-underline-offset: 3px; }
 @media (max-width: 360px) { .entry { flex-wrap: wrap; } .entry input { flex-basis: 100%; } .apply { width: 100%; } }
 
 /* ---------------------------------------------------------------------------------------------

@@ -9,6 +9,8 @@
 .product-grid a.product-image:focus-visible,.product-gallery .detail-image:focus-visible{outline:3px solid #4a2a55;outline-offset:2px}
 
 /* Offer bar pause button: sits over the right end of the strip in the strip's own copper. */
+/* Links inside notes and policy lines are underlined, so they never rely on colour alone. */
+.order-summary p a:not(.button),.prose p a:not(.button),.page-heading p a:not(.button),.affiliate-onboarding>p a,.auth-page form p.muted a{text-decoration:underline;text-underline-offset:3px}
 .announcement.offer-bar{position:relative}
 .offer-pause{position:absolute;top:0;right:0;bottom:0;width:44px;display:grid;place-items:center;padding:0;border:0;background:#e8924a;color:#2b1030;box-shadow:-10px 0 10px -4px #e8924a}
 .offer-pause svg{width:15px;height:15px}
