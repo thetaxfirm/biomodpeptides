@@ -56,7 +56,7 @@ function nodes(t,out=[]){if(Array.isArray(t))t.forEach(x=>nodes(x,out));else if(
  await assert.rejects(visit('admin/login',{returnTo:'/admin?tab=promos'}),e=>e.destination==='/admin?tab=promos');
  for(const identity of [null,{id:'buyer',email:'buyer@example.invalid'},{id:'lookalike',email:'ash@biomodcompounds.com.evil.invalid'}]){user=identity;await visit('account');}
  let store={customer:null,admin:false,cart:[]};
- const Header=load('components/store/header.tsx',{'./provider':{useStore:()=>({store})},'./product-image':{ProductImage:'img'},'lucide-react':new Proxy({},{get:()=>()=>null}),'@/components/ui/sheet':new Proxy({},{get:()=>()=>null}),'@/lib/catalog':{money:String}}).Header;
+ const Header=load('components/store/header.tsx',{'react':require('react'),'./provider':{useStore:()=>({store})},'./product-image':{ProductImage:'img'},'lucide-react':new Proxy({},{get:()=>()=>null}),'@/components/ui/sheet':new Proxy({},{get:()=>()=>null}),'@/lib/catalog':{money:String}}).Header;
  for(const [identity,admin,label,href] of [[null,false,'Sign in','/login'],[{email:'buyer@example.invalid'},false,'My account','/account'],[{email:'ash@biomodcompounds.com'},true,'Store administration','/admin'],[{email:'chris@biomodcompounds.com'},true,'Store administration','/admin']]){store={customer:identity,admin,cart:[]};assert(nodes(Header()).some(n=>n.type==='a'&&n.props['aria-label']===label&&n.props.href===href));}
  // OAuth provider identity, not query/input email, controls the admin destination.
  let providerEmail='buyer@example.invalid', fail=false;

@@ -59,6 +59,7 @@ export function CheckoutContact({ contact, prefill, editing, onSaved, onEdit }: 
         <Check checked={emailOptIn} onChange={setEmailOptIn}>{CHECKOUT_EMAIL_OPTIN_TEXT}</Check>
         <Check checked={textConsent} onChange={setTextConsent}>{CHECKOUT_TEXT_CONSENT_LABEL}<small className={styles.note}>{CHECKOUT_TEXT_CONSENT_NOTE}</small></Check>
       </div>
+      <p className={styles.help}>How we use your details: <a href="/privacy-policy">privacy policy</a>.</p>
       {error && <p id={id + '-error'} className={styles.error} role="alert">{error}</p>}
       <button className="button button-dark" disabled={busy}>{busy ? 'Saving…' : contact?.complete ? 'Save and continue' : 'Continue to delivery'}</button>
       <p className="muted">No membership needed. Already a member? <a href="/login?returnTo=%2Fcheckout">Sign in</a></p>

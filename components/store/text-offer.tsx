@@ -35,7 +35,7 @@ export function TextOffer({ disabled = false }: { disabled?: boolean }) {
         <input id={id} name="textOfferPhone" type="tel" inputMode="tel" autoComplete="tel" placeholder="Mobile number" value={phone} onChange={event => { setPhone(event.target.value); setError(''); }} disabled={busy} maxLength={20} aria-invalid={Boolean(error)} aria-describedby={id + '-terms' + (error ? ' ' + id + '-error' : '')}/>
         <button type="submit" className={styles.apply} disabled={busy || disabled}>{busy ? 'Sending…' : 'Get my code'}</button>
       </div>
-      <p id={id + '-terms'} className={styles.message} style={{ fontSize: 12 }}>{TEXT_CONSENT_TEXT}</p>
+      <p id={id + '-terms'} className={styles.message} style={{ fontSize: 12 }}>{TEXT_CONSENT_TEXT} <a href="/terms-of-sale">Terms</a> · <a href="/privacy-policy">Privacy policy</a></p>
     </form>
     {error && <p id={id + '-error'} className={styles.error} role="alert">{error}</p>}
   </div>;

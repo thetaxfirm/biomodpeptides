@@ -21,9 +21,9 @@ export default async function Home({searchParams}: Props){const data=queryParams
   <section className="home-hero" aria-labelledby="home-hero-title">
     <div className="home-hero-stage"><div className="home-hero-canvas">
       <img src="/brand/biomod-research-by-design-plum-v40.webp" alt="Biomod. Research, by design. An AZURE softgel bottle, a BPC-157 10 mg vial and a FORGE spray bottle on a plum surface." width={2172} height={724} fetchPriority="high"/>
-      <a className="home-hero-spot spot-softgels" href="/softgels"><span>Softgels</span></a>
-      <a className="home-hero-spot spot-vials" href="/shop"><span>Vials</span></a>
-      <a className="home-hero-spot spot-sprays" href="/collections/research-sprays"><span>Sprays</span></a>
+      <a className="home-hero-spot spot-softgels" href="/softgels" aria-label="Softgels"><span>Softgels</span></a>
+      <a className="home-hero-spot spot-vials" href="/shop" aria-label="Vials"><span>Vials</span></a>
+      <a className="home-hero-spot spot-sprays" href="/collections/research-sprays" aria-label="Sprays"><span>Sprays</span></a>
     </div></div>
     <div className="home-hero-bar wrap"><div><h1 id="home-hero-title">Buy research compounds.</h1><p>Biomod Research Supply Company: lyophilized vials for laboratory research. Not for human or animal use.</p></div><a className="button button-gold" href="/shop">Shop research compounds <ArrowUpRight size={18}/></a></div>
   </section>

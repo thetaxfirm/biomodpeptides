@@ -18,8 +18,8 @@ export function Locations() {
           <a className="editorial-link" href={'/contact?subject=' + encodeURIComponent(store.contactRegion + ' location')}>Contact the {store.contactRegion} team <ArrowUpRight size={18} aria-hidden="true"/></a>
         </div>
       </section>)}
-      <section className="location-planned"><div className="location-heading-row"><p className="location-region">Texas</p><span className="location-status">Planned for 2026</span></div><h2>Dallas</h2><p>Coming soon.</p></section>
-      <section className="location-planned"><div className="location-heading-row"><p className="location-region">California</p><span className="location-status">Planned for 2026</span></div><h2>Los Angeles</h2><p>Coming soon.</p></section>
+      <section className="location-planned"><div className="location-heading-row"><p className="location-region">Texas</p><span className="location-status">Coming soon</span></div><h2>Dallas</h2><p>Opening date to be announced.</p></section>
+      <section className="location-planned"><div className="location-heading-row"><p className="location-region">California</p><span className="location-status">Coming soon</span></div><h2>Los Angeles</h2><p>Opening date to be announced.</p></section>
     </div>
     <div className="locations-contact"><p>Contact our team for visiting hours and location questions.</p><a href="mailto:contact@trybiomod.com">contact@trybiomod.com</a></div>
   </div>;

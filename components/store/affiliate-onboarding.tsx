@@ -55,7 +55,7 @@ export function AffiliateOnboarding() {
  const address = data.tax ? JSON.parse(data.tax.address) : null, front = data.ids.find(d => d.side === 'front'), back = data.ids.find(d => d.side === 'back');
  const p = data.packet, step = (n: number, title: string, complete: boolean) => <h3>{complete ? '✓ ' : n + '. '}{title}</h3>;
  return <section className="affiliate-onboarding" aria-label="Partner onboarding"><h2>Finish your partner setup</h2>
-  <p>Three steps: your tax details, a photo of your driver’s license, then sign your offer. Your Social Security or EIN number and license photo are encrypted; Biomod staff see only the last four digits.</p>
+  <p>Three steps: your tax details, a photo of your driver’s license, then sign your offer. Your Social Security or EIN number and license photo are encrypted; Biomod staff see only the last four digits. <a href="/privacy-policy">Privacy policy</a></p>
   {!data.vaultReady && <p role="alert">Secure storage is being set up. You can review your offer now; tax details can be submitted shortly.</p>}
   {error && <p role="alert">{error}</p>}{message && <p role="status">{message}</p>}
   {step(1, 'Tax details (Form W-9)', Boolean(data.tax))}

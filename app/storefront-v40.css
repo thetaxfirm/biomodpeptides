@@ -1,0 +1,21 @@
+/* Accessibility pass, December 15, 2026: every keyboard stop shows where it is, and the moving offer bar can be paused. */
+
+/* Header search: the field had its focus outline removed with nothing in its place. */
+.site-search:has(input:focus-visible){outline:3px solid #4a2a55;outline-offset:2px}
+@supports not selector(:has(*)){.site-search:focus-within{outline:3px solid #4a2a55;outline-offset:2px}}
+
+/* Product picture links in the grids and the enlarge button on a product page: earlier rules set their
+   outline to none or to a pale decorative line, which also hid the keyboard focus ring. */
+.product-grid a.product-image:focus-visible,.product-gallery .detail-image:focus-visible{outline:3px solid #4a2a55;outline-offset:2px}
+
+/* Offer bar pause button: sits over the right end of the strip in the strip's own copper. */
+.announcement.offer-bar{position:relative}
+.offer-pause{position:absolute;top:0;right:0;bottom:0;width:44px;display:grid;place-items:center;padding:0;border:0;background:#e8924a;color:#2b1030;box-shadow:-10px 0 10px -4px #e8924a}
+.offer-pause svg{width:15px;height:15px}
+.offer-pause:hover{background:#f0a05c}
+.offer-pause:focus-visible{outline:3px solid #2b1030;outline-offset:-3px}
+.offer-bar.offer-paused .offer-track{animation-play-state:paused}
+/* Play means it moves: the button's own focus, or a hover left stuck by a tap, must not hold the bar still. */
+.offer-bar:not(.offer-paused):has(.offer-pause:focus) .offer-track{animation-play-state:running}
+@media (hover:none){.offer-bar:not(.offer-paused):hover .offer-track{animation-play-state:running}}
+@media (prefers-reduced-motion:reduce){.offer-pause{display:none}}
