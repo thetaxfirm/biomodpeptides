@@ -12,7 +12,7 @@ const home = read('app/page.tsx'), css = read('app/storefront-v40.css'), layout 
 // Privacy policy: who runs the store, what the forms collect, no selling, how changes are announced.
 const privacy = content.slice(content.indexOf("'privacy-policy'"), content.indexOf("'international-partners'"));
 assert.match(privacy, /the online store of BIOMOD, \$\{sellerAddress\}\. Updated [A-Z][a-z]+ \d{1,2}, 20\d\d\./);
-for (const part of ['name, phone number, business name and type of business', 'Continue with Google', 'text-message provider', 'Message frequency varies', 'Form W-9', 'stored encrypted', 'sets no cookies', 'We do not sell your personal information', 'do-not-sell request', 'adults age 21 and older', 'posted on this page with a new date'])
+for (const part of ['name, phone number, business name and type of business', 'Continue with Google', 'customer contact list shared with Biomod’s other store', 'text-message provider', 'Message frequency varies', 'Form W-9', 'stored encrypted', 'sets no cookies', 'We do not sell your personal information', 'do-not-sell request', 'adults age 21 and older', 'posted on this page with a new date'])
   assert(privacy.includes(part), 'privacy policy: ' + part);
 // The seller line uses the same published address as the Locations page, never a second copy.
 assert.match(content, /const sellerAddress = \(store => \[store\.street, store\.suite, storeLocality\(store\)\]\.filter\(Boolean\)\.join\(', '\)\)\(storeLocations\[0\]\);/);
