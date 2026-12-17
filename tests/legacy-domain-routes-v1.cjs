@@ -212,6 +212,8 @@ const mappings = {
   '/es/tag/research-peptides-las-vegas-nevada': '/about',
   '/es/tag/las-vegas-peptide-dispensary': '/locations',
   '/es/tag/laboratory-supplies': '/about',
+  // Listed by Bing for "trybiomod MOTS-C" on December 17, 2026 and still ending in a 404.
+  '/tag/mots-c': '/compounds/mots-c',
 };
 
 (async () => {

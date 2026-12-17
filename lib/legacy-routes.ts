@@ -255,6 +255,9 @@ export const legacyRoutes: Record<string, string> = {
   'es/tag/research-peptides-las-vegas-nevada': '/about',
   'es/tag/las-vegas-peptide-dispensary': '/locations',
   'es/tag/laboratory-supplies': '/about',
+  // Old-domain tag page still ranking on Bing for "trybiomod MOTS-C" (DuckDuckGo, December 17, 2026):
+  // biomodpeptides.com/tag/mots-c/ forwarded here and ended in a 404. It goes to the compound reference.
+  'tag/mots-c': '/compounds/mots-c',
 };
 
 // Addresses the catch-all page answers with a permanent redirect: the table above, and the two
