@@ -24,7 +24,7 @@ export async function adminSettings(context: AdminPostContext) {
         // Older admin pages do not know about delivery options or newer settings.
         // Preserve the current merged runtime values unless explicitly submitted.
         const currentConfig = await config();
-        const nextConfig = { ...currentConfig, ...cfg, shippingCents: cfg.shippingCents === undefined ? currentConfig.shippingCents : cfg.shippingCents, freeShippingAt: cfg.freeShippingAt ?? currentConfig.freeShippingAt, packDiscounts: { ...currentConfig.packDiscounts, ...cfg.packDiscounts, '1': 0 }, shippingOptions: cfg.shippingOptions ? { ...cfg.shippingOptions, ...(currentConfig.shippingOptions.services ? { services: currentConfig.shippingOptions.services } : {}) } : currentConfig.shippingOptions };
+        const nextConfig = { ...currentConfig, ...cfg, ...(cfg.rewardsEnabled && !currentConfig.rewardsEnabled ? { rewardsSince: Date.now() } : {}), shippingCents: cfg.shippingCents === undefined ? currentConfig.shippingCents : cfg.shippingCents, freeShippingAt: cfg.freeShippingAt ?? currentConfig.freeShippingAt, packDiscounts: { ...currentConfig.packDiscounts, ...cfg.packDiscounts, '1': 0 }, shippingOptions: cfg.shippingOptions ? { ...cfg.shippingOptions, ...(currentConfig.shippingOptions.services ? { services: currentConfig.shippingOptions.services } : {}) } : currentConfig.shippingOptions };
         await saveSettingsSnapshot(database(), before, nextConfig, auditActor);
         return j({ message: 'Store settings saved.' });
     }

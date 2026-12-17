@@ -7,6 +7,7 @@ import { releaseUnpaidOrder, RELEASABLE } from './checkout-expiry';
 import inventorySql from './inventory-statements.json';
 import { sendOrderNotification } from './order-summary';
 import { quote, CartLine } from './commerce';
+import { applyRewardCredit, earnStatement, pointsEarned, pointsValueCents, redeemablePoints, redeemStatements, rewardBalance, rewardsRules } from './rewards';
 import { one, run, uid, timestamp, runtime, parse, database } from './runtime';
 import { createPaymentAdapter, paymentEnvironment, paymentReturnUrl } from './payments';
 import { checkoutTax } from './checkout-tax';
@@ -35,11 +36,25 @@ export class AddressCheckError extends Error {
 }
 type ShippingPreset = { shipping: number; shippingService: string; shippingOption?: ShippingOption; shippingOptions?: ShippingOption[] };
 const quoteExpired = (created: number) => !Number.isFinite(created) || timestamp() - created < 0 || timestamp() - created > QUOTE_LIFETIME;
+type RewardsRequest = { owner: string; use: boolean };
+/** Points credit for this order, sized by the server from the current usable balance. Never for a guest. */
+async function rewardsCredit(request: RewardsRequest | undefined, itemsCents: number, cfg: Awaited<ReturnType<typeof quote>>['config']) {
+    if (!request?.use) return null;
+    if (!cfg.rewardsEnabled || request.owner.startsWith('guest:')) throw new Error('Rewards points cannot be used right now. Uncheck Use my points to continue.');
+    const { available } = await rewardBalance(database(), request.owner, timestamp());
+    const points = redeemablePoints(available, itemsCents, cfg.rewards);
+    if (!points) throw new Error(available < cfg.rewards.minimumRedeem ? 'You need at least ' + cfg.rewards.minimumRedeem + ' usable points. Uncheck Use my points to continue.' : 'Points can cover up to ' + cfg.rewards.maxPercentOfItems + '% of the products total, and at least ' + cfg.rewards.minimumRedeem + ' points must be used. Add products or uncheck Use my points.');
+    return { points, savings: pointsValueCents(points, cfg.rewards) };
+}
 /** Rates are requested once; changing the selection reuses the stored options and their original expiry. */
-export async function deliveryQuote(lines: CartLine[], raw: unknown, preset?: ShippingPreset, promoCode?: unknown, addressConfirmed = false) {
+export async function deliveryQuote(lines: CartLine[], raw: unknown, preset?: ShippingPreset, promoCode?: unknown, addressConfirmed = false, rewardsRequest?: RewardsRequest) {
     const address = addressSchema.parse(raw);
     const q = await quote(lines, promoCode);
     if (!lines.length) throw new Error('Your cart is empty.');
+    // Points apply last, after pack, sale and promo prices. Free shipping still uses the total before points.
+    const rewards = await rewardsCredit(rewardsRequest, q.total, q.config);
+    const items = rewards ? applyRewardCredit(q.items, rewards.savings) : q.items;
+    const itemsTotal = q.total - (rewards?.savings || 0);
     // A fresh quote asks USPS about the address before anything is priced. A stored quote already did.
     let addressCheck: AddressCheck | undefined;
     if (!preset && easypostReady(runtime())) {
@@ -83,13 +98,13 @@ export async function deliveryQuote(lines: CartLine[], raw: unknown, preset?: Sh
         shipping = shippingOption.shipping;
         shippingService = shippingOption.shippingService;
     }
-    const tax = await checkoutTax(runtime(), address, q.total, shipping);
-    return { items: q.items, subtotal: q.subtotal, discount: q.discount, packDiscount: q.packDiscount, promoDiscount: q.promoDiscount, promo: q.promo, shipping, shippingService, shippingOption, shippingOptionId: shippingOption?.id, shippingOptions, tax, total: q.total + shipping + tax, address, ...(addressCheck ? { addressCheck } : {}) };
+    const tax = await checkoutTax(runtime(), address, itemsTotal, shipping);
+    return { items, subtotal: q.subtotal, discount: q.discount + (rewards?.savings || 0), packDiscount: q.packDiscount, promoDiscount: q.promoDiscount, promo: q.promo, ...(rewards ? { rewards } : {}), ...(q.config.rewardsEnabled && rewardsRequest && !rewardsRequest.owner.startsWith('guest:') ? { rewardsEarn: pointsEarned(itemsTotal, q.config.rewards) } : {}), shipping, shippingService, shippingOption, shippingOptionId: shippingOption?.id, shippingOptions, tax, total: itemsTotal + shipping + tax, address, ...(addressCheck ? { addressCheck } : {}) };
 }
 const fingerprintItems = (q: Record<string, any>) => q.items.map((i: any) => ({ id: i.id, quantity: i.quantity, packId: i.packId || null, packSize: i.packSize || null, packKind: i.packKind || null, lineTotal: i.lineTotal, presaleId: i.presaleId || null, price: i.product.price, preorder: savedPreorder(i.product.activePreorder), batch: savedBatch(i.product.soldBatch) }));
-export const quoteFingerprint = (q: Record<string, any>) => JSON.stringify({ items: fingerprintItems(q), address: q.address, shipping: q.shipping, shippingService: q.shippingService || '', shippingOption: savedShippingOption(q.shippingOption), tax: q.tax, total: q.total, ...(q.promo ? { promoCode: q.promo.code } : {}) });
-const inputFingerprint = (q: Record<string, any>) => JSON.stringify({ items: fingerprintItems(q), address: q.address, subtotal: q.subtotal, discount: q.discount, ...(q.promo ? { promoCode: q.promo.code } : {}) });
-export async function issueQuote(owner: string, lines: CartLine[], address: unknown, promoCode?: unknown, selection?: { quoteId: string; shippingOptionId: string }, addressConfirmed = false) {
+export const quoteFingerprint = (q: Record<string, any>) => JSON.stringify({ items: fingerprintItems(q), address: q.address, shipping: q.shipping, shippingService: q.shippingService || '', shippingOption: savedShippingOption(q.shippingOption), tax: q.tax, total: q.total, ...(q.promo ? { promoCode: q.promo.code } : {}), ...(q.rewards ? { rewards: q.rewards } : {}) });
+const inputFingerprint = (q: Record<string, any>) => JSON.stringify({ items: fingerprintItems(q), address: q.address, subtotal: q.subtotal, discount: q.discount, ...(q.promo ? { promoCode: q.promo.code } : {}), ...(q.rewards ? { rewards: q.rewards } : {}) });
+export async function issueQuote(owner: string, lines: CartLine[], address: unknown, promoCode?: unknown, selection?: { quoteId: string; shippingOptionId: string }, addressConfirmed = false, useRewards = false) {
     let created = timestamp();
     let preset: ShippingPreset | undefined;
     let expectedInput: string | undefined;
@@ -107,7 +122,7 @@ export async function issueQuote(owner: string, lines: CartLine[], address: unkn
         // Changing the delivery choice keeps the address check made for this same address.
         storedCheck = savedAddressCheck(stored.addressCheck);
     }
-    const q = await deliveryQuote(lines, address, preset, promoCode, addressConfirmed);
+    const q = await deliveryQuote(lines, address, preset, promoCode, addressConfirmed, { owner, use: useRewards });
     const addressCheck = q.addressCheck || storedCheck;
     if (expectedInput !== undefined && expectedInput !== inputFingerprint(q)) throw new Error('Your cart, address or promotion changed. Recalculate delivery.');
     const id = uid();
@@ -127,7 +142,9 @@ export async function checkout(owner: string, lines: CartLine[], body: Record<st
     const productVersions = [...new Set(lines.map(line => line.id))].map(productId => ({ id: productId, data: productRows.find(row => row.id === productId)?.data ?? null, guard: uid() }));
     const cartQuote = await quote(lines, promoCode);
     const current = addressSchema.parse(body.address);
-    const fingerprint = JSON.stringify({ lines, address: current, ...(cartQuote.promo ? { promoCode: cartQuote.promo.code } : {}), ...(typeof body.shippingOptionId === 'string' ? { shippingOptionId: body.shippingOptionId } : {}) });
+    if (body.useRewards !== undefined && typeof body.useRewards !== 'boolean') throw new Error('Refresh checkout and try again.');
+    const useRewards = body.useRewards === true;
+    const fingerprint = JSON.stringify({ lines, address: current, ...(cartQuote.promo ? { promoCode: cartQuote.promo.code } : {}), ...(typeof body.shippingOptionId === 'string' ? { shippingOptionId: body.shippingOptionId } : {}), ...(useRewards ? { useRewards } : {}) });
     // An earlier unresolved checkout blocks this one, because two live payment attempts for one
     // customer is how somebody gets charged twice. An abandoned attempt is a different thing, and it
     // used to block just as hard and forever: the customer could resume or verify that order, never
@@ -176,7 +193,7 @@ export async function checkout(owner: string, lines: CartLine[], body: Record<st
     if (quoted.shippingOption && (!selected || body.shippingOptionId !== selected.id)) throw new Error('Review your selected shipping option and recalculate delivery before paying.');
     if (!quoted.shippingOption && body.shippingOptionId !== undefined) throw new Error('Recalculate delivery to use the current shipping options.');
     if (!Number.isSafeInteger(quoted.shipping) || quoted.shipping < 0) throw new Error('Recalculate delivery before paying.');
-    const q = await deliveryQuote(lines, current, { shipping: quoted.shipping, shippingService: String(quoted.shippingService || ''), ...(selected ? { shippingOption: selected } : {}) }, promoCode);
+    const q = await deliveryQuote(lines, current, { shipping: quoted.shipping, shippingService: String(quoted.shippingService || ''), ...(selected ? { shippingOption: selected } : {}) }, promoCode, false, { owner, use: useRewards });
     if (quoted.fingerprint !== quoteFingerprint(q))
         throw new Error('Your checkout quote changed or expired. Recalculate delivery and review the order again.');
     if (!Number.isInteger(body.expectedTotal) || body.expectedTotal !== q.total)
@@ -188,7 +205,7 @@ export async function checkout(owner: string, lines: CartLine[], body: Record<st
         data: string;
     }>('SELECT data FROM campaigns WHERE id=?', campaignId))?.data, {}) : null;
     const email = guest ? guest.email : (await customer())?.email || '';
-    const { shippingOptions: _unselectedOptions, ...selectedQuote } = q;
+    const { shippingOptions: _unselectedOptions, rewardsEarn: _estimate, ...selectedQuote } = q;
     // The USPS result for this exact address travels with the order, so fulfillment knows whether to trust it.
     const addressCheck = savedAddressCheck(quoted.addressCheck);
     const marketingAttribution = body.marketingAttribution ? validCampaignAttribution(body.marketingAttribution, timestamp()) : null;
@@ -201,8 +218,9 @@ export async function checkout(owner: string, lines: CartLine[], body: Record<st
       db.prepare(inventorySql.reserve).bind(id),
       db.prepare(inventorySql.checkReservation).bind(id,id,id),
       db.prepare(inventorySql.clearGuard).bind(id),
-      ...productVersions.map(version => db.prepare(inventorySql.clearGuard).bind(version.guard))
-    ]); } catch { throw new Error('Inventory, presale limits, or an existing checkout prevented this order. Refresh your cart and check your orders.'); }
+      ...productVersions.map(version => db.prepare(inventorySql.clearGuard).bind(version.guard)),
+      ...(q.rewards ? redeemStatements(db, { orderId: id, owner, points: q.rewards.points, now: timestamp(), guard: uid() }) : [])
+    ]); } catch { throw new Error(q.rewards ? 'Inventory, presale limits, an existing checkout, or your points balance prevented this order. Refresh your cart and check your orders.' : 'Inventory, presale limits, or an existing checkout prevented this order. Refresh your cart and check your orders.'); }
     try {
         const result = await adapter.createCheckout({ id, totalCents: q.total, currency: 'USD' }, paymentReturnUrl(runtime())!);
         await run('UPDATE orders SET status=?,checkout_ref=?,checkout_url=?,updated=? WHERE id=?', 'awaiting_payment', result.providerReference, result.url, timestamp(), id);
@@ -233,10 +251,12 @@ export async function reconcile(owner: string, id: string, hints: string[] = [],
 // explain a Needs review row (owner, Oct 23 2026). Bookkeeping only: a failed save never blocks the check.
 if (result.transactions) { try { await run("UPDATE orders SET data=json_set(data,'$.paymentCheck',json(?)) WHERE id=?", JSON.stringify(paymentCheck(result.transactions)), id); } catch { } }
 if (result.state === 'paid' && (!result.notificationId || !result.providerReference))
-    throw new Error('Payment requires review.'); const state = result.noPaymentFound ? 'awaiting_payment' : result.state === 'failed' || result.state === 'pending' ? 'review' : result.state; const db=withAuditDb(database(), auditActor);const written=await db.batch([
+    throw new Error('Payment requires review.'); const state = result.noPaymentFound ? 'awaiting_payment' : result.state === 'failed' || result.state === 'pending' ? 'review' : result.state; const store = state === 'paid' ? parse<Record<string, any>>((await one<{ value: string }>("SELECT value FROM settings WHERE key='store'"))?.value, {}) : {}; const db=withAuditDb(database(), auditActor);const written=await db.batch([
  db.prepare(inventorySql.paymentStatus + ' AND total=?').bind(state,result.state==='paid'?result.providerReference:null,result.notificationId||null,timestamp(),id,row.total),
  db.prepare(inventorySql.settleInventory).bind(id,id,id),
- db.prepare(inventorySql.clearSettledReservation).bind(id,id)
+ db.prepare(inventorySql.clearSettledReservation).bind(id,id),
+ // Points for this payment, in the same batch. Only while the program is on, and only for an account.
+ ...(state === 'paid' ? [earnStatement(db, { orderId: id, owner, total: row.total, saved, rules: rewardsRules(store.rewards), enabled: store.rewardsEnabled === true, now: timestamp() })].filter(s => s !== null) : [])
 ]);
 if (!written[0]?.meta?.changes) {
  const latest=await one<{status:string}>('SELECT status FROM orders WHERE id=? AND owner=?',id,owner);

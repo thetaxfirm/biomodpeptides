@@ -1,4 +1,5 @@
 'use client';
+import { defaultRewardsRules } from '@/lib/rewards-rules';
 import { createContext, useContext, useEffect, useState, useRef, ReactNode } from 'react';
 import { products as initialProducts, Product } from '@/lib/catalog';
 import { packDiscounts, packSizes } from '@/lib/packs';
@@ -12,7 +13,7 @@ import { mixesPreorder, preorderSeparateMessage } from '@/lib/preorders';
 import { measureShoppingStage, watchShoppingView, validShoppingQuote, validShoppingHandoff, type MeasureShopping } from '@/lib/shopping-measurement';
 import type { ShoppingStage } from '@/lib/shopping-metrics';
 import { browserCampaignVisit, campaignRequestBody } from '@/lib/campaign-attribution';
-const initialConfig: StoreConfig = { packDiscounts: { ...packDiscounts }, shippingCents: null, freeShippingAt: 20000, shippingOptions: normalizeShippingOptions(), presalesEnabled: false, rewardsEnabled: false, affiliateEnabled: false };
+const initialConfig: StoreConfig = { packDiscounts: { ...packDiscounts }, shippingCents: null, freeShippingAt: 20000, shippingOptions: normalizeShippingOptions(), presalesEnabled: false, rewardsEnabled: false, rewards: defaultRewardsRules, affiliateEnabled: false };
 // A read that a newer read, a cart change or a new page lifetime overtook. The newer one
 // carries the cart and account, so this is a failure only for a visitor who asked for the read.
 const overtakenRead = () => Object.assign(new Error('A newer cart or account update has started. Retry to load the current details.'), { overtaken: true as const });
@@ -49,6 +50,8 @@ type Store = {
     cartError: string;
     cartNotice?: string;
     campaigns: any[];
+    /** Usable and pending points for a signed-in customer while the program is on. */
+    rewards?: { available: number; pending: number; nextAvailableAt: number | null; valueCents: number } | null;
 };
 const defaults: Store = { products: initialProducts, config: initialConfig, cart: [], cartConflict: null, wishlist: [], savedPacks: [], customer: null, authReady: false, googleReady: false, admin: false, payment: { enabled: false, state: 'not_configured' }, totals: null, pricingStale: false, cartError: '', campaigns: [] };
 const Context = createContext<{

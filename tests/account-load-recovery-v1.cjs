@@ -81,6 +81,7 @@ mod.require=id=>{
   if(id==='sonner')return {toast:{success:noop,info:noop}};
   if(id==='./catalog')return {ProductCard:noop};
   if(id==='./primitives')return {Field,Check,Blank,Choice:noop,formData:form=>form.fields};
+  if(id==='@/lib/rewards-rules')return require('../lib/rewards-rules.ts');
   throw Error('Unexpected dependency '+id);
 };
 mod._compile(ts.transpileModule(fs.readFileSync(filename,'utf8'),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX,esModuleInterop:true}}).outputText,filename);
@@ -220,6 +221,31 @@ const submitProfile=host=>find(host,n=>n.type==='form').props.onSubmit({preventD
     assert.equal(text(host.tree).includes('Access is limited to approved administrator addresses.'),isAdmin);
     assert(nodes(host.tree).some(n=>n.type==='a'&&n.props.href===authLink('login',destination)&&text(n)==='Back to sign in'));
     assert.equal(apiCalls.length,0,'Rendering destinations never submits auth or account actions');host.unmount();
+  }
+  {
+    // Rewards launch (owner, Dec 16 2026): a customer sees where each order is, a tracking link, and their points.
+    const rules={pointsPerDollar:1,pointsPerDollarOff:20,minimumRedeem:100,maxPercentOfItems:30,pendingDays:14};
+    const checked=Date.parse('2026-12-15T18:00:00Z');
+    const data={...makeAccount(),orders:[
+      {id:'bbbbbbbb-fixture',status:'shipped',total:21500,created:checked,data:{items:[],tracking:'9400100000000000000001',rewards:{points:200,savings:1000},shipment:{status:'in_transit',checkedAt:checked,trackingUrl:'https://track.example.invalid/9400'}}},
+      {id:'cccccccc-fixture',status:'delivered',total:9900,created:checked,data:{items:[],tracking:'9400100000000000000002',shipment:{status:'delivered',checkedAt:checked}}},
+    ],rewardBalance:240,rewardSummary:{available:240,pending:215,nextAvailableAt:checked+14*86400000,valueCents:1200},rewards:[{points:215,reason:'Earned on order bbbbbbbb',kind:'earn',created:checked,availableAt:checked+14*86400000},{points:-200,reason:'Used on order bbbbbbbb',kind:'redeem',created:checked,availableAt:checked}]};
+    reset();state.store.config={rewardsEnabled:true,rewards:rules};apiImpl=async()=>data;
+    let host=mount('orders');await flush(host);
+    const link=find(host,n=>n.type==='a'&&n.props.href==='https://track.example.invalid/9400');
+    assert.equal(text(link),'9400100000000000000001','The tracking number opens the carrier page');assert.equal(link.props.rel,'noopener noreferrer');
+    const shown=text(host.tree);
+    assert.match(shown,/In transit: confirmed by carrier/);assert.match(shown,/Delivered: confirmed by carrier/);assert.match(shown,/Carrier checked/);assert.match(shown,/Points used: 200/);
+    assert.match(shown,/Tracking: 9400100000000000000002/,'Without a carrier page the number still shows');
+    host.unmount();host=mount('rewards');await flush(host);
+    const rewardsText=text(host.tree);
+    assert.match(rewardsText,/240 points/);assert.match(rewardsText,/Worth \$12\.00 off your next order\./);assert.match(rewardsText,/215 more points on the way/);assert.match(rewardsText,/20 points = \$1 off\./);assert.match(rewardsText,/Earned on order bbbbbbbb\s*:\s*\+\s*215\s+points/);assert.match(rewardsText,/Used on order bbbbbbbb\s*:\s*-200\s+points/);
+    host.unmount();host=mount('');await flush(host);
+    assert(nodes(host.tree).some(n=>n.type==='a'&&n.props.href==='/account/rewards'&&/240/.test(text(n))),'The overview links to the points balance');
+    host.unmount();state.store.config={rewardsEnabled:false,rewards:rules};host=mount('rewards');await flush(host);
+    assert.doesNotMatch(text(host.tree),/240 points/,'Program off: no balance is shown');host.unmount();
+    host=harness(()=>AuthPage({mode:'register',returnTo:'/account'}));assert.doesNotMatch(text(host.tree),/Members earn/,'Program off: sign-up makes no points promise');host.unmount();
+    state.store.config={rewardsEnabled:true,rewards:rules};host=harness(()=>AuthPage({mode:'register',returnTo:'/account'}));assert.match(text(host.tree),/Members earn 1 point for every \$1 of products\. 20 points = \$1 off a later order\./);host.unmount();
   }
   assert(everyCall.every(c=>c.action==='account'||c.action==='profile'),'No cart, payment, email or order mutation calls');
   console.log('PASS: actual Account initial store failure/recovery; durable account-read errors and single-flight GET retries; malformed data; owner changes, sign-out, stale reads and unmount; known-data refresh failure; preserved action reloads with latest-read wins; stale action reload exclusion; admin-only management navigation and safe auth deep-link wording. Isolated account/profile fixtures only, no live network or commerce calls.');

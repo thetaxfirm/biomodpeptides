@@ -9,6 +9,7 @@ import { readGuest, type GuestShopper } from '@/lib/guest-checkout';
 import { readCheckoutContact } from '@/lib/checkout-contact';
 import { getPaymentStatus } from '@/lib/payments';
 import { permissionsFor } from '@/lib/staff';
+import { rewardSummary } from '@/lib/rewards';
 import type { StoreGetContext } from '@/lib/store-api/context';
 import { j } from '@/lib/store-api/shared';
 import { cartImports, currentPromoCode } from '@/lib/store-api/shopper';
@@ -68,7 +69,9 @@ export async function stateRead(context: StoreGetContext) {
         const packOwner = u ? 'customer:' + u.id : 'guest:' + s.id;
         if(u) await run('UPDATE saved_packs SET owner=? WHERE owner=?',packOwner,'guest:'+s.id);
         const savedPacks = (await all<{id:string;name:string;products:string;updated:number}>('SELECT id,name,products,updated FROM saved_packs WHERE owner=? ORDER BY updated DESC',packOwner)).map(p=>({...p,products:parse(p.products,[])})).filter(p=>currentSelection(p.products)).map(p=>presentationData(p));
-        return j({ products: ps, config: cfg, cart, cartConflict, wishlist, savedPacks, customer: u, guest: u ? null : await readGuest(database(), s.id) as GuestShopper | null, contact: u ? null : await readCheckoutContact(database(), s.id).catch(() => null), authReady: authReady(), googleReady: authReady() && runtime().GOOGLE_SIGNIN_ENABLED === 'true', payment: { state: payment.state, enabled: payment.checkoutEnabled }, totals, cartError, cartNotice, campaigns: (await all<{
+        // Usable and pending points, only while the program is on. A failed read never blocks the store.
+        const rewards = u && cfg.rewardsEnabled ? await rewardSummary(database(), u.id, timestamp(), cfg.rewards).catch(() => null) : null;
+        return j({ rewards, products: ps, config: cfg, cart, cartConflict, wishlist, savedPacks, customer: u, guest: u ? null : await readGuest(database(), s.id) as GuestShopper | null, contact: u ? null : await readCheckoutContact(database(), s.id).catch(() => null), authReady: authReady(), googleReady: authReady() && runtime().GOOGLE_SIGNIN_ENABLED === 'true', payment: { state: payment.state, enabled: payment.checkoutEnabled }, totals, cartError, cartNotice, campaigns: (await all<{
                 id: string;
                 data: string;
                 active: number;

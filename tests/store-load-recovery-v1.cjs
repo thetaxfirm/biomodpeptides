@@ -54,6 +54,7 @@ mod.require=id=>{
   if(id==='lucide-react')return new Proxy({}, {get:()=>noop});if(id==='sonner')return {toast:{success:noop,info:noop}};
   if(id==='./catalog')return {ProductCard:noop};
   if(id==='./primitives')return {Field:noop,Check,Blank,Choice:noop,formData:form=>form.fields};
+  if(id==='@/lib/rewards-rules')return require('../lib/rewards-rules.ts');
   throw Error('Unexpected dependency '+id);
 };
 mod._compile(ts.transpileModule(fs.readFileSync(filename,'utf8'),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX,esModuleInterop:true}}).outputText,filename);

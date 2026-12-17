@@ -1,0 +1,35 @@
+# Rewards launch release, December 16, 2026 (v1)
+
+Owner request, December 16, 2026: start the rewards launch on trybiomod.com with 5% back in points; an email to everybody that he reads before it is sent; and an account where customers see past purchases, where each one is, and the tracking number. He approved the 5% back rules the same day.
+
+**It is published switched off.** No customer sees points, nothing is earned, and no email is sent until the owner switches the program on and presses Send himself.
+
+## What changed
+
+- **Points.** Earned when payment is confirmed, used at checkout, returned by themselves when an unpaid checkout is cancelled. Rules and safeguards: `docs/rewards-program-v2.md`.
+- **My Account > Orders.** The tracking number is now a link to the carrier's page, with the day the carrier was last checked. Status and tracking number were already shown. Points used on an order show on it.
+- **My Account > Rewards and Overview.** Usable points, their dollar value, points on the way, the rules, history.
+- **Sign-up page.** While the program is on, says what members earn and that orders, delivery status and tracking are in the account.
+- **Admin > Rewards.** Program status and totals, rules form, points held by unpaid orders, and the launch email: exact preview, number of people, Send a test to me, owner-only Send, Stop sending.
+- **Launch email sender.** One email per person, about 20 every five minutes, unsubscribe link and one-click header, never to an unsubscribed or test address.
+- **Database.** `0049_rewards_program.sql` adds three columns and one index to `rewards`. `0050_announcements.sql` adds `announcement_sends` and `mail_optouts`. Both only add; no order, setting or balance is changed.
+
+## Checks
+
+- `npm run check:release`: TypeScript and 191 isolated suites passed. New: `tests/rewards-program-v2.cjs`, `tests/announcements-v1.cjs`. Extended: `tests/account-load-recovery-v1.cjs` (tracking link, status, points on the real account screen), `tests/change-history-system-v1.cjs` (the sender is the eleventh scheduled job).
+- `BIOMOD_DEPLOY=true npm run build`: completed.
+- Tests use an in-memory database and stub payment, sign-in and mail providers. No customer was mailed and no live order, payment or balance was touched.
+
+## Rollback
+
+Switch Enable rewards off: points stop being earned or used at once, and approved mail waits. To remove the code, restore the previous revision through the normal deployment; keep the added columns and tables, which older code ignores.
+
+## Waiting on the owner
+
+1. Read the launch email (Admin > Rewards, or the picture sent to him).
+2. Switch on Enable rewards.
+3. Press Send.
+
+## Biomod Pro
+
+Carried over: the same points program, account screens, admin Rewards section and launch email sender are in the Biomod Pro store, switched off, with its own name, address and sender. No email was or will be sent to Biomod Pro customers from this release; its checkout is still closed. Details in that store's release record for the same day.

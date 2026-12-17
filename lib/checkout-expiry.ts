@@ -14,6 +14,7 @@
 // declined order sat unpaid for ten days because only "no attempt at all" counted). Authorize.net
 // marks that verdict explicitly (onlyUnsuccessfulAttempts); an error status, any other provider, or
 // anything unclear still leaves the order for a person.
+import { returnStatement } from './rewards';
 import { createPaymentAdapter, paymentEnvironment } from './payments';
 import { unavailableOrder } from './catalog-visibility';
 import { RECOVERY_DAY } from './checkout-recovery';
@@ -70,6 +71,8 @@ export async function releaseUnpaidOrder(db: D1Database, verify: Verify, order: 
         // Only ever deletes the reservations of an order this batch just cancelled.
         db.prepare("DELETE FROM inventory_reservations WHERE order_id=? AND EXISTS(SELECT 1 FROM orders WHERE id=? AND status='cancelled')")
             .bind(order.id, order.id),
+        // Points this checkout was holding go back to the customer, only if this batch cancelled it.
+        returnStatement(db, order.id, now),
     ]);
     return Boolean(result[0]?.meta?.changes);
 }

@@ -82,7 +82,7 @@ async function request(action, body, extraHeaders = {}) {
 }
 (async () => {
  // Existing callers may request the initial quote without selecting a service.
- reset('customer'); let result = await request('delivery', { address }); assert.equal(result.status, 200); assert.deepEqual(called('issue-quote')[0].value, [user.id, lines, address, 'BIOMOD15', undefined, false]);
+ reset('customer'); let result = await request('delivery', { address }); assert.equal(result.status, 200); assert.deepEqual(called('issue-quote')[0].value, [user.id, lines, address, 'BIOMOD15', undefined, false, false]);
  // USPS address check: only a literal true confirms, and a flagged address comes back as 422 with its reason.
  for (const [flag, expected] of [[true, true], ['true', false], [1, false]]) { reset('customer'); result = await request('delivery', { address, addressConfirmed: flag }); assert.equal(result.status, 200); assert.equal(called('issue-quote')[0].value[5], expected, String(flag)); }
  reset('customer'); quoteFailure = new AddressCheckError('unit_missing'); result = await request('delivery', { address });
@@ -92,7 +92,7 @@ async function request(action, body, extraHeaders = {}) {
  // Selection is always paired and contains only safe identifiers. Prices, owners
  // and cart lines submitted by a browser never become quote authority.
  reset('customer'); result = await request('delivery', { address, quoteId, shippingOptionId: 'rate_UPS_NextDayAir_001', shipping: 0, total: 0, owner: 'other-user', lines: [{ id: 1, quantity: 99 }] });
- assert.equal(result.status, 200); assert.deepEqual(called('issue-quote')[0].value, [user.id, lines, address, 'BIOMOD15', { quoteId, shippingOptionId: 'rate_UPS_NextDayAir_001' }, false]);
+ assert.equal(result.status, 200); assert.deepEqual(called('issue-quote')[0].value, [user.id, lines, address, 'BIOMOD15', { quoteId, shippingOptionId: 'rate_UPS_NextDayAir_001' }, false, false]);
  for (const choice of [
   { quoteId }, { shippingOptionId: 'flat_standard' }, { quoteId: null, shippingOptionId: 'flat_standard' }, { quoteId, shippingOptionId: null }, { quoteId: 'not-a-uuid', shippingOptionId: 'flat_standard' },
   { quoteId, shippingOptionId: '' }, { quoteId, shippingOptionId: '../rate' }, { quoteId, shippingOptionId: 'bad rate' }, { quoteId, shippingOptionId: 'x'.repeat(161) }, { quoteId, shippingOptionId: 12 }, { quoteId, shippingOptionId: { id: 'rate' } },

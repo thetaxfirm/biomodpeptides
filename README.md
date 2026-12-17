@@ -61,7 +61,7 @@ Tax calculation currently has a TaxJar HTTP adapter and requires the merchant's 
 
 Orders reserve stock atomically in SQLite. A unique active attempt per customer prevents duplicate checkout creation after reloads. A quote receipt binds the reviewed cart, address and total. The initial order stores the deterministic Chase reference and environment before the intent request. Uncertain responses and failed payment attempts remain under review with stock reserved. Only authenticated Chase notification verification can mark payment paid. Payment captures and notification identifiers are unique. Fulfillment requires verified payment.
 
-A production reconciliation schedule, confirmed cancellation/expiry workflow, refund processing, reward earning/redemption rules, automated affiliate attribution/payouts, coupon programs, and email delivery require further business configuration and implementation. They are not represented as live functionality. The observed logged-in Crush checkout was not accessible, so exact backend parity is not claimed.
+A production reconciliation schedule, confirmed cancellation/expiry workflow, refund processing, automated affiliate attribution/payouts, coupon programs, and email delivery require further business configuration and implementation. They are not represented as live functionality. The rewards program (earning on confirmed payment, redemption at checkout) is installed behind the off-by-default Enable rewards setting; see `docs/rewards-program-v2.md`. The observed logged-in Crush checkout was not accessible, so exact backend parity is not claimed.
 
 ## Local development
 

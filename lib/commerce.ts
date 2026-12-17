@@ -9,6 +9,7 @@ import { resolveProductBatches } from './product-batch';
 import { coaHash } from './coa-delivery';
 import { normalizeShippingOptions, defaultShippingOptions, type ShippingOptionsConfig } from './shipping-options';
 import { packDiscounts, packSizes, fixedPackPrice, supportsPacks } from './packs';
+import { defaultRewardsRules, rewardsRules, type RewardsRules } from './rewards-rules';
 export type CartLine = {
     id: number;
     quantity: number;
@@ -24,10 +25,13 @@ export type StoreConfig = {
     shippingOptions: ShippingOptionsConfig;
     presalesEnabled: boolean;
     rewardsEnabled: boolean;
+    rewards: RewardsRules;
+    /** When the program was last switched on. Guest orders paid from then on earn points once they join an account. */
+    rewardsSince?: number | null;
     affiliateEnabled: boolean;
 };
-export const defaultConfig: StoreConfig = { packDiscounts: { ...packDiscounts }, shippingCents: null, freeShippingAt: 20000, shippingOptions: defaultShippingOptions, presalesEnabled: false, rewardsEnabled: false, affiliateEnabled: false };
-export async function config(): Promise<StoreConfig> { const stored = await setting<Partial<StoreConfig>>('store', {}); return { ...defaultConfig, ...stored, shippingOptions: normalizeShippingOptions(stored.shippingOptions, runtime()), packDiscounts: { ...defaultConfig.packDiscounts, ...stored.packDiscounts, '1': 0 } }; }
+export const defaultConfig: StoreConfig = { packDiscounts: { ...packDiscounts }, shippingCents: null, freeShippingAt: 20000, shippingOptions: defaultShippingOptions, presalesEnabled: false, rewardsEnabled: false, rewards: defaultRewardsRules, affiliateEnabled: false };
+export async function config(): Promise<StoreConfig> { const stored = await setting<Partial<StoreConfig>>('store', {}); return { ...defaultConfig, ...stored, shippingOptions: normalizeShippingOptions(stored.shippingOptions, runtime()), rewards: rewardsRules(stored.rewards), packDiscounts: { ...defaultConfig.packDiscounts, ...stored.packDiscounts, '1': 0 } }; }
 export async function catalog(withSales = true, includeAdmin = false): Promise<Product[]> {
     const rows = await all<{ id: number; data: string }>('SELECT id,data FROM product_overrides');
     const map = new Map(rows.map(r => [r.id, parse<Partial<Product>>(r.data, {})]));

@@ -25,7 +25,7 @@ export async function checkoutWrite(context: StorePostContext) {
             : undefined;
         if (!u.guest) await cartImports().assertResolved(u.id, s.id);
         try {
-            return j(await issueQuote(u.id, validateLines(parse(await shopperCart(u, s.cart), [])), b.address, await currentPromoCode(), selection, b.addressConfirmed === true));
+            return j(await issueQuote(u.id, validateLines(parse(await shopperCart(u, s.cart), [])), b.address, await currentPromoCode(), selection, b.addressConfirmed === true, !u.guest && b.useRewards === true));
         } catch (e) {
             // USPS flagged the address. The checkout page shows the reason beside the form and lets the customer confirm.
             if (e instanceof AddressCheckError) return j({ error: e.message, addressProblem: e.addressProblem }, 422);

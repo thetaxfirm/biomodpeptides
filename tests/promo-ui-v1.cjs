@@ -44,6 +44,7 @@ function load(file) {
   if(id==='@/lib/guest-checkout')return {ATTESTATION_TEXT:'Research statement',BUSINESS_TYPES:{researcher:'Researcher'}}; // guest checkout form text
   if(id==='@/lib/auth-return')return {authLink:()=>'',safeAuthReturn:x=>x};
   if(id==='lucide-react')return new Proxy({}, {get:()=>noop});if(id==='sonner')return {toast:{success:()=>{},info:()=>{}}};
+  if(id==='@/lib/rewards-rules')return load('lib/rewards-rules.ts');
   if(id==='./catalog')return {ProductCard:noop};if(id==='./primitives')return {Field:noop,Check:noop,Blank:noop,Choice:noop,formData:x=>x.fields};
   throw Error('Unexpected require '+id);
  };

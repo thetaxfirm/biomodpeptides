@@ -1,0 +1,180 @@
+// Announcement emails (owner, Dec 16 2026): "send out an email to everybody ... show me the email
+// before you send it out". Nothing here sends by itself. An owner approves a campaign in Admin >
+// Rewards after reading the exact email; the five-minute job then sends a few at a time, once per
+// address, with an unsubscribe link in every email. Stopping it is one press.
+import { coaEmail, coaSender, coaHash } from './coa-delivery';
+import { customerCare, customerMailFrom } from './customer-mail';
+import { pointsValueCents, rewardsRules, type RewardsRules } from './rewards-rules';
+import { storeLocations } from './store-locations';
+
+export const REWARDS_LAUNCH = 'rewards-launch-v1';
+const stateKey = (campaign: string) => 'announcement_' + campaign.replaceAll('-', '_');
+export const PER_RUN = 20;
+const MAX_ATTEMPTS = 3;
+const ORIGIN = 'https://trybiomod.com';
+type Env = { DB: D1Database; RESEND_API_KEY?: string; ORDER_EMAIL_FROM?: string };
+type Recipient = { email: string; name: string };
+export type AnnouncementState = { approved: boolean; approvedBy?: string; approvedAt?: number; stoppedAt?: number };
+
+const esc = (v: unknown) => String(v ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+const firstName = (name: string) => { const first = name.trim().split(/\s+/)[0] || ''; return /^\p{L}[\p{L}'-]{1,29}$/u.test(first) ? first : ''; };
+const address = () => { const l = storeLocations[0]; return l ? [l.street, l.suite, l.city + ', ' + l.region + ' ' + l.postalCode].filter(Boolean).join(', ') : ''; };
+export const announcementUnsubscribeUrl = (token: string) => ORIGIN + '/api/announcements/unsubscribe?token=' + token;
+
+/** The rewards launch email, built from the live rules so the email can never promise other numbers. */
+export function rewardsLaunchEmail(rules: RewardsRules, to: Recipient, token: string, signature: { text: string; html: string }) {
+  const percent = Math.round(rules.pointsPerDollar / rules.pointsPerDollarOff * 1000) / 10;
+  const hundred = '$' + (pointsValueCents(rules.minimumRedeem, rules) / 100).toFixed(0);
+  const hello = firstName(to.name) ? 'Hi ' + firstName(to.name) + ',' : 'Hi,';
+  const earn = 'Earn ' + rules.pointsPerDollar + (rules.pointsPerDollar === 1 ? ' point' : ' points') + ' for every $1 of products.';
+  const spend = rules.pointsPerDollarOff + ' points = $1 off. That is ' + percent + '% back.';
+  const ready = 'Points are ready ' + rules.pendingDays + ' days after payment. Use ' + rules.minimumRedeem + ' or more at checkout (' + rules.minimumRedeem + ' points = ' + hundred + ' off).';
+  const account = 'Your account shows every order: what you bought, where it is, and its tracking number.';
+  const fresh = 'No account yet? Create one with the email you ordered with. Your past orders appear once you confirm it.';
+  const unsubscribe = announcementUnsubscribeUrl(token);
+  const subject = 'BIOMOD Rewards is here: ' + percent + '% back in points';
+  const text = [hello, '', 'BIOMOD Rewards starts today.', '', '- ' + earn, '- ' + spend, '- ' + ready, '', account, '', 'Open my account: ' + ORIGIN + '/account/orders', '', fresh, 'Create my account: ' + ORIGIN + '/register', '', 'Points start with your next order.', '', signature.text, '', 'BIOMOD, ' + address(), 'Stop these emails: ' + unsubscribe].join('\n');
+  const button = (href: string, label: string, dark = true) => '<a href="' + esc(href) + '" style="display:inline-block;background:' + (dark ? '#2b1030' : '#ffffff') + ';color:' + (dark ? '#fbf1ea' : '#2b1030') + ';border:1px solid #2b1030;padding:11px 18px;border-radius:6px;text-decoration:none;font-weight:bold">' + esc(label) + '</a>';
+  const html = '<div style="background:#fbf1ea;padding:24px 16px">'
+    + '<div style="font-family:Arial,sans-serif;font-size:16px;line-height:1.55;color:#141414;max-width:520px;margin:0 auto;background:#ffffff;border:1px solid #e9d9ef;border-radius:8px;overflow:hidden">'
+    + '<div style="background:#2b1030;color:#fbf1ea;padding:16px 20px;font-size:20px;font-weight:bold;letter-spacing:2px">BIOMOD</div>'
+    + '<div style="padding:22px 20px">'
+    + '<h1 style="margin:0 0 14px;color:#2b1030;font-size:24px;line-height:1.25">BIOMOD Rewards starts today</h1>'
+    + '<p style="margin:0 0 12px">' + esc(hello) + '</p>'
+    + '<ul style="margin:0 0 16px;padding-left:20px"><li style="margin-bottom:6px">' + esc(earn) + '</li><li style="margin-bottom:6px">' + esc(spend) + '</li><li>' + esc(ready) + '</li></ul>'
+    + '<p style="margin:0 0 16px">' + esc(account) + '</p>'
+    + '<p style="margin:0 0 20px">' + button(ORIGIN + '/account/orders', 'Open my account') + '</p>'
+    + '<p style="margin:0 0 12px">' + esc(fresh) + '</p>'
+    + '<p style="margin:0 0 20px">' + button(ORIGIN + '/register', 'Create my account', false) + '</p>'
+    + '<p style="margin:0 0 16px">Points start with your next order.</p>'
+    + signature.html
+    + '</div>'
+    + '<div style="padding:14px 20px;border-top:1px solid #e9d9ef;font-size:12px;line-height:1.5;color:#5c5c5c">BIOMOD, ' + esc(address()) + '<br><a href="' + esc(unsubscribe) + '" style="color:#5c5c5c">Stop these emails</a></div>'
+    + '</div></div>';
+  return { subject, text, html, unsubscribe };
+}
+
+/**
+ * Everybody the store may write to: people with a paid order, account holders, and people who signed
+ * up for emails. Never an address that unsubscribed from any store mailing, and never a test order.
+ */
+export async function announcementRecipients(db: D1Database): Promise<{ list: Recipient[]; counts: { customers: number; accounts: number; signups: number; optedOut: number } }> {
+  const found = new Map<string, Recipient>();
+  const add = (email: unknown, name: unknown) => { const clean = coaEmail(typeof email === 'string' ? email.trim().toLowerCase() : ''); if (clean && clean.length >= 6 && !found.has(clean)) found.set(clean, { email: clean, name: typeof name === 'string' ? name.slice(0, 100) : '' }); };
+  const customers = (await db.prepare("SELECT lower(trim(json_extract(data,'$.email'))) email,MAX(json_extract(data,'$.address.name')) name FROM orders WHERE status IN ('paid','labeling','shipped','delivered') AND COALESCE(json_extract(data,'$.internalTest'),0)=0 AND json_extract(data,'$.email') IS NOT NULL GROUP BY 1 LIMIT 5000").all<{ email: string; name: string | null }>()).results;
+  customers.forEach(r => add(r.email, r.name));
+  const afterCustomers = found.size;
+  const accounts = (await db.prepare('SELECT email,name FROM crm_contacts WHERE owner IS NOT NULL LIMIT 5000').all<{ email: string; name: string }>()).results;
+  accounts.forEach(r => add(r.email, r.name));
+  const afterAccounts = found.size;
+  const signups = (await db.prepare('SELECT email FROM email_signups WHERE unsubscribed_at IS NULL LIMIT 5000').all<{ email: string }>()).results;
+  signups.forEach(r => add(r.email, ''));
+  const total = found.size;
+  const out = new Set<string>();
+  (await db.prepare('SELECT email FROM mail_optouts').all<{ email: string }>()).results.forEach(r => out.add(r.email));
+  (await db.prepare('SELECT email FROM email_signups WHERE unsubscribed_at IS NOT NULL').all<{ email: string }>()).results.forEach(r => out.add(r.email));
+  const recovery = new Set((await db.prepare('SELECT recipient_hash FROM checkout_recovery_suppression').all<{ recipient_hash: string }>()).results.map(r => r.recipient_hash));
+  const list: Recipient[] = [];
+  for (const recipient of found.values()) {
+    if (out.has(recipient.email)) continue;
+    if (recovery.size && recovery.has(await coaHash(recipient.email))) continue;
+    list.push(recipient);
+  }
+  return { list, counts: { customers: afterCustomers, accounts: afterAccounts - afterCustomers, signups: total - afterAccounts, optedOut: total - list.length } };
+}
+
+export async function announcementState(db: D1Database, campaign: string): Promise<AnnouncementState> {
+  try { const row = await db.prepare('SELECT value FROM settings WHERE key=?').bind(stateKey(campaign)).first<{ value: string }>(); const state = row ? JSON.parse(row.value) : null; return state && typeof state === 'object' ? { approved: state.approved === true, approvedBy: state.approvedBy, approvedAt: state.approvedAt, stoppedAt: state.stoppedAt } : { approved: false }; }
+  catch { return { approved: false }; }
+}
+const saveState = (db: D1Database, campaign: string, state: AnnouncementState) => db.prepare('INSERT INTO settings(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value').bind(stateKey(campaign), JSON.stringify(state)).run();
+
+export async function announcementProgress(db: D1Database, campaign: string) {
+  const rows = (await db.prepare('SELECT status,COUNT(*) n FROM announcement_sends WHERE campaign=? GROUP BY status').bind(campaign).all<{ status: string; n: number }>()).results;
+  const count = (status: string) => rows.find(r => r.status === status)?.n || 0;
+  return { queued: count('queued'), sent: count('sent'), failed: count('failed') };
+}
+
+/** Owner approval: queue today's list once and let the job send it. Refuses if the list changed since the owner saw the count. */
+export async function approveAnnouncement(db: D1Database, campaign: string, actor: string, expectedCount: unknown, now: number) {
+  const { list } = await announcementRecipients(db);
+  if (!Number.isSafeInteger(expectedCount) || expectedCount !== list.length) throw new Error('The list changed to ' + list.length + ' people. Review the count and approve again.');
+  if (!list.length) throw new Error('Nobody is on the list.');
+  for (let i = 0; i < list.length; i += 50) await db.batch(list.slice(i, i + 50).map(r => db.prepare("INSERT OR IGNORE INTO announcement_sends(campaign,email,name,token,created,updated) VALUES(?,?,?,?,?,?)").bind(campaign, r.email, r.name, crypto.randomUUID(), now, now)));
+  await saveState(db, campaign, { approved: true, approvedBy: actor, approvedAt: now });
+  return announcementProgress(db, campaign);
+}
+export async function stopAnnouncement(db: D1Database, campaign: string, now: number) {
+  const state = await announcementState(db, campaign);
+  await saveState(db, campaign, { ...state, approved: false, stoppedAt: now });
+}
+
+async function post(env: Env, payload: Record<string, unknown>, idempotency: string, request: typeof fetch) {
+  const response = await request('https://api.resend.com/emails', { method: 'POST', headers: { Authorization: 'Bearer ' + env.RESEND_API_KEY, 'Content-Type': 'application/json', 'Idempotency-Key': idempotency }, body: JSON.stringify(payload), redirect: 'manual', signal: AbortSignal.timeout(15000) });
+  const body = await response.json().catch(() => ({})) as { id?: string };
+  return { ok: response.ok && typeof body.id === 'string', id: body.id || null, permanent: response.status >= 400 && response.status < 500 && ![408, 429].includes(response.status) };
+}
+async function mailIdentity(env: Env) {
+  const sender = coaSender(env.ORDER_EMAIL_FROM || 'BIOMOD <contact@trybiomod.com>');
+  if (!sender || !env.RESEND_API_KEY?.trim()) return null;
+  const care = await customerCare(env);
+  const replyTo = /<([^<>]+)>/.exec(sender)?.[1] || sender;
+  return { from: customerMailFrom(sender, care.displayName), replyTo, signature: { text: care.signatureText, html: care.signatureHtml } };
+}
+const storeRules = async (db: D1Database) => { const row = await db.prepare("SELECT value FROM settings WHERE key='store'").first<{ value: string }>(); let stored: Record<string, any> = {}; try { stored = JSON.parse(row?.value || '{}'); } catch { } return { enabled: stored.rewardsEnabled === true, rules: rewardsRules(stored.rewards) }; };
+
+/** What the owner reads before approving: the exact email, addressed to a sample name. */
+export async function rewardsLaunchPreview(env: Env) {
+  const { rules } = await storeRules(env.DB);
+  const care = await customerCare(env);
+  return rewardsLaunchEmail(rules, { email: 'customer@example.com', name: '' }, '00000000-0000-0000-0000-000000000000', { text: care.signatureText, html: care.signatureHtml });
+}
+/** One copy to the signed-in staff member only. Marked as a test in the subject. */
+export async function sendRewardsLaunchTest(env: Env, to: string, request: typeof fetch = fetch) {
+  const identity = await mailIdentity(env); const recipient = coaEmail(to.trim().toLowerCase());
+  if (!identity || !recipient) throw new Error('Store email is not connected.');
+  const { rules } = await storeRules(env.DB);
+  const mail = rewardsLaunchEmail(rules, { email: recipient, name: '' }, '00000000-0000-0000-0000-000000000000', identity.signature);
+  const sent = await post(env, { from: identity.from, to: [recipient], reply_to: identity.replyTo, subject: '[Test] ' + mail.subject, text: mail.text, html: mail.html }, 'biomod-' + REWARDS_LAUNCH + '-test-' + crypto.randomUUID(), request);
+  if (!sent.ok) throw new Error('The mail provider did not accept the test email.');
+  return true;
+}
+
+/** Five-minute job. Sends nothing unless an owner approved the campaign and the program is on. */
+export async function runAnnouncements(env: Env, deps: { now?: () => number; fetch?: typeof fetch } = {}) {
+  const now = (deps.now || Date.now)(), request = deps.fetch || fetch, campaign = REWARDS_LAUNCH;
+  const counters = { sent: 0, failed: 0, skipped: 0 };
+  if (!(await announcementState(env.DB, campaign)).approved) return counters;
+  const { enabled, rules } = await storeRules(env.DB);
+  const identity = await mailIdentity(env);
+  if (!enabled || !identity) return counters;
+  const rows = (await env.DB.prepare("SELECT email,name,token FROM announcement_sends WHERE campaign=? AND status='queued' AND attempts<? ORDER BY created,email LIMIT ?").bind(campaign, MAX_ATTEMPTS, PER_RUN).all<{ email: string; name: string; token: string }>()).results;
+  for (const row of rows) {
+    const mark = (status: string, id: string | null = null) => env.DB.prepare('UPDATE announcement_sends SET status=?,provider_id=COALESCE(?,provider_id),updated=? WHERE campaign=? AND email=?').bind(status, id, now, campaign, row.email).run();
+    // Somebody who unsubscribed after the list was approved is never mailed.
+    if (await env.DB.prepare('SELECT 1 FROM mail_optouts WHERE email=? UNION ALL SELECT 1 FROM email_signups WHERE email=? AND unsubscribed_at IS NOT NULL').bind(row.email, row.email).first()) { await mark('failed'); counters.skipped++; continue; }
+    // Count the attempt before sending; a retry carries the same idempotency key, so the provider sends once.
+    await env.DB.prepare('UPDATE announcement_sends SET attempts=attempts+1,updated=? WHERE campaign=? AND email=?').bind(now, campaign, row.email).run();
+    const mail = rewardsLaunchEmail(rules, row, row.token, identity.signature);
+    try {
+      const sent = await post(env, { from: identity.from, to: [row.email], reply_to: identity.replyTo, subject: mail.subject, text: mail.text, html: mail.html, headers: { 'List-Unsubscribe': '<' + mail.unsubscribe + '>', 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' } }, 'biomod-' + campaign + '-' + row.token, request);
+      if (sent.ok) { await mark('sent', sent.id); counters.sent++; }
+      else if (sent.permanent) { await mark('failed'); counters.failed++; }
+    } catch { /* outcome unknown: stays queued and is retried with the same key */ }
+  }
+  // Anything that used up its attempts is closed, so the queue always drains.
+  await env.DB.prepare("UPDATE announcement_sends SET status='failed',updated=? WHERE campaign=? AND status='queued' AND attempts>=?").bind(now, campaign, MAX_ATTEMPTS).run();
+  return counters;
+}
+
+/** One-click unsubscribe from an announcement. The address is never mailed again by any store mailing. */
+export async function announcementUnsubscribe(db: D1Database, token: string, now: number): Promise<boolean> {
+  if (!/^[a-f0-9-]{36}$/.test(token) || /^0{8}-/.test(token)) return false;
+  const row = await db.prepare('SELECT email FROM announcement_sends WHERE token=?').bind(token).first<{ email: string }>();
+  if (!row) return false;
+  await db.batch([
+    db.prepare("INSERT OR IGNORE INTO mail_optouts(email,source,created) VALUES(?,'announcement',?)").bind(row.email, now),
+    db.prepare('UPDATE email_signups SET unsubscribed_at=COALESCE(unsubscribed_at,?),updated=? WHERE email=?').bind(now, now, row.email),
+  ]);
+  return true;
+}

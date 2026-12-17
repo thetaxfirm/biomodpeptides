@@ -30,6 +30,7 @@ const worker=load('worker.ts',{
  // The store's own reply sender attributes each write itself (as the reply bridge does), so it gets the shared environment.
  './lib/request-delivery':{runStaffReplyDelivery:async copy=>{assert.equal(copy,env);assert.equal(copy.DB,DB);jobs.push('replies');return{handled:0,failed:0};}},
  // The store's own mailbox reader attributes each write itself too, through the same desk doors the reply bridge uses.
+ './lib/announcements':{runAnnouncements:async copy=>{assert.notEqual(copy,env);assert.notEqual(copy.DB,DB);jobs.push('announcements');return{sent:0,failed:0,skipped:0};}},
  './lib/mailbox-reader':{runMailboxReader:async copy=>{assert.equal(copy,env);assert.equal(copy.DB,DB);jobs.push('mailbox');return{ran:false,error:null,listed:0,read:0,saved:0,joined:0,answered:0,skipped:0,waiting:0,stuck:0};}},
 }).default;
 class NextResponse extends Response{}
@@ -51,7 +52,7 @@ async function shippingEvent(signature=true,mode='production'){
   const row=rows().find(r=>r.entity_id===id);assert(row);assert.equal(row.actor,name);assert.equal(row.actor_type,'system');assert.equal(row.source,'system');
  }
  assert.equal(rows().length,baseline+3);assert.equal(sql.prepare('SELECT COUNT(*) n FROM change_context').get().n,0);
- await worker.scheduled({cron:'unrecognized'},env);assert.equal(jobs.length,10,'the ten scheduled jobs ran once; an unrecognized cron runs none');
+ await worker.scheduled({cron:'unrecognized'},env);assert.equal(jobs.length,11,'the eleven scheduled jobs ran once; an unrecognized cron runs none');
  assert(jobs.includes('replies'),'the safety net for store-sent staff replies runs on the five-minute cron');
  assert(jobs.includes('mailbox'),'the store\'s own mailbox reader runs on the five-minute cron');
  assert(jobs.includes('parcels'),'the daily parcel alert runs on the five-minute cron under its own audit identity');
@@ -59,6 +60,7 @@ async function shippingEvent(signature=true,mode='production'){
  assert(jobs.includes('labels'),'automatic label purchase runs on the five-minute cron under its own audit identity');
  assert(jobs.includes('expiry'),'unpaid checkout release runs on the five-minute cron under its own audit identity');
  assert(jobs.includes('verify'),'payment verification runs on the five-minute cron under its own audit identity');
+ assert(jobs.includes('announcements'),'the announcement email sender runs on the five-minute cron under its own audit identity');
  // A later uninstrumented write cannot inherit the most recent scheduler identity.
  await write(DB,900004);assert.equal(rows().find(r=>r.entity_id==='900004').actor_type,'unknown');
  sql.prepare('INSERT INTO orders(id,owner,request_key,status,data,total,created,updated) VALUES(?,?,?,?,?,?,?,?)').run(orderId,'synthetic-owner','synthetic-key','paid',JSON.stringify({email:'PRIVATE_CUSTOMER',shipment:{tracking:'PRIVATE_TRACKING',shipmentId:'shp_private',status:'pre_transit'}}),10000,1,1);

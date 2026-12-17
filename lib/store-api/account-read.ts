@@ -4,6 +4,8 @@ import { presentationData } from '@/lib/private-presentation';
 import { orderView } from '@/lib/catalog-visibility';
 import { all, one, parse, database } from '@/lib/runtime';
 import { readGuest } from '@/lib/guest-checkout';
+import { config } from '@/lib/commerce';
+import { rewardSummary, rewardHistory } from '@/lib/rewards';
 import type { StoreGetContext } from '@/lib/store-api/context';
 import { j } from '@/lib/store-api/shared';
 
@@ -15,6 +17,7 @@ export async function accountRead(context: StoreGetContext) {
             if (guest) return j({ guest: true, profile: null, addresses: [], requests: [], rewards: [], orders: (await all<{ data: string }>('SELECT id,status,total,data,created FROM orders WHERE owner=? ORDER BY created DESC LIMIT 100', guest.id)).map(o => ({ ...o, data: orderView(parse(o.data, {})) })) });
         }
         const user = await requireCustomer();
+        const points = await rewardSummary(database(), user.id, Date.now(), (await config()).rewards);
         return j({ profile: await one('SELECT name,phone,company,research_accepted FROM profiles WHERE id=?', user.id), addresses: (await all<{
                 id: string;
                 data: string;
@@ -22,7 +25,7 @@ export async function accountRead(context: StoreGetContext) {
                 data: string;
             }>('SELECT id,status,total,data,created FROM orders WHERE owner=? ORDER BY created DESC LIMIT 100', user.id)).map(o => ({ ...o, data: orderView(parse(o.data, {})) })), requests: (await all<{
                 data: string;
-            }>('SELECT id,kind,data,status,created FROM requests WHERE owner=? AND kind IN (\'contact\',\'stock\',\'affiliate\') ORDER BY created DESC LIMIT 100', user.id)).map(r => ({ ...r, data: presentationData(parse(r.data, {})) })), rewardBalance: (await one<{balance:number}>('SELECT COALESCE(SUM(points),0) balance FROM rewards WHERE owner=?', user.id))?.balance ?? 0, rewards: presentationData(await all('SELECT points,reason,created FROM rewards WHERE owner=? ORDER BY created DESC LIMIT 100', user.id)) });
+            }>('SELECT id,kind,data,status,created FROM requests WHERE owner=? AND kind IN (\'contact\',\'stock\',\'affiliate\') ORDER BY created DESC LIMIT 100', user.id)).map(r => ({ ...r, data: presentationData(parse(r.data, {})) })), rewardBalance: points.available, rewardSummary: points, rewards: presentationData(await rewardHistory(database(), user.id, 100)) });
     }
 }
 

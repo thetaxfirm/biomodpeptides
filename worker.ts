@@ -1,6 +1,7 @@
 import { withAuditDb } from './lib/change-history';
 import { runCheckoutRecovery } from './lib/checkout-recovery';
 import { runCheckoutExpiry } from './lib/checkout-expiry';
+import { runAnnouncements } from './lib/announcements';
 import storefront from 'vinext/server/fetch-handler';
 import { cleanupTraffic } from './lib/traffic-metrics-server';
 import { type CoaEnvironment } from './lib/coa-outbox';
@@ -54,7 +55,9 @@ export default {
         runStaffReplyDelivery(env),
         // The store reads its own contact mailbox, so a customer email reaches the reply desk with no computer on. It only
         // reads, does nothing unless settings.mailbox_read_v1.mode is 'store', and attributes its own writes. Never throws.
-        runMailboxReader(env)]);
+        runMailboxReader(env),
+        // The rewards launch email. Sends nothing until an owner approves it in Admin > Rewards, then a few each run.
+        runAnnouncements({ ...env, DB: withAuditDb(env.DB, { source: 'system', actor: 'Announcement email sender', actorType: 'system' }) } as never).catch(() => null)]);
       if(results.some(result=>result.status==='rejected'))throw new Error('One or more scheduled correspondence tasks failed.');
     }
   },

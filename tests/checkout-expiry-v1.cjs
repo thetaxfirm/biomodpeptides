@@ -11,7 +11,9 @@ const { releaseUnpaidOrder, runCheckoutExpiry, readCheckoutExpiryHealth, UNPAID_
 const sql = new DatabaseSync(':memory:');
 sql.exec(`CREATE TABLE orders(id TEXT PRIMARY KEY,owner TEXT,request_key TEXT,status TEXT NOT NULL,data TEXT NOT NULL,total INTEGER NOT NULL,checkout_ref TEXT,checkout_url TEXT,payment_ref TEXT,notification_id TEXT,created INTEGER NOT NULL,updated INTEGER);
   CREATE TABLE inventory_reservations(order_id TEXT,product_id INTEGER,quantity INTEGER);
-  CREATE TABLE settings(key TEXT PRIMARY KEY,value TEXT NOT NULL);`);
+  CREATE TABLE settings(key TEXT PRIMARY KEY,value TEXT NOT NULL);
+  CREATE TABLE rewards(id TEXT PRIMARY KEY,owner TEXT NOT NULL,points INTEGER NOT NULL,reason TEXT NOT NULL,created INTEGER NOT NULL,kind TEXT NOT NULL DEFAULT 'adjust',order_id TEXT,available_at INTEGER);
+  CREATE UNIQUE INDEX rewards_order_kind ON rewards(order_id,kind) WHERE order_id IS NOT NULL;`);
 class Statement {
   constructor(q, v = []) { this.q = q; this.v = v; }
   bind(...v) { return new Statement(this.q, v); }
