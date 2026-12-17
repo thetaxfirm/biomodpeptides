@@ -45,3 +45,7 @@ Switch Enable rewards off: points stop being earned or used at once, and approve
 ## Biomod Pro
 
 Carried over: the same points program, account screens, admin Rewards section and launch email sender are in the Biomod Pro store, switched off, with its own name, address and sender. No email was or will be sent to Biomod Pro customers from this release; its checkout is still closed. Record: `docs/biomodpro-store-v15.md` in the Biomod Pro store (commit `2b713bc`, Worker version `8d1313ca-9ef5-4e11-bc8e-38d65fb640ef`). Biomod Pro has no customer account pages on its domain yet, so rewards cannot be switched on there until it does.
+
+## Launch email v2 (Dec 16 2026, later)
+
+Owner: "make the email badass, don't send before showing me". The email was redesigned in the store's plum and gold: the home page picture on top (`public/brand/biomod-research-by-design-plum-v40.jpg`, a JPEG copy because mail apps do not show WebP), the percent as the headline, three figures, one gold button. Same rules and same facts as v1, plus the line that points cover up to 30% of the products in an order. Subject: "BIOMOD Rewards is live: 5% back in points". Not sent; the program is still off.

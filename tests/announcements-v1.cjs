@@ -35,7 +35,8 @@ const sends = () => sql.prepare('SELECT email,status,attempts,provider_id FROM a
   // The email is built from the live rules and says nothing the rules do not.
   const mail = a.rewardsLaunchEmail(defaultRewardsRules, { email: 'pat@example.invalid', name: 'Pat Example' }, randomUUID(), { text: 'Kim C.\nBioMod Customer Care', html: '<p>Kim C.</p>' });
   assert.match(mail.subject, /5% back/);
-  for (const body of [mail.text, mail.html]) { assert.match(body, /Hi Pat,/); assert.match(body, /Earn 1 point for every \$1 of products\./); assert.match(body, /20 points = \$1 off\./); assert.match(body, /14 days after payment/); assert.match(body, /100 points = \$5 off/); assert.match(body, /account\/orders/); assert.match(body, /api\/announcements\/unsubscribe\?token=/); assert.match(body, /6625 S Valley View Blvd/); assert.doesNotMatch(body, /peptide/i); }
+  assert.match(mail.text, /Hi Pat,/); assert.match(mail.text, /Earn 1 point for every \$1 of products\./); assert.match(mail.text, /20 points = \$1 off\./); assert.match(mail.html, /Pat, it starts today\./); assert.match(mail.html, />5%</); assert.match(mail.html, /point for every \$1 of products/); assert.match(mail.html, /points = \$1 off/); assert.match(mail.html, /\/brand\/biomod-research-by-design-plum-v40\.jpg/); assert.ok(require('node:fs').existsSync('public/brand/biomod-research-by-design-plum-v40.jpg'), 'The email picture ships with the site');
+  for (const body of [mail.text, mail.html]) { assert.match(body, /14<?[^<]*<?.*days after payment|14 days after payment/s); assert.match(body, /100 points = \$5 off/); assert.match(body, /up to 30% of the products/); assert.match(body, /account\/orders/); assert.match(body, /\/register/); assert.match(body, /api\/announcements\/unsubscribe\?token=/); assert.match(body, /6625 S Valley View Blvd/); assert.doesNotMatch(body, /peptide/i); }
   const other = a.rewardsLaunchEmail({ ...defaultRewardsRules, pointsPerDollar: 2, pendingDays: 7 }, { email: 'x@example.invalid', name: '<script>' }, randomUUID(), { text: '', html: '' });
   assert.match(other.subject, /10% back/); assert.match(other.text, /Earn 2 points/); assert.match(other.text, /^Hi,/); assert.doesNotMatch(other.html, /<script>/);
 
@@ -102,7 +103,7 @@ const sends = () => sql.prepare('SELECT email,status,attempts,provider_id FROM a
   // A test goes to the staff member only, marked as a test.
   calls.length = 0; await a.sendRewardsLaunchTest(env, 'Owner@Example.invalid', provider);
   assert.deepEqual(calls[0].body.to, ['owner@example.invalid']); assert.match(calls[0].body.subject, /^\[Test\] /);
-  const preview = await a.rewardsLaunchPreview(env); assert.match(preview.html, /BIOMOD Rewards starts today/);
+  const preview = await a.rewardsLaunchPreview(env); assert.match(preview.html, /back in points/);
 
   // Customers get a link to the carrier's page, only when it is a real https address.
   const view = orderView({ items: [], tracking: '9400', shipment: { status: 'in_transit', checkedAt: now, trackingUrl: 'https://track.easypost.com/abc', labelUrl: 'https://private.example/label.png' } });

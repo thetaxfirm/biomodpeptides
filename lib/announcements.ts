@@ -32,25 +32,41 @@ export function rewardsLaunchEmail(rules: RewardsRules, to: Recipient, token: st
   const account = 'Your account shows every order: what you bought, where it is, and its tracking number.';
   const fresh = 'No account yet? Create one with the email you ordered with. Your past orders appear once you confirm it.';
   const unsubscribe = announcementUnsubscribeUrl(token);
-  const subject = 'BIOMOD Rewards is here: ' + percent + '% back in points';
-  const text = [hello, '', 'BIOMOD Rewards starts today.', '', '- ' + earn, '- ' + spend, '- ' + ready, '', account, '', 'Open my account: ' + ORIGIN + '/account/orders', '', fresh, 'Create my account: ' + ORIGIN + '/register', '', 'Points start with your next order.', '', signature.text, '', 'BIOMOD, ' + address(), 'Stop these emails: ' + unsubscribe].join('\n');
-  const button = (href: string, label: string, dark = true) => '<a href="' + esc(href) + '" style="display:inline-block;background:' + (dark ? '#2b1030' : '#ffffff') + ';color:' + (dark ? '#fbf1ea' : '#2b1030') + ';border:1px solid #2b1030;padding:11px 18px;border-radius:6px;text-decoration:none;font-weight:bold">' + esc(label) + '</a>';
-  const html = '<div style="background:#fbf1ea;padding:24px 16px">'
-    + '<div style="font-family:Arial,sans-serif;font-size:16px;line-height:1.55;color:#141414;max-width:520px;margin:0 auto;background:#ffffff;border:1px solid #e9d9ef;border-radius:8px;overflow:hidden">'
-    + '<div style="background:#2b1030;color:#fbf1ea;padding:16px 20px;font-size:20px;font-weight:bold;letter-spacing:2px">BIOMOD</div>'
-    + '<div style="padding:22px 20px">'
-    + '<h1 style="margin:0 0 14px;color:#2b1030;font-size:24px;line-height:1.25">BIOMOD Rewards starts today</h1>'
-    + '<p style="margin:0 0 12px">' + esc(hello) + '</p>'
-    + '<ul style="margin:0 0 16px;padding-left:20px"><li style="margin-bottom:6px">' + esc(earn) + '</li><li style="margin-bottom:6px">' + esc(spend) + '</li><li>' + esc(ready) + '</li></ul>'
-    + '<p style="margin:0 0 16px">' + esc(account) + '</p>'
-    + '<p style="margin:0 0 20px">' + button(ORIGIN + '/account/orders', 'Open my account') + '</p>'
-    + '<p style="margin:0 0 12px">' + esc(fresh) + '</p>'
-    + '<p style="margin:0 0 20px">' + button(ORIGIN + '/register', 'Create my account', false) + '</p>'
-    + '<p style="margin:0 0 16px">Points start with your next order.</p>'
-    + signature.html
-    + '</div>'
-    + '<div style="padding:14px 20px;border-top:1px solid #e9d9ef;font-size:12px;line-height:1.5;color:#5c5c5c">BIOMOD, ' + esc(address()) + '<br><a href="' + esc(unsubscribe) + '" style="color:#5c5c5c">Stop these emails</a></div>'
-    + '</div></div>';
+  const cap = 'Points cover up to ' + rules.maxPercentOfItems + '% of the products in an order.';
+  const subject = 'BIOMOD Rewards is live: ' + percent + '% back in points';
+  const text = [hello, '', 'BIOMOD Rewards starts today.', '', '- ' + earn, '- ' + spend, '- ' + ready, '- ' + cap, '', account, '', 'Open my account: ' + ORIGIN + '/account/orders', '', fresh, 'Create my account: ' + ORIGIN + '/register', '', 'Points start with your next order.', '', signature.text, '', 'BIOMOD, ' + address(), 'Stop these emails: ' + unsubscribe].join('\n');
+  // v2 (owner, Dec 16 2026: "make the email badass"): the store's own plum and gold, the home page
+  // picture on top, the percent as the headline. Tables and inline styles only, so mail apps keep it.
+  const plum = '#2b1231', deep = '#190a1c', panel = '#3a1a41', gold = '#dbb481', cream = '#fbf1ea', soft = '#d3c1d6', quiet = '#a892ad';
+  const font = "font-family:'Helvetica Neue',Helvetica,Arial,sans-serif";
+  const starts = firstName(to.name) ? firstName(to.name) + ', it starts today.' : 'It starts today.';
+  const fact = (figure: string | number, caption: string) => '<td width="33%" valign="top" align="center" style="padding:0 6px"><div style="' + font + ';font-size:44px;line-height:1;font-weight:800;color:' + gold + '">' + esc(figure) + '</div><div style="' + font + ';font-size:13px;line-height:1.4;color:' + soft + ';padding-top:8px">' + esc(caption) + '</div></td>';
+  const html = '<div style="background:' + deep + ';padding:24px 12px">'
+    + '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="' + plum + '" style="max-width:600px;margin:0 auto;background:' + plum + ';border-radius:14px;overflow:hidden">'
+    + '<tr><td><a href="' + ORIGIN + '"><img src="' + ORIGIN + '/brand/biomod-research-by-design-plum-v40.jpg" width="600" alt="BIOMOD. Research, by design." style="display:block;width:100%;height:auto;border:0;color:' + cream + ';' + font + ';font-size:22px;font-weight:bold"></a></td></tr>'
+    + '<tr><td align="center" style="padding:30px 24px 0">'
+    + '<div style="' + font + ';font-size:13px;line-height:1;letter-spacing:4px;font-weight:bold;color:' + gold + '">BIOMOD REWARDS</div>'
+    + '<div style="' + font + ';font-size:128px;line-height:1;font-weight:800;letter-spacing:-3px;color:' + cream + ';padding-top:14px">' + percent + '%</div>'
+    + '<div style="' + font + ';font-size:30px;line-height:1.15;font-weight:800;color:' + gold + ';padding-top:4px">back in points</div>'
+    + '<div style="' + font + ';font-size:17px;line-height:1.4;color:' + cream + ';padding-top:14px">' + esc(starts) + '</div>'
+    + '</td></tr>'
+    + '<tr><td style="padding:34px 18px 0"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>'
+    + fact(rules.pointsPerDollar, (rules.pointsPerDollar === 1 ? 'point' : 'points') + ' for every $1 of products')
+    + fact(rules.pointsPerDollarOff, (rules.pointsPerDollarOff === 1 ? 'point' : 'points') + ' = $1 off')
+    + fact(rules.pendingDays, (rules.pendingDays === 1 ? 'day' : 'days') + ' after payment, points are ready')
+    + '</tr></table></td></tr>'
+    + '<tr><td align="center" style="padding:26px 28px 0;' + font + ';font-size:14px;line-height:1.55;color:' + soft + '">Use ' + rules.minimumRedeem + ' points or more at checkout. ' + rules.minimumRedeem + ' points = ' + hundred + ' off.<br>' + esc(cap) + '</td></tr>'
+    + '<tr><td style="padding:30px 18px 0"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="' + panel + '" style="background:' + panel + ';border-radius:12px"><tr><td align="center" style="padding:30px 22px">'
+    + '<div style="' + font + ';font-size:26px;line-height:1.2;font-weight:800;color:' + cream + '">Every order, tracked.</div>'
+    + '<div style="' + font + ';font-size:16px;line-height:1.5;color:' + soft + ';padding-top:10px">Your account shows what you bought, where it is, and its tracking number.</div>'
+    + '<div style="padding-top:22px"><a href="' + ORIGIN + '/account/orders" style="display:inline-block;background:' + gold + ';color:#2b1030;' + font + ';font-size:17px;font-weight:800;text-decoration:none;padding:15px 30px;border-radius:8px">Open my account</a></div>'
+    + '<div style="' + font + ';font-size:14px;line-height:1.55;color:' + soft + ';padding-top:22px">' + esc(fresh) + '</div>'
+    + '<div style="padding-top:8px"><a href="' + ORIGIN + '/register" style="' + font + ';font-size:15px;font-weight:bold;color:' + gold + '">Create my account</a></div>'
+    + '</td></tr></table></td></tr>'
+    + '<tr><td align="center" style="padding:28px 24px 0;' + font + ';font-size:17px;line-height:1.4;font-weight:bold;color:' + cream + '">Points start with your next order.</td></tr>'
+    + '<tr><td align="center" style="padding:10px 24px 26px;' + font + ';font-size:14px;line-height:1.5;color:' + soft + '">' + signature.html + '</td></tr>'
+    + '<tr><td align="center" bgcolor="' + deep + '" style="background:' + deep + ';padding:18px 24px 6px;' + font + ';font-size:12px;line-height:1.6;color:' + quiet + '">BIOMOD, ' + esc(address()) + '<br><a href="' + esc(unsubscribe) + '" style="color:' + quiet + '">Stop these emails</a></td></tr>'
+    + '</table></div>';
   return { subject, text, html, unsubscribe };
 }
 
