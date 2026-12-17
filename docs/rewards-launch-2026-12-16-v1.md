@@ -20,6 +20,18 @@ Owner request, December 16, 2026: start the rewards launch on trybiomod.com with
 - `BIOMOD_DEPLOY=true npm run build`: completed.
 - Tests use an in-memory database and stub payment, sign-in and mail providers. No customer was mailed and no live order, payment or balance was touched.
 
+## Live result
+
+Commit `1f5d233`, Workers Builds success. Read live, look-only, after it published:
+
+- Migrations 0049 and 0050 applied; `rewards` has the three new columns.
+- `rewardsEnabled` is off; 0 reward entries; 0 emails queued or sent.
+- `/`, `/login`, `/register`, `/account/orders`, `/api/store/state` and the unsubscribe page answer 200. Store state carries the approved rules and no balance.
+- Admin > Rewards refuses a signed-out caller (403).
+- The launch email would reach 106 people today: 42 paying customers plus account holders and email sign-ups. None has unsubscribed.
+
+Not checked live: the signed-in account and admin screens, which need a customer's or the owner's own sign-in. They are covered by the isolated suites above.
+
 ## Rollback
 
 Switch Enable rewards off: points stop being earned or used at once, and approved mail waits. To remove the code, restore the previous revision through the normal deployment; keep the added columns and tables, which older code ignores.
@@ -32,4 +44,4 @@ Switch Enable rewards off: points stop being earned or used at once, and approve
 
 ## Biomod Pro
 
-Carried over: the same points program, account screens, admin Rewards section and launch email sender are in the Biomod Pro store, switched off, with its own name, address and sender. No email was or will be sent to Biomod Pro customers from this release; its checkout is still closed. Details in that store's release record for the same day.
+Carried over: the same points program, account screens, admin Rewards section and launch email sender are in the Biomod Pro store, switched off, with its own name, address and sender. No email was or will be sent to Biomod Pro customers from this release; its checkout is still closed. Record: `docs/biomodpro-store-v15.md` in the Biomod Pro store (commit `2b713bc`, Worker version `8d1313ca-9ef5-4e11-bc8e-38d65fb640ef`). Biomod Pro has no customer account pages on its domain yet, so rewards cannot be switched on there until it does.
