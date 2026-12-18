@@ -235,16 +235,30 @@ async function guestOrdersJoin() {
   profile(owner);
   const data = { guest: true, email: 'reward-e@example.invalid', items: [{ id: bpc.id, quantity: 1, lineTotal: 10000 }] };
   assert.equal(rewards.earnStatement(db, { orderId: randomUUID(), owner: guest, total: 10900, saved: data, rules: rewards.defaultRewardsRules, enabled: true, now: clock }), null, 'A guest checkout earns nothing until it joins an account');
+  // Past purchases count: account orders and joined guest orders, from before the program too.
   const since = clock - DAY;
-  const make = (paidAt, extra = {}) => { const id = randomUUID(); sql.prepare('INSERT INTO orders(id,owner,request_key,status,data,total,created,updated) VALUES(?,?,?,?,?,?,?,?)').run(id, owner, randomUUID(), 'delivered', JSON.stringify({ ...data, paidAt, ...extra }), 10900, clock, clock); return id; };
-  const before = make(since - 5), during = make(since + 5), test = make(since + 6, { internalTest: true });
+  const make = (paidAt, extra = {}, status = 'delivered') => { const id = randomUUID(); sql.prepare('INSERT INTO orders(id,owner,request_key,status,data,total,created,updated) VALUES(?,?,?,?,?,?,?,?)').run(id, owner, randomUUID(), status, JSON.stringify({ ...data, ...(paidAt ? { paidAt } : {}), ...extra }), 10900, clock - 40 * DAY, clock); return id; };
+  const before = make(since - 30 * DAY), during = make(since + 5), test = make(since + 6, { internalTest: true });
+  const own = make(since - 10 * DAY, { guest: undefined }), undated = make(null), cancelled = make(since - 5, {}, 'cancelled'), wholesale = make(since - 5, { email: 'Bulk@Example.invalid ' });
+  assert.deepEqual(await rewards.saveNoPointsEmails(db, 'bulk@example.invalid, not-an-email\nBULK@example.invalid'), ['bulk@example.invalid'], 'The wholesale list keeps real emails once, lower case');
+  assert.deepEqual(await rewards.noPointsEmails(db), ['bulk@example.invalid']);
   const cfg = { rewardsEnabled: true, rewardsSince: since, rewards: rewards.defaultRewardsRules };
-  assert.equal(await rewards.earnJoinedOrders(db, owner, { ...cfg, rewardsEnabled: false }, clock), 0, 'Nothing while the program is off');
-  assert.equal(await rewards.earnJoinedOrders(db, owner, { ...cfg, rewardsSince: undefined }, clock), 0, 'Nothing without a switch-on time');
-  assert.equal(await rewards.earnJoinedOrders(db, owner, cfg, clock), 100);
-  assert.deepEqual(ledger(owner), [{ points: 100, kind: 'earn', orderId: during, availableAt: since + 5 + 14 * DAY }], 'Only the guest order paid after switch-on earns, held from its payment day');
-  assert.equal(await rewards.earnJoinedOrders(db, owner, cfg, clock), 0, 'Signing in again earns nothing more');
-  void before; void test;
+  assert.equal(await rewards.earnPastOrders(db, owner, { ...cfg, rewardsEnabled: false }, clock), 0, 'Nothing while the program is off');
+  assert.equal(await rewards.earnPastOrders(db, guest, cfg, clock), 0, 'Nothing for a guest');
+  assert.equal(await rewards.earnPastOrders(db, owner, cfg, clock), 400);
+  const got = Object.fromEntries(ledger(owner).map(e => [e.orderId, e.availableAt]));
+  assert.deepEqual(got, { [before]: since - 30 * DAY + 14 * DAY, [during]: since + 5 + 14 * DAY, [own]: since - 10 * DAY + 14 * DAY, [undated]: clock - 40 * DAY + 14 * DAY }, 'Every paid order earns once, held from its payment day; never a test, cancelled or wholesale order');
+  assert.equal((await rewards.rewardBalance(db, owner, clock)).available, 200, 'Orders older than the holding period are usable at once');
+  assert.equal(await rewards.earnPastOrders(db, owner, cfg, clock), 0, 'Signing in again earns nothing more');
+  // A wholesale buyer earns nothing on a new payment either, and a damaged list never blocks a payment.
+  const paidNow = (email) => { const id = randomUUID(); sql.prepare('INSERT INTO orders(id,owner,request_key,status,data,total,created,updated) VALUES(?,?,?,?,?,?,?,?)').run(id, owner, randomUUID(), 'paid', JSON.stringify({ ...data, email }), 10900, clock, clock); return id; };
+  const earnNow = async (id, email) => { await db.batch([rewards.earnStatement(db, { orderId: id, owner, total: 10900, saved: { ...data, email }, rules: rewards.defaultRewardsRules, enabled: true, now: clock })]); return ledger(owner).some(e => e.orderId === id); };
+  assert.equal(await earnNow(paidNow('bulk@example.invalid'), 'bulk@example.invalid'), false, 'A wholesale buyer\'s new order earns nothing');
+  sql.prepare("UPDATE settings SET value='not json' WHERE key='rewards_no_points'").run();
+  assert.deepEqual(await rewards.noPointsEmails(db), []);
+  assert.equal(await earnNow(paidNow('reward-e@example.invalid'), 'reward-e@example.invalid'), true, 'A damaged list reads as empty and the payment still earns');
+  sql.prepare("DELETE FROM settings WHERE key='rewards_no_points'").run();
+  void test; void cancelled; void wholesale;
 }
 
 async function adminRules() {
@@ -299,5 +313,5 @@ async function adminRules() {
   await heldPoints(paidOrder);
   await guestOrdersJoin();
   await adminRules();
-  console.log('PASS: rewards program v2: rules, checkout redemption, earning on payment, automatic returns from cancelled checkouts, guest orders joining an account, and the admin rules API. Isolated SQLite; payment, auth and mail mocked.');
+  console.log('PASS: rewards program v2: rules, checkout redemption, earning on payment, automatic returns from cancelled checkouts, past purchases and joined guest orders earning at sign-in, wholesale buyers earning nothing, and the admin rules API. Isolated SQLite; payment, auth and mail mocked.');
 })().catch(error => { console.error(error); process.exit(1); });

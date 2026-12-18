@@ -49,3 +49,13 @@ Carried over: the same points program, account screens, admin Rewards section an
 ## Launch email v2 (Dec 16 2026, later)
 
 Owner: "make the email badass, don't send before showing me". The email was redesigned in the store's plum and gold: the home page picture on top (`public/brand/biomod-research-by-design-plum-v40.jpg`, a JPEG copy because mail apps do not show WebP), the percent as the headline, three figures, one gold button. Same rules and same facts as v1, plus the line that points cover up to 30% of the products in an order. Subject: "BIOMOD Rewards is live: 5% back in points". Not sent; the program is still off.
+
+## Past purchases earn points; wholesale buyers do not (Dec 17 2026)
+
+Owner: past buyers get "just the 5% for past sales", "not people who buy wholesale", "login to get your benefits".
+
+- **Past purchases.** While the program is on, every paid order in an account that has not earned yet earns its points when the customer signs in or opens the account (`earnPastOrders` in `lib/rewards.ts`). That covers orders from before the program started and guest orders that join the account when the email is confirmed. The holding period runs from the payment day, so older orders are usable at once. One earn per order; test and cancelled orders never earn.
+- **Wholesale buyers.** The store has no wholesale marker. Admin > Rewards > Wholesale buyers holds a list of emails (setting `rewards_no_points`). An order placed with a listed email earns nothing, past or new, and listed people are left off the launch email. The list is empty until the owner names them.
+- **Email v3.** Button is now "Log in to my account"; the closing line is "Bought from us before? Your past orders earn points too. Log in and they are waiting." The sign-up page says the same while the program is on.
+- Size on Dec 17, look-only: 53 paid orders, $13,836 of products, so at most 13,836 points ($691 of credit) if every past buyer logs in and nobody is listed as wholesale.
+- Not sent; the program is still off.

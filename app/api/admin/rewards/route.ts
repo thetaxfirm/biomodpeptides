@@ -5,7 +5,7 @@ import { REWARDS_LAUNCH, announcementRecipients, announcementState, announcement
 import { withAuditDb } from '@/lib/change-history';
 import { rewardCustomers, rewardLedger, addRewardAdjustment, RewardError } from '@/lib/admin-rewards';
 import { config } from '@/lib/commerce';
-import { rewardsAdminSummary, rewardsRulesSchema } from '@/lib/rewards';
+import { rewardsAdminSummary, rewardsRulesSchema, noPointsEmails, saveNoPointsEmails } from '@/lib/rewards';
 import { settingsSnapshot, saveSettingsSnapshot, SettingsConflict } from '@/lib/settings-version';
 export const dynamic='force-dynamic';
 const j=(v:unknown,status=200)=>NextResponse.json(v,{status,headers:{'Cache-Control':'private, no-store'}});
@@ -28,6 +28,14 @@ export async function POST(req:NextRequest) {
    try{await saveSettingsSnapshot(database(),before,{...cfg,rewards:rules},{source:'admin',actor:actor.email,actorType:'staff',action:'reward.rules',summary:'Rewards rules updated: '+changed.map(k=>labels[k]+' '+cfg.rewards[k]+' to '+rules[k]).join(', ')});}
    catch(e){if(e instanceof SettingsConflict)return j({error:e.message},409);throw e;}
    return j({message:'Rewards rules saved.',rules});
+  }
+  // Wholesale buyers: emails whose orders earn no points and who do not get the launch email.
+  if(b.op==='no-points')return j({emails:await noPointsEmails(database())});
+  if(b.op==='no-points-save'){
+   if(typeof b.emails!=='string'||b.emails.length>20000)return j({error:'Enter email addresses, one per line.'},400);
+   const before=await noPointsEmails(database());
+   const emails=await saveNoPointsEmails(withAuditDb(database(),{source:'admin',actor:actor.email,actorType:'staff',action:'reward.no-points',summary:'Wholesale buyers list (no points) saved'}),b.emails);
+   return j({message:'Saved. '+emails.length+(emails.length===1?' wholesale buyer earns':' wholesale buyers earn')+' no points.'+(emails.length<before.length?' Points already given stay; correct them in the ledger below.':''),emails});
   }
   // Launch email. Reading it and sending yourself a test are open to store managers; only an owner can send it to customers.
   if(b.op==='launch'){const mail=await rewardsLaunchPreview(runtime() as never),people=await announcementRecipients(database());return j({subject:mail.subject,html:mail.html,text:mail.text,recipients:people.list.length,counts:people.counts,state:await announcementState(database(),REWARDS_LAUNCH),progress:await announcementProgress(database(),REWARDS_LAUNCH),enabled:(await config()).rewardsEnabled,owner:actor.role==='owner'});}

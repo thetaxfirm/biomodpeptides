@@ -36,7 +36,7 @@ const sends = () => sql.prepare('SELECT email,status,attempts,provider_id FROM a
   const mail = a.rewardsLaunchEmail(defaultRewardsRules, { email: 'pat@example.invalid', name: 'Pat Example' }, randomUUID(), { text: 'Kim C.\nBioMod Customer Care', html: '<p>Kim C.</p>' });
   assert.match(mail.subject, /5% back/);
   assert.match(mail.text, /Hi Pat,/); assert.match(mail.text, /Earn 1 point for every \$1 of products\./); assert.match(mail.text, /20 points = \$1 off\./); assert.match(mail.html, /Pat, it starts today\./); assert.match(mail.html, />5%</); assert.match(mail.html, /point for every \$1 of products/); assert.match(mail.html, /points = \$1 off/); assert.match(mail.html, /\/brand\/biomod-research-by-design-plum-v40\.jpg/); assert.ok(require('node:fs').existsSync('public/brand/biomod-research-by-design-plum-v40.jpg'), 'The email picture ships with the site');
-  for (const body of [mail.text, mail.html]) { assert.match(body, /14<?[^<]*<?.*days after payment|14 days after payment/s); assert.match(body, /100 points = \$5 off/); assert.match(body, /up to 30% of the products/); assert.match(body, /account\/orders/); assert.match(body, /\/register/); assert.match(body, /api\/announcements\/unsubscribe\?token=/); assert.match(body, /6625 S Valley View Blvd/); assert.doesNotMatch(body, /peptide/i); }
+  for (const body of [mail.text, mail.html]) { assert.match(body, /14<?[^<]*<?.*days after payment|14 days after payment/s); assert.match(body, /100 points = \$5 off/); assert.match(body, /up to 30% of the products/); assert.match(body, /account\/orders/); assert.match(body, /\/register/); assert.match(body, /past orders earn points too/); assert.match(body, /Log in/); assert.doesNotMatch(body, /start with your next order/); assert.match(body, /api\/announcements\/unsubscribe\?token=/); assert.match(body, /6625 S Valley View Blvd/); assert.doesNotMatch(body, /peptide/i); }
   const other = a.rewardsLaunchEmail({ ...defaultRewardsRules, pointsPerDollar: 2, pendingDays: 7 }, { email: 'x@example.invalid', name: '<script>' }, randomUUID(), { text: '', html: '' });
   assert.match(other.subject, /10% back/); assert.match(other.text, /Earn 2 points/); assert.match(other.text, /^Hi,/); assert.doesNotMatch(other.html, /<script>/);
 
@@ -51,7 +51,12 @@ const sends = () => sql.prepare('SELECT email,status,attempts,provider_id FROM a
   sql.prepare('INSERT INTO checkout_recovery_suppression(recipient_hash,created) VALUES(?,?)').run(await coaHash('recovery-stop@example.invalid'), now);
   const people = await a.announcementRecipients(db);
   assert.deepEqual(people.list.map(r => r.email).sort(), ['buyer@example.invalid', 'member@example.invalid', 'signup@example.invalid'], 'Paying customers, account holders and sign-ups, once each; never unpaid, test, or unsubscribed addresses');
-  assert.deepEqual(people.counts, { customers: 4, accounts: 1, signups: 1, optedOut: 3 });
+  assert.deepEqual(people.counts, { customers: 4, accounts: 1, signups: 1, optedOut: 3, wholesale: 0 });
+  // Wholesale buyers earn no points, so the email does not go to them.
+  await require('../lib/rewards.ts').saveNoPointsEmails(db, 'member@example.invalid');
+  const trimmed = await a.announcementRecipients(db);
+  assert.deepEqual(trimmed.list.map(r => r.email).sort(), ['buyer@example.invalid', 'signup@example.invalid']); assert.equal(trimmed.counts.wholesale, 1); assert.equal(trimmed.counts.optedOut, 3);
+  await require('../lib/rewards.ts').saveNoPointsEmails(db, '');
   assert.equal(people.list.find(r => r.email === 'buyer@example.invalid').name, 'Pat Example');
 
   // Nothing is sent before approval, and approval needs the count the owner saw.

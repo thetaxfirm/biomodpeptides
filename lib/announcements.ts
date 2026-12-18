@@ -5,6 +5,7 @@
 import { coaEmail, coaSender, coaHash } from './coa-delivery';
 import { customerCare, customerMailFrom } from './customer-mail';
 import { pointsValueCents, rewardsRules, type RewardsRules } from './rewards-rules';
+import { noPointsEmails } from './rewards';
 import { storeLocations } from './store-locations';
 
 export const REWARDS_LAUNCH = 'rewards-launch-v1';
@@ -31,10 +32,11 @@ export function rewardsLaunchEmail(rules: RewardsRules, to: Recipient, token: st
   const ready = 'Points are ready ' + rules.pendingDays + ' days after payment. Use ' + rules.minimumRedeem + ' or more at checkout (' + rules.minimumRedeem + ' points = ' + hundred + ' off).';
   const account = 'Your account shows every order: what you bought, where it is, and its tracking number.';
   const fresh = 'No account yet? Create one with the email you ordered with. Your past orders appear once you confirm it.';
+  const past = 'Bought from us before? Your past orders earn points too. Log in and they are waiting.';
   const unsubscribe = announcementUnsubscribeUrl(token);
   const cap = 'Points cover up to ' + rules.maxPercentOfItems + '% of the products in an order.';
   const subject = 'BIOMOD Rewards is live: ' + percent + '% back in points';
-  const text = [hello, '', 'BIOMOD Rewards starts today.', '', '- ' + earn, '- ' + spend, '- ' + ready, '- ' + cap, '', account, '', 'Open my account: ' + ORIGIN + '/account/orders', '', fresh, 'Create my account: ' + ORIGIN + '/register', '', 'Points start with your next order.', '', signature.text, '', 'BIOMOD, ' + address(), 'Stop these emails: ' + unsubscribe].join('\n');
+  const text = [hello, '', 'BIOMOD Rewards starts today.', '', '- ' + earn, '- ' + spend, '- ' + ready, '- ' + cap, '', account, '', 'Log in to my account: ' + ORIGIN + '/account/orders', '', fresh, 'Create my account: ' + ORIGIN + '/register', '', past, '', signature.text, '', 'BIOMOD, ' + address(), 'Stop these emails: ' + unsubscribe].join('\n');
   // v2 (owner, Dec 16 2026: "make the email badass"): the store's own plum and gold, the home page
   // picture on top, the percent as the headline. Tables and inline styles only, so mail apps keep it.
   const plum = '#2b1231', deep = '#190a1c', panel = '#3a1a41', gold = '#dbb481', cream = '#fbf1ea', soft = '#d3c1d6', quiet = '#a892ad';
@@ -59,12 +61,13 @@ export function rewardsLaunchEmail(rules: RewardsRules, to: Recipient, token: st
     + '<tr><td style="padding:30px 18px 0"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="' + panel + '" style="background:' + panel + ';border-radius:12px"><tr><td align="center" style="padding:30px 22px">'
     + '<div style="' + font + ';font-size:26px;line-height:1.2;font-weight:800;color:' + cream + '">Every order, tracked.</div>'
     + '<div style="' + font + ';font-size:16px;line-height:1.5;color:' + soft + ';padding-top:10px">Your account shows what you bought, where it is, and its tracking number.</div>'
-    + '<div style="padding-top:22px"><a href="' + ORIGIN + '/account/orders" style="display:inline-block;background:' + gold + ';color:#2b1030;' + font + ';font-size:17px;font-weight:800;text-decoration:none;padding:15px 30px;border-radius:8px">Open my account</a></div>'
+    + '<div style="padding-top:22px"><a href="' + ORIGIN + '/account/orders" style="display:inline-block;background:' + gold + ';color:#2b1030;' + font + ';font-size:17px;font-weight:800;text-decoration:none;padding:15px 30px;border-radius:8px">Log in to my account</a></div>'
     + '<div style="' + font + ';font-size:14px;line-height:1.55;color:' + soft + ';padding-top:22px">' + esc(fresh) + '</div>'
     + '<div style="padding-top:8px"><a href="' + ORIGIN + '/register" style="' + font + ';font-size:15px;font-weight:bold;color:' + gold + '">Create my account</a></div>'
     + '</td></tr></table></td></tr>'
-    + '<tr><td align="center" style="padding:28px 24px 0;' + font + ';font-size:17px;line-height:1.4;font-weight:bold;color:' + cream + '">Points start with your next order.</td></tr>'
-    + '<tr><td align="center" style="padding:10px 24px 26px;' + font + ';font-size:14px;line-height:1.5;color:' + soft + '">' + signature.html + '</td></tr>'
+    + '<tr><td align="center" style="padding:28px 24px 0;' + font + ';font-size:17px;line-height:1.4;font-weight:bold;color:' + cream + '">Bought from us before?<br><span style="color:' + gold + '">Your past orders earn points too.</span></td></tr>'
+    + '<tr><td align="center" style="padding:8px 24px 0;' + font + ';font-size:15px;line-height:1.5;color:' + soft + '">Log in and they are waiting.</td></tr>'
+    + '<tr><td align="center" style="padding:14px 24px 26px;' + font + ';font-size:14px;line-height:1.5;color:' + soft + '">' + signature.html + '</td></tr>'
     + '<tr><td align="center" bgcolor="' + deep + '" style="background:' + deep + ';padding:18px 24px 6px;' + font + ';font-size:12px;line-height:1.6;color:' + quiet + '">BIOMOD, ' + esc(address()) + '<br><a href="' + esc(unsubscribe) + '" style="color:' + quiet + '">Stop these emails</a></td></tr>'
     + '</table></div>';
   return { subject, text, html, unsubscribe };
@@ -74,7 +77,7 @@ export function rewardsLaunchEmail(rules: RewardsRules, to: Recipient, token: st
  * Everybody the store may write to: people with a paid order, account holders, and people who signed
  * up for emails. Never an address that unsubscribed from any store mailing, and never a test order.
  */
-export async function announcementRecipients(db: D1Database): Promise<{ list: Recipient[]; counts: { customers: number; accounts: number; signups: number; optedOut: number } }> {
+export async function announcementRecipients(db: D1Database): Promise<{ list: Recipient[]; counts: { customers: number; accounts: number; signups: number; optedOut: number; wholesale: number } }> {
   const found = new Map<string, Recipient>();
   const add = (email: unknown, name: unknown) => { const clean = coaEmail(typeof email === 'string' ? email.trim().toLowerCase() : ''); if (clean && clean.length >= 6 && !found.has(clean)) found.set(clean, { email: clean, name: typeof name === 'string' ? name.slice(0, 100) : '' }); };
   const customers = (await db.prepare("SELECT lower(trim(json_extract(data,'$.email'))) email,MAX(json_extract(data,'$.address.name')) name FROM orders WHERE status IN ('paid','labeling','shipped','delivered') AND COALESCE(json_extract(data,'$.internalTest'),0)=0 AND json_extract(data,'$.email') IS NOT NULL GROUP BY 1 LIMIT 5000").all<{ email: string; name: string | null }>()).results;
@@ -90,13 +93,17 @@ export async function announcementRecipients(db: D1Database): Promise<{ list: Re
   (await db.prepare('SELECT email FROM mail_optouts').all<{ email: string }>()).results.forEach(r => out.add(r.email));
   (await db.prepare('SELECT email FROM email_signups WHERE unsubscribed_at IS NOT NULL').all<{ email: string }>()).results.forEach(r => out.add(r.email));
   const recovery = new Set((await db.prepare('SELECT recipient_hash FROM checkout_recovery_suppression').all<{ recipient_hash: string }>()).results.map(r => r.recipient_hash));
+  // Wholesale buyers earn no points, so the email that promises points does not go to them.
+  const wholesale = new Set(await noPointsEmails(db));
+  let skippedWholesale = 0;
   const list: Recipient[] = [];
   for (const recipient of found.values()) {
     if (out.has(recipient.email)) continue;
+    if (wholesale.has(recipient.email)) { skippedWholesale++; continue; }
     if (recovery.size && recovery.has(await coaHash(recipient.email))) continue;
     list.push(recipient);
   }
-  return { list, counts: { customers: afterCustomers, accounts: afterAccounts - afterCustomers, signups: total - afterAccounts, optedOut: total - list.length } };
+  return { list, counts: { customers: afterCustomers, accounts: afterAccounts - afterCustomers, signups: total - afterAccounts, optedOut: total - list.length - skippedWholesale, wholesale: skippedWholesale } };
 }
 
 export async function announcementState(db: D1Database, campaign: string): Promise<AnnouncementState> {

@@ -22,7 +22,8 @@ That is 5% back. Points come off last, after pack savings and promo codes. Free 
 - **My Account > Rewards:** usable points and their dollar value, points on the way and the day they unlock, the rules, and the history.
 - **My Account > Orders:** every order with its items, status (Processing, Preparing shipment, Shipped, Delivered), the carrier's last word, and the tracking number as a link to the carrier's page. Points used on an order show on it.
 - **Sign-up page:** says members earn points and that orders, delivery status and tracking are in the account.
-- **Guests:** a guest checkout earns nothing at payment. When the guest's orders join an account (they sign in with the same verified email), each order paid since the program was switched on earns its points, held 14 days from its payment day.
+- **Guests and past purchases (Dec 17 2026):** a guest checkout earns nothing at payment. When a customer signs in or opens the account, every paid order in it that has not earned yet earns its points, held 14 days from its payment day: orders from before the program started and guest orders that joined the account with the same verified email.
+- **Wholesale buyers:** emails listed in Admin > Rewards > Wholesale buyers earn nothing on any order and are left off the launch email.
 
 ## Integrity
 

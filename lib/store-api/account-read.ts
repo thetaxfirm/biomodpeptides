@@ -5,7 +5,7 @@ import { orderView } from '@/lib/catalog-visibility';
 import { all, one, parse, database } from '@/lib/runtime';
 import { readGuest } from '@/lib/guest-checkout';
 import { config } from '@/lib/commerce';
-import { rewardSummary, rewardHistory } from '@/lib/rewards';
+import { rewardSummary, rewardHistory, earnPastOrders } from '@/lib/rewards';
 import type { StoreGetContext } from '@/lib/store-api/context';
 import { j } from '@/lib/store-api/shared';
 
@@ -17,6 +17,8 @@ export async function accountRead(context: StoreGetContext) {
             if (guest) return j({ guest: true, profile: null, addresses: [], requests: [], rewards: [], orders: (await all<{ data: string }>('SELECT id,status,total,data,created FROM orders WHERE owner=? ORDER BY created DESC LIMIT 100', guest.id)).map(o => ({ ...o, data: orderView(parse(o.data, {})) })) });
         }
         const user = await requireCustomer();
+        // Someone already signed in when the program starts gets their past-purchase points on opening the account.
+        try { await earnPastOrders(database(), user.id, await config(), Date.now()); } catch { /* the account still opens */ }
         const points = await rewardSummary(database(), user.id, Date.now(), (await config()).rewards);
         return j({ profile: await one('SELECT name,phone,company,research_accepted FROM profiles WHERE id=?', user.id), addresses: (await all<{
                 id: string;

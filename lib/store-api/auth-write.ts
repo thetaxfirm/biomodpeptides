@@ -5,7 +5,7 @@ import { session, customer, authCall, storeAuth, requestPasswordRecovery } from 
 import { database } from '@/lib/runtime';
 import { transferGuestOrders } from '@/lib/guest-checkout';
 import { config } from '@/lib/commerce';
-import { earnJoinedOrders } from '@/lib/rewards';
+import { earnPastOrders } from '@/lib/rewards';
 import type { StorePostContext } from '@/lib/store-api/context';
 import { j, str } from '@/lib/store-api/shared';
 import { cartImports } from '@/lib/store-api/shopper';
@@ -28,7 +28,9 @@ export async function authWrite(context: StorePostContext) {
         await storeAuth(d, secure);
         await captureContact({ email: d.user.email, owner: d.user.id, name: d.user.user_metadata?.name, phone: d.user.user_metadata?.phone, source: 'account' });
         // Orders placed as a guest with this email join the account. Only once the provider has verified the address.
-        if (d.user.email_confirmed_at && typeof d.user.email === 'string') { try { await transferGuestOrders(database(), d.user.id, d.user.email); await earnJoinedOrders(database(), d.user.id, await config(), Date.now()); } catch { /* sign-in never fails on this */ } }
+        if (d.user.email_confirmed_at && typeof d.user.email === 'string') { try { await transferGuestOrders(database(), d.user.id, d.user.email); } catch { /* sign-in never fails on this */ } }
+        // Past purchases earn their points at sign-in, while the program is on.
+        try { await earnPastOrders(database(), d.user.id, await config(), Date.now()); } catch { /* sign-in never fails on this */ }
         c.delete(ANONYMOUS_SESSION_COOKIE);
         const returnTo = safeAuthReturn(b.returnTo ?? c.get(AUTH_RETURN_COOKIE)?.value);
         c.delete(AUTH_RETURN_COOKIE);

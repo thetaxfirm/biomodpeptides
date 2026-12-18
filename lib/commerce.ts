@@ -26,7 +26,7 @@ export type StoreConfig = {
     presalesEnabled: boolean;
     rewardsEnabled: boolean;
     rewards: RewardsRules;
-    /** When the program was last switched on. Guest orders paid from then on earn points once they join an account. */
+    /** When the program was last switched on. Kept as a record; past purchases earn too (Dec 17 2026). */
     rewardsSince?: number | null;
     affiliateEnabled: boolean;
 };
